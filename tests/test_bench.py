@@ -335,7 +335,7 @@ def test_backlight_and_address_come_from_the_config():
     from sadiy.server.bench import linux_backend
 
     cfg = config.load()
-    assert linux_backend(cfg)._i2c_args == (2, 0x27)
+    assert linux_backend(cfg)._i2c_args == (2, 0x25)
     cfg["attenuator"]["pcf8574_address"] = 0x3F
     cfg["attenuator"]["pcf8574_backlight"] = 0
     assert linux_backend(cfg)._i2c_args == (2, 0x3F)
@@ -831,7 +831,7 @@ def test_nothing_on_the_i2c_bus_closes_it_and_only_warns():
     rig = Rig()
     rig.backend.pcf.present = False
     r = rig.open()
-    assert r["ok"] and any("no answer from the PCF8574 at I2C address 0x27" in w for w in r["warnings"])
+    assert r["ok"] and any("no answer from the PCF8574 at I2C address 0x25" in w for w in r["warnings"])
     assert rig.backend.pcf.closed and "not available" in rig.cmd("atten", db=1.0, confirm=True)["error"]
     assert rig.cmd("close")["ok"]
 

@@ -13,7 +13,8 @@ levels of the pins. A pin written high is only pulled up weakly (about 100 uA) a
 pull-downs on V1..V6, so every V line needs a pull-up to 3.3 V (2.2 kohm). Without it the read shows a low.
 It powers up with all pins high: all stages in, 31.5 dB, the safe state.
 
-Address 0x27 (PCF8574, A0..A2 open); a PCF8574A answers at 0x38..0x3F.
+Address 0x25 on the board in use (A1 jumper closed, A0 and A2 open; all three open would be 0x27); a PCF8574A
+answers at 0x38..0x3F.
 """
 from __future__ import annotations
 
@@ -21,7 +22,7 @@ from typing import List, Sequence
 
 from ..hal.base import GpioLine, I2cBus
 
-DEFAULT_ADDRESS = 0x27
+DEFAULT_ADDRESS = 0x25
 V_BITS = (0, 1, 2, 4, 5, 6)          # port bit of V1..V6
 BACKLIGHT_BIT = 3
 SPARE_BIT = 7

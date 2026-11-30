@@ -60,7 +60,7 @@ class EbazPsBackend(BenchBackend):
     can_mux = False
 
     def __init__(self, spi_bus: int = 0, spi_device: int = 0, spi_hz: int = 1_000_000, i2c_bus: int = 0,
-                 i2c_address: int = 0x27, regs_base: Optional[int] = None, gpio_root: Optional[Path] = None,
+                 i2c_address: int = 0x25, regs_base: Optional[int] = None, gpio_root: Optional[Path] = None,
                  state_path: Path = FPGA_STATE, open_regs: Optional[Callable[[], object]] = None) -> None:
         self._spi_args = (spi_bus, spi_device, spi_hz)
         self._i2c_args = (i2c_bus, i2c_address)

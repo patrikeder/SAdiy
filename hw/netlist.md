@@ -22,25 +22,25 @@ BBB = BeagleBone Black headers P8 and P9. RPi = 40-pin header (physical pin numb
 
 | Net | PCF8574 | Board | Board pin | Notes |
 |---|---|---|---|---|
-| ATT_V1 | P0 | PE4302 | V1 (0.5 dB) | pull-up to 3.3 V needed (2.2k): the PCF8574 only drives high weakly; assumed weight, verify with pe4302-walk |
-| ATT_V2 | P1 | PE4302 | V2 (1 dB) | pull-up to 3.3 V needed (2.2k): the PCF8574 only drives high weakly; assumed weight, verify with pe4302-walk |
-| ATT_V3 | P2 | PE4302 | V3 (2 dB) | pull-up to 3.3 V needed (2.2k): the PCF8574 only drives high weakly; assumed weight, verify with pe4302-walk |
-| ATT_V4 | P4 | PE4302 | V4 (4 dB) | pull-up to 3.3 V needed (2.2k): the PCF8574 only drives high weakly; assumed weight, verify with pe4302-walk |
-| ATT_V5 | P5 | PE4302 | V5 (8 dB) | pull-up to 3.3 V needed (2.2k): the PCF8574 only drives high weakly; assumed weight, verify with pe4302-walk |
-| ATT_V6 | P6 | PE4302 | V6 (16 dB) | pull-up to 3.3 V needed (2.2k): the PCF8574 only drives high weakly; assumed weight, verify with pe4302-walk |
+| ATT_V1 | P0 | PE4302 | V1 (0.5 dB) | pull-up to the PE4302's 3.3 V (2.2k) against its 10k pull-down; never above 3.6 V; assumed weight, verify with pe4302-walk |
+| ATT_V2 | P1 | PE4302 | V2 (1 dB) | pull-up to the PE4302's 3.3 V (2.2k) against its 10k pull-down; never above 3.6 V; assumed weight, verify with pe4302-walk |
+| ATT_V3 | P2 | PE4302 | V3 (2 dB) | pull-up to the PE4302's 3.3 V (2.2k) against its 10k pull-down; never above 3.6 V; assumed weight, verify with pe4302-walk |
+| ATT_V4 | P4 | PE4302 | V4 (4 dB) | pull-up to the PE4302's 3.3 V (2.2k) against its 10k pull-down; never above 3.6 V; assumed weight, verify with pe4302-walk |
+| ATT_V5 | P5 | PE4302 | V5 (8 dB) | pull-up to the PE4302's 3.3 V (2.2k) against its 10k pull-down; never above 3.6 V; assumed weight, verify with pe4302-walk |
+| ATT_V6 | P6 | PE4302 | V6 (16 dB) | pull-up to the PE4302's 3.3 V (2.2k) against its 10k pull-down; never above 3.6 V; assumed weight, verify with pe4302-walk |
 
 ## Static straps on the boards (no SBC pin)
 
 | Board | Pin | Tie to | Why |
 |---|---|---|---|
-| PE4302 | V1 ... V6 | PCF8574 P0..P2, P4..P6, each with 2.2k to 3V3 | the module has 10k pull-downs (open = 0 dB, the unsafe state) and the PCF8574 drives high only weakly (about 100 uA): without a pull-up a line stays low. With 2.2k about 2.7 V at the pin, above the 2.3 V threshold, so the expander's power-up state (all high) is maximum attenuation. The adapter board's R27..R32 are such pull-ups on its V1..V6 nets |
-| PE4302 | VDD pad | 3V3 (SBC pin) | the module has no regulator and is meant for 3.3 V (Silicon Chip). Two separate pads next to the chip, not on the 7-pin header (GND, V1 ... V6) |
+| PE4302 | V1 ... V6 | PCF8574 P0..P2, P4..P6 through its level shifter, each with 2.2k to 3V3 | the module has 10k pull-downs (open = 0 dB, the unsafe state), so a weak driver or a shifter's own 10k pull-up leaves a line below the 2.3 V threshold. With 2.2k expect about 2.7 V at the pin (measure: 2.3 to 3.6 V; the chip's limit is VDD + 0.3 V), so the expander's power-up state (all high) is maximum attenuation. The adapter board's R27..R32 are such pull-ups on its V1..V6 nets |
+| PE4302 | VDD pad | 3V3 (SBC pin) | the module has no regulator. PE4302 datasheet: 2.7 to 3.3 V, absolute maximum 4.0 V: never 5 V. Two separate pads next to the chip, not on the 7-pin header (GND, V1 ... V6) |
 | ADF4351 | DC jack | 5 V | on-board AMS1117-3.3 supplies the chip; check the polarity marking next to the jack. The 3V3 header pin is the regulator output: do not feed it |
 | ADF4351 | CE | 3V3 | header pin, chip enable. Adapter board jumper J12: 1-2 tied high (default), 2-3 from the SBC pin (see SYN_CE) |
 | ADF4351 | PDR | 3V3 | RF power-down pin (PDBRF): high = RF outputs on. Tied high on the adapter board (JP5); remove JP5 if the eval board already pulls it up |
 | ADF4351 | AOUT- / AOUT+ | 50 ohm on the unused output | differential outputs, use one for the LO and terminate the other; MCLK is the external reference input (25 MHz oscillator fitted) |
-| PCF8574 | VCC | 3V3 (SBC pin) | never 5 V: the SDA / SCL pull-ups of the board go to its VCC and the controller pins are 3.3 V only |
-| PCF8574 | A0, A1, A2 | open (high) | I2C address 0x27 (a PCF8574A answers at 0x3F); [attenuator] pcf8574_address |
+| PCF8574 | VCC | 5 V | behind a level shifter board (this expander did not work at 3.3 V): SDA / SCL must go through it, the controller pins are 3.3 V only |
+| PCF8574 | A0, A1, A2 | A1 closed (low), A0 and A2 open (high) | I2C address 0x25 (all open would be 0x27; a PCF8574A with the same jumpers is 0x3D); [attenuator] pcf8574_address |
 | PCF8574 | P3 | backlight transistor of the LCD adapter board | not part of the attenuator; [attenuator] pcf8574_backlight. There is no V0; P7 is written high |
 | Detector | VCC pad | 5 V (verify) | about 68 mA at 5 V per the listing; the board has its own regulator (SOT-223), read its marking for the allowed input range |
 | Detector | OUT header | check with a DMM | 2-pin header: find which pin is OUT and which is GND before connecting |

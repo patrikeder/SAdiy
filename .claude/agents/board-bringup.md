@@ -38,9 +38,11 @@ Reading results:
   Ask for the analyzer's sample rate, or for the time of 31 clock periods.
 - Attenuator on I2C (PCF8574, register map 2.0): 100 kHz at the reset divider, one transaction `S addr+W [make] final P`,
   0.2 ms (one byte) or 0.29 ms (two: the new stages in first, the old ones out 90 us later), then `T_ATT_GAP_CYC` of hold.
-- The `att` stage is automatic and FAILs without a PCF8574 on the bus. `err_nack`: wiring of SDA / SCL, supply (3.3 V,
-  never 5 V), address (A0..A2; a PCF8574A is 0x38..0x3F), pull-ups. Missing 2.2 kohm pull-ups on V1..V6 do not show
-  there: measure V high above 2.3 V.
+- The `att` stage is automatic and FAILs without a PCF8574 on the bus. The board's expander is at 0x25, runs on 5 V and
+  sits behind a level shifter (SDA, SCL, V1..V6; 2026-12-01); `pl_bringup.py` writes `[attenuator] pcf8574_address`
+  into `ATT_I2C` (`--att-address` overrides; the bitstream resets to 0x27). `err_nack`: wiring of SDA / SCL, level
+  shifter, supplies, address (a PCF8574A is 0x38..0x3F), pull-ups. Missing 2.2 kohm pull-ups on V1..V6 do not show
+  there: measure V high at 2.3 to 3.6 V. The PE4302 must not run on 5 V (absolute maximum 4.0 V).
 - The `if` stage compares every result word with the Python reference: one differing word is a real fault in
   the DSP chain or a damaged pattern write.
 

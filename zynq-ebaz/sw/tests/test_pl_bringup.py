@@ -25,6 +25,7 @@ def run(model, *stages):
 
 def locking_model(ld: bool) -> PlModel:
     m = PlModel()
+    m.pcf_address = 0x25                                       # the board's expander; ATT_I2C resets to another one
     m.ld_now = ld
     m.lock_model = lambda idx, word: ld
     return m
@@ -82,7 +83,31 @@ def test_missing_pcf8574_is_reported(capsys):
     m = locking_model(False)
     m.pcf_address = None
     assert run(m, "att") == 1
-    assert "FAIL  the PCF8574 answers at 0x27" in capsys.readouterr().out
+    assert "FAIL  the PCF8574 answers at 0x25" in capsys.readouterr().out
+
+
+def test_configured_address_replaces_the_reset_value(capsys):
+    m = locking_model(False)                                    # expander at 0x25, ATT_I2C still at its reset value
+    assert REGS["ATT_I2C"].fields["addr"].get(m.read(REGS["ATT_I2C"].offset)) != 0x25
+    assert run(m, "att") == 0
+    assert "PCF8574 at 0x25" in capsys.readouterr().out
+
+
+def test_att_address_option_wins_over_the_config(capsys):
+    m = locking_model(False)
+    m.pcf_address = 0x3D
+    assert pl_bringup.run(["att", "--att-address", "0x3D"], model=m) == 0
+    assert "PCF8574 at 0x3D" in capsys.readouterr().out
+
+
+def test_address_without_a_config_file_is_the_driver_default(monkeypatch):
+    from sadiy import config
+
+    def missing(path=None):
+        raise FileNotFoundError("config/default.toml")
+
+    monkeypatch.setattr(config, "load", missing)
+    assert pl_bringup.configured_att_address() == 0x25
 
 
 def test_pcf8574_at_another_address_is_reported(capsys):

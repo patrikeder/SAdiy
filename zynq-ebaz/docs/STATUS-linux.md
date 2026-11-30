@@ -1,6 +1,12 @@
 # STATUS (session L, Linux) - 2026-11-14
 
-## Update 2026-11-25: register map 2.0, PE4302 through a PCF8574, ADS1115 removed (newest)
+## Update 2026-12-01: PCF8574 at 0x25, on 5 V behind a level shifter (newest)
+- User: this PCF8574 does not work at 3.3 V, so it runs on 5 V with a level shifter board on SDA, SCL and V1..V6; A1 is closed, address **0x25**. This replaces the 3.3 V supply and 0x27 in the block below.
+- Software: default address 0x25; `pl_bringup.py` now writes the configured address into `ATT_I2C` (new option `--att-address`). The bitstream still resets to 0x27 and does not need a rebuild.
+- **Open, resolve before powering:** the user reports the PE4302 on 5 V too. Datasheet 70/0056~02D: supply 2.7 to 3.3 V, absolute maximum 4.0 V, inputs up to VDD + 0.3 V.
+- For R (R's files, not changed): `regmap.toml` reset of `ATT_I2C.addr` and its text, `tb_att.sv`, `rtl-spec.md`, `gen_pinmap.py` / `pinmap.md`, `gen_blockdiagram.py`, the comment in `make_bringup_pkg.sh`, `data2_pins.xdc` (one note in `pins.toml` / the XDC changed, so `check_pins.sh` differs until the snapshot follows).
+
+## Update 2026-11-25: register map 2.0, PE4302 through a PCF8574, ADS1115 removed
 - User decision (relayed by R): the ADS1115 and the six PE4302 GPIO lines are removed; the PE4302 is driven by a PCF8574 on I2C (P0..P2 = V1..V3, P4..P6 = V4..V6, P3 = backlight, 0x27). R: PL engine and register map 2.0 (on `main`). L: drivers, bench mode, `ps_backend`, tools, pin maps and figures, GUI, `pins.toml` (notes; port names unchanged), documents, tests. **Nothing of it has run on the board.**
 - `pins.toml` changed (announced here as its header asks): DATA2-14..19 are spare EMIO GPIO (`inout`, port names `pe4302_v[0..5]` kept), notes of the two I2C pins. The PCB files are untouched.
 - At the bench: PCF8574 board on 3.3 V, 2.2 kohm pull-ups on V1..V6, old attenuator wires off DATA2-14..19, a map 2.x bitstream (the deployed software refuses 1.x). `/dev/i2c-0` must not be used while the engine owns the pins (`ps_backend` refuses).

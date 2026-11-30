@@ -13,7 +13,7 @@ from sadiy.server.sweepd import Sweepd
 VPC = 4.096 / 32768.0
 
 
-def model(locked=True, pcf=0x27):
+def model(locked=True, pcf=0x25):
     m = PlModel()
     m.ld_now = locked
     m.lock_model = lambda i, w: locked
@@ -31,8 +31,8 @@ def points(n=8):
 
 def test_pcf8574_configuration_and_pin_takeover():
     m = model()
-    plat = platform(m, pcf8574_address=0x27, backlight=1)
-    assert m.read(REGS["ATT_I2C"].offset) == 0x327                      # address 0x27, P3 (backlight) and P7 high
+    plat = platform(m, pcf8574_address=0x25, backlight=1)
+    assert m.read(REGS["ATT_I2C"].offset) == 0x325                      # address 0x25, P3 (backlight) and P7 high
     assert REGS["DET_CFG"].fields["src"].get(m.read(REGS["DET_CFG"].offset)) == 1      # test generator
     st = plat.offload().status()
     assert st["pin_owner_act"] == 1
@@ -47,7 +47,7 @@ def test_pcf8574_configuration_and_pin_takeover():
 def test_missing_pcf8574_is_logged_not_fatal(caplog):
     m = model(pcf=None)
     platform(m)
-    assert "PCF8574 attenuator does not answer at I2C address 0x27" in caplog.text
+    assert "PCF8574 attenuator does not answer at I2C address 0x25" in caplog.text
 
 
 class SlowAtt:

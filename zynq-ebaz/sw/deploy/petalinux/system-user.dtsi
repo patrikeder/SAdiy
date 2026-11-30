@@ -50,7 +50,7 @@
     };
 };
 
-/* PCF8574 of the PE4302 attenuator (0x27) on PS I2C0 via EMIO: /dev/i2c-N (N = 0 on the booted image) */
+/* PCF8574 of the PE4302 attenuator (0x25) on PS I2C0 via EMIO: /dev/i2c-N (N = 0 on the booted image) */
 &i2c0 {
     status = "okay";
     clock-frequency = <100000>;

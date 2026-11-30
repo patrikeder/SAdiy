@@ -19,7 +19,7 @@ Who owns what:
 
 EMIO GPIO lines (Linux line = 54 + n): 0..5 spare (the PE4302 lines until 2026-11-25), 6 ADF4351 CE, 7 lock detect, 8 LCD DC, 9 LCD RES,
 10..12 adapter LEDs, 13..17 adapter keys. SPI0 = ADF4351, SPI1 = adapter LCD, I2C0 = the PCF8574 of the PE4302
-attenuator (P0..P2 = V1..V3, P3 backlight, P4..P6 = V4..V6, address 0x27). CE, the SPI0 pins and the I2C pins pass the
+attenuator (P0..P2 = V1..V3, P3 backlight, P4..P6 = V4..V6, address 0x25). CE, the SPI0 pins and the I2C pins pass the
 engine's `pin_mux`; the spare EMIO pins go straight to the pads (port names `pe4302_v[0..5]` kept).
 
 When a pin changes:

@@ -224,7 +224,7 @@ class ExpanderLink:
 # the PCF8574 sits on. The bit numbers come from the driver, which the tests compare with the PL engine's.
 EXPANDER_LINKS: Tuple[ExpanderLink, ...] = tuple(
     ExpanderLink(net, f"P{bit}", "PE4302", f"V{i + 1} ({db} dB)",
-                 "pull-up to 3.3 V needed (2.2k): the PCF8574 only drives high weakly; assumed weight, verify with pe4302-walk")
+                 "pull-up to the PE4302's 3.3 V (2.2k) against its 10k pull-down; never above 3.6 V; assumed weight, verify with pe4302-walk")
     for i, (net, bit, db) in enumerate(zip(ATT_NETS, pcf8574.V_BITS, ("0.5", "1", "2", "4", "8", "16"))))
 SPI_NETS: Tuple[str, ...] = ("SYN_CLK", "SYN_DATA", "SYN_LE")
 I2C_NETS: Tuple[str, ...] = ("I2C_SCL", "I2C_SDA")
@@ -250,12 +250,12 @@ class BoardBlock:
     straps: Tuple[str, ...] = ()
 
 
-PCF8574_STRAPS = ("VCC 3.3 V (its I2C pull-ups too)", "P0 P1 P2 -> PE4302 V1 V2 V3", "P4 P5 P6 -> PE4302 V4 V5 V6",
+PCF8574_STRAPS = ("VCC 5 V; SDA/SCL level-shifted", "P0 P1 P2 -> PE4302 V1 V2 V3", "P4 P5 P6 -> PE4302 V4 V5 V6",
                   "P3: backlight LED of the board", "2.2k pull-ups on V1..V6", "PE4302 VDD 3.3 V; verify weights")
 
 
 BOARDS: Tuple[BoardBlock, ...] = (
-    BoardBlock("PCF8574", "I2C 0x27, drives the PE4302", ("I2C_SCL", "I2C_SDA"), PCF8574_STRAPS),
+    BoardBlock("PCF8574", "I2C 0x25, drives the PE4302", ("I2C_SCL", "I2C_SDA"), PCF8574_STRAPS),
     BoardBlock("ADF4351", "LO, 25 MHz reference", ("SYN_LE", "SYN_DATA", "SYN_CLK", "SYN_LD", "SYN_CE"),
                ("PDR: tied high (JP5)", "CE: J12 jumper picks 3V3 or P9.27", "5 V jack; never feed 3V3 pin")),
     BoardBlock("AIN0", "on-chip ADC input", ("ADC_GND", "DET_ADC"),

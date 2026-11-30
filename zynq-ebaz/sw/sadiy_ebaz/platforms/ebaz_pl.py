@@ -9,7 +9,7 @@ Detector source, `[platform] detector`:
   "test"  (default) the test generator of the PL (DET_CFG.src = 1): a ramp, no RF. The ADS1115 is gone (map 2.0);
           the detector of the real chain will be the IF path behind the AD9226 front end (not wired yet).
 
-PCF8574 (`[attenuator]`): `pcf8574_address` (default 0x27), `pcf8574_backlight` (P3, default 1 = LED on).
+PCF8574 (`[attenuator]`): `pcf8574_address` (default 0x25), `pcf8574_backlight` (P3, default 1 = LED on).
 Other `[platform]` keys: `base` (register base), `require_lock` (default true: without lock detect the RF outputs
 stay off), `det_test_base`. Needs a bitstream with register map 2.x.
 """
@@ -96,7 +96,7 @@ class PlAdc(Adc):
 class EbazPlPlatform:
     def __init__(self, reg_read: Callable[[int], int], reg_write: Callable[[int, int], None], *,
                  detector: str = "test", full_scale_v: float = 4.096, det_test_base: int = 10000,
-                 pcf8574_address: int = 0x27, backlight: int = 1, poll_s: float = 0.001,
+                 pcf8574_address: int = 0x25, backlight: int = 1, poll_s: float = 0.001,
                  close: Optional[Callable[[], None]] = None) -> None:
         if detector in REMOVED_DETECTORS:
             raise ValueError(f"[platform] detector {detector!r}: the ADS1115 was removed (register map 2.0); "
@@ -200,7 +200,7 @@ def build_engine(cfg: dict) -> SweepEngine:
     regs = DevMemRegs(int(pcfg.get("base", DEFAULT_BASE)))
     plat = EbazPlPlatform(regs.read, regs.write, detector=detector,
                           det_test_base=int(pcfg.get("det_test_base", 10000)),
-                          pcf8574_address=int(att.get("pcf8574_address", 0x27)),
+                          pcf8574_address=int(att.get("pcf8574_address", 0x25)),
                           backlight=int(att.get("pcf8574_backlight", 1)), close=regs.close)
     log.info("EBAZ PL engine: register map %d.%d, detector source %s", plat.offload().version >> 16,
              plat.offload().version & 0xFFFF, detector)
