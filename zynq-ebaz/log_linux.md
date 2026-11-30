@@ -197,3 +197,10 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - Tests: 1017 passed on the PC. **Nothing of this has run on a board; no PCF8574 has been connected.**
 - Then, on the user's instruction: `CLAUDE.md` and the `.claude/` agents and the `board-test` skill updated (stage list, I2C facts and addresses checked against `pl_bringup.py` and `rtl-spec.md` section 9). User, same day: "EBAZ is updated - that's the main board, BBB is only a backup": recorded in `CLAUDE.md`, README, `docs/handoff.md`.
 - Not changed: KiCad files (board still routes P8.7..P8.12 to J4 and has the ADS1115 header J10; how to use it is in `hw/boards/sbc-adapter/README.md`), the PetaLinux project's copy of `system-user.dtsi` (comments only).
+
+## 2026-12-01 PCF8574 address 0x25, 5 V behind a level shifter
+- User: the PCF8574 does not work at 3.3 V; added a level shifter board (SDA, SCL, V1..V6), A1 closed. Address 0x25.
+- `[attenuator] pcf8574_address` and the software defaults are 0x25. `pl_bringup.py` took the address from `ATT_I2C` (reset 0x27), so it now writes the configured one after `ident`; `--att-address` overrides, `--model` puts the model's expander there. R's model and bitstream keep the 0x27 reset value; no rebuild needed.
+- User also reports the PE4302 on 5 V. I read datasheet 70/0056~02D (p. 5): VDD 2.7..3.3 V, abs. max 4.0 V, any input VDD + 0.3 V; told the user not to power it from 5 V. Not resolved. The "2.7 to 5.5 V" in our docs was wrong for the PE4302.
+- Docs, pin map sources, netlist and figures follow. `pins.toml` / XDC: one I2C note changed. R's files with 0x27 are listed in `docs/STATUS-linux.md`.
+- pytest 1021 passed. Nothing run on hardware by this session.

@@ -21,7 +21,7 @@ Do each step with the PE4302 at 31.5 dB (the PCF8574 just powered, V lines pulle
 3. `python3 tools/bringup.py --platform ebaz pe4302-walk` (as root, `sweepd` stopped): one stage at a time through the PCF8574; check each V line with a DMM, the weights with a tone and the scope.
 4. DSLogic on CLK, DAT, LE: `adf4351-pattern` frames decode as in `patterns.py`.
 5. ADF4351 at 100 MHz on the MSO5354 (outputs off until enabled after lock).
-6. The PCF8574 answers at 0x27 (`sudo i2cdetect -y -r 0`).
+6. The PCF8574 answers at 0x25 (`sudo i2cdetect -y -r 0`).
 7. CE from software: `python3 tools/bringup.py --platform ebaz synth-ce read` (then `off` / `on` / `release`, with sudo -E; DMM on DATA2.13 / the CE header pin, J12 1-2 holds it high). After `off` then `on` the ADF4351 needs its registers again. Deploy the tools first with `sw/deploy/deploy_to_board.sh`.
 
 Results go below (what was measured, instrument, date).

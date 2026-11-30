@@ -6,7 +6,7 @@ i2c_bus = 2      # the bus where i2cdetect shows the PCF8574
 
 # The PCF8574 of the PE4302 attenuator. A PCF8574A answers at 0x38..0x3F.
 # [attenuator]
-# pcf8574_address = 0x27
+# pcf8574_address = 0x25
 
 # Messages from sweepd (journalctl -u sweepd -f). The default is info; trace is for ssh only and very verbose.
 # [log]

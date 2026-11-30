@@ -31,8 +31,10 @@ Facts for the evaluation:
 - Attenuator (PCF8574 on I2C, 100 kHz): where stages switch both ways, one transaction carries two bytes: the first
   (old and new stages in) is on the ports for one byte time (90 us), then the final one; the attenuation never drops
   below the lower of old and new. `T_ATT_GAP_CYC` x 10 ns of hold follows. Decode SCL / SDA on the analyzer.
-- `err_nack` (ATT_STAT): wiring, the expander's supply (3.3 V, never 5 V), its address (a PCF8574A is 0x38..0x3F),
-  I2C pull-ups. The 2.2 kohm pull-ups on V1..V6 are not seen by it: check V high above 2.3 V with a DMM.
+- `err_nack` (ATT_STAT): wiring, the level shifter and both supplies (the expander runs on 5 V since 2026-12-01), its
+  address (0x25 on this board; a PCF8574A is 0x38..0x3F; `./bringup.sh --att-address 0x.. att`), I2C pull-ups. The
+  2.2 kohm pull-ups on V1..V6 are not seen by it: check V high at 2.3 to 3.6 V with a DMM. The PE4302 itself must not
+  be powered from 5 V (datasheet absolute maximum 4.0 V).
 - `if` stage: every result word must equal the Python reference; the first tone lands on point 12, the second
   20 dB lower on point 44.
 - `VERSION` tells which bitstream runs: 0x00010000 first, 0x00010001 with the ADS1115 reader and CE,

@@ -27,7 +27,7 @@ Built so far: PE4302, amp, AD831, ADF4351 (the detector module is dead). Ordered
 - **Range:** 30 to 480 MHz by default (`config/default.toml`). The AD831 LO limit puts the ceiling at about 489 MHz.
 - **Image:** the low IF puts an image 21.4 MHz above each RF, so every signal also shows a copy 21.4 MHz lower on the sweep axis. The optional **Image reject** setting (two sweeps per trace with the LO on both sides, lower reading kept) removes it above about 45 MHz at twice the sweep time; tested in the simulator only.
 - **ADC:** on the EBAZ4205 the AD9226 module (parallel, 50 MS/s) feeds the PL IF path. The BBB has only its on-chip AIN0, behind a divider, for the analog path (the detector is dead for now). The ADS1115 of the earlier design was removed on 2026-11-25.
-- **Attenuator:** the PE4302 is set through a PCF8574 port expander on I2C (an LCD backpack board): P0..P2 = V1..V3, P4..P6 = V4..V6, P3 = the board's backlight, default address 0x27. Each V line needs a 2.2 kohm pull-up to 3.3 V. See [hw/boards/pe4302.md](hw/boards/pe4302.md).
+- **Attenuator:** the PE4302 is set through a PCF8574 port expander on I2C (an LCD backpack board): P0..P2 = V1..V3, P4..P6 = V4..V6, P3 = the board's backlight, default address 0x25 (A1 jumper closed). The expander runs on 5 V behind a level shifter for SDA, SCL and V1..V6. Each V line at the PE4302 needs a 2.2 kohm pull-up to 3.3 V, and the PE4302 itself must not be powered from 5 V (datasheet maximum 4.0 V). See [hw/boards/pe4302.md](hw/boards/pe4302.md).
 
 ## Quick start (PC, no hardware)
 

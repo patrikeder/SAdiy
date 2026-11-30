@@ -122,7 +122,7 @@ PINS: Dict[str, Pin] = _build()
 BY_NET: Dict[str, Pin] = {p.net: p for p in PINS.values() if p.net}
 
 BOARDS: Tuple[BoardBlock, ...] = (
-    BoardBlock("PCF8574", "I2C0 0x27, drives the PE4302", ("I2C_SCL", "I2C_SDA"), PCF8574_STRAPS),
+    BoardBlock("PCF8574", "I2C0 0x25, drives the PE4302", ("I2C_SCL", "I2C_SDA"), PCF8574_STRAPS),
     BoardBlock("ADF4351", "LO, 25 MHz reference", ("SYN_LE", "SYN_DATA", "SYN_CLK", "SYN_LD", "SYN_CE"),
                ("PDR: tied high (JP5)", "CE: adapter jumper picks 3V3 or DATA2-13", "5 V jack; never feed 3V3 pin")),
 )

@@ -7,8 +7,8 @@
 | TP_5V | 5 V rail | DMM | 4.75 to 5.5 V at the detector | detector datasheet |
 | TP_10V | AD831 / amp rail | DMM | 9 to 11 V at the AD831 module | AD831 module listing |
 | TP_5V_SYN / TP_3V3_SYN | ADF4351 board DC jack / `3V3` header pin | DMM | 5 V at the jack; 3.0 to 3.6 V at the pin (AMS1117-3.3 output) | photo, ADF4351 datasheet |
-| TP_3V3_ATT | PE4302 VDD pad (the PCF8574's VCC: the same 3.3 V) | DMM | 3.3 V (module has no regulator); chip allows 2.7 to 5.5 V | module description |
-| TP_PE_V1 ... V6 | PE4302 control inputs | DSLogic, DMM | static levels per `pe4302-pattern`; one stage at a time with `pe4302-walk`; driven by the PCF8574 (P0..P2, P4..P6): high above 2.3 V needs the adapter's 2.2k pull-ups (high just after power-up, 31.5 dB; without pull-ups a high is only about 1 V) | module, verify |
+| TP_3V3_ATT | PE4302 VDD pad | DMM | 3.3 V (module has no regulator); datasheet 2.7 to 3.3 V, absolute maximum 4.0 V: not 5 V | datasheet 70/0056~02D |
+| TP_PE_V1 ... V6 | PE4302 control inputs | DSLogic, DMM | static levels per `pe4302-pattern`; one stage at a time with `pe4302-walk`; driven by the PCF8574 (P0..P2, P4..P6) through the level shifter: high 2.3 to 3.6 V, with the adapter's 2.2k pull-ups (high just after power-up, 31.5 dB) | module, verify |
 | TP_SYN_SPI | ADF4351 CLK / DATA / LE | DSLogic | 32-bit words, MSB first, LE rises after the last bit | ADF4351 datasheet |
 | TP_SYN_LD | lock detect | DSLogic / scope | high when locked | verify |
 | TP_LO_OUT | ADF4351 output after pad | MSO5354, 50 ohm | about -4 dBm minus pad loss (-4 dBm is 0.40 Vpp into 50 ohm, before the pad) | ADF4351 datasheet |

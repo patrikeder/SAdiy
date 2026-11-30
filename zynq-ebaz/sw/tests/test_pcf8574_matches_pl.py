@@ -15,6 +15,11 @@ def test_same_port_byte_as_the_engine_model():
         assert model.port_byte(levels) == pcf8574.port_byte(levels), levels
 
 
-def test_same_default_address():
-    assert PCF8574_ADDR == pcf8574.DEFAULT_ADDRESS == config.load()["attenuator"]["pcf8574_address"]
-    assert REGS["ATT_I2C"].fields["addr"].get(REGS["ATT_I2C"].reset_value()) == pcf8574.DEFAULT_ADDRESS
+def test_software_default_is_the_configured_address():
+    assert pcf8574.DEFAULT_ADDRESS == config.load()["attenuator"]["pcf8574_address"] == 0x25
+
+
+def test_engine_model_sits_at_the_reset_address():
+    """ATT_I2C resets to the bitstream's address, which is not the board's: the software has to write the register
+    before the engine takes the pins (test_ebaz_pl.py, test_pl_bringup.py)."""
+    assert REGS["ATT_I2C"].fields["addr"].get(REGS["ATT_I2C"].reset_value()) == PCF8574_ADDR

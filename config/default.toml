@@ -24,8 +24,9 @@ out_aux_power_dbm = -4
 [attenuator]
 # PE4302 module with parallel control only: inputs V1..V6, no serial interface. The inputs hang on a PCF8574 port
 # expander on I2C (an LCD backpack board): P0..P2 = V1..V3, P3 = its backlight, P4..P6 = V4..V6. Each V line needs a
-# 2.2 kohm pull-up to 3.3 V, and the expander board runs from 3.3 V. The I2C bus number is [bench] i2c_bus.
-pcf8574_address = 0x27         # PCF8574; a PCF8574A answers at 0x38..0x3F
+# 2.2 kohm pull-up to the PE4302's 3.3 V. The expander board runs on 5 V behind a level shifter (SDA / SCL must stay
+# 3.3 V at the SBC). The I2C bus number is [bench] i2c_bus.
+pcf8574_address = 0x25         # A1 jumper closed on the board in use (all open: 0x27); a PCF8574A is 0x38..0x3F
 pcf8574_backlight = 1          # level of P3: 1 = backlight LED on
 weights_db = [0.5, 1.0, 2.0, 4.0, 8.0, 16.0]   # per the module description; confirm with tools/bringup.py pe4302-walk
 active_high = true                              # per the module description (high = stage in); confirm with the walk tool

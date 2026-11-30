@@ -138,7 +138,7 @@ class RegOffload:
                 raise TimeoutError("attenuator transaction did not finish (ATT_STAT.busy)")
             self._sleep(min(self._poll_s, 0.0005))
 
-    def configure_att(self, address: int = 0x27, p3: int = 1, p7: int = 1, i2c_div: Optional[int] = None) -> None:
+    def configure_att(self, address: int = 0x25, p3: int = 1, p7: int = 1, i2c_div: Optional[int] = None) -> None:
         """PCF8574: 7-bit address, levels of P3 (backlight LED of the LCD adapter board) and P7, I2C divider
         (f_scl = clk / (4 * div); reset 250 = 100 kHz, the PCF8574 maximum)."""
         f = REGS["ATT_I2C"].fields

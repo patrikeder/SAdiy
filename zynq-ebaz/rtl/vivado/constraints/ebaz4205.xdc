@@ -33,7 +33,7 @@ set_property -dict {PACKAGE_PIN L19 IOSTANDARD LVCMOS33} [get_ports {pe4302_v[2]
 set_property -dict {PACKAGE_PIN M18 IOSTANDARD LVCMOS33} [get_ports {pe4302_v[3]}]  ; # DATA2-17 inout, spare EMIO GPIO 3 (was PE4302 V4 until 2026-11-25)
 set_property -dict {PACKAGE_PIN L20 IOSTANDARD LVCMOS33} [get_ports {pe4302_v[4]}]  ; # DATA2-18 inout, spare EMIO GPIO 4 (was PE4302 V5 until 2026-11-25)
 set_property -dict {PACKAGE_PIN M20 IOSTANDARD LVCMOS33} [get_ports {pe4302_v[5]}]  ; # DATA2-19 inout, spare EMIO GPIO 5 (was PE4302 V6 until 2026-11-25)
-set_property -dict {PACKAGE_PIN L17 IOSTANDARD LVCMOS33} [get_ports i2c_scl]  ; # DATA2-20 inout, I2C SCL, PS I2C0 via EMIO or the PL engine (PCF8574 of the PE4302, address 0x27)
+set_property -dict {PACKAGE_PIN L17 IOSTANDARD LVCMOS33} [get_ports i2c_scl]  ; # DATA2-20 inout, I2C SCL, PS I2C0 via EMIO or the PL engine (PCF8574 of the PE4302 behind a level shifter, address [attenuator] pcf8574_address)
 set_property PULLTYPE PULLUP [get_ports i2c_scl]
 
 ## DATA3

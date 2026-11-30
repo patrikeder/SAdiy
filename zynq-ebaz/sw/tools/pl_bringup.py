@@ -58,6 +58,17 @@ AUTO = ["ident", "regs", "gen", "push", "owner", "ctrl", "lock", "att", "if", "f
 LA_STAGES = ["spi"]
 
 
+def configured_att_address() -> int:
+    """`[attenuator] pcf8574_address` of the configuration next to the deployed code; without that file (bring-up
+    package) the driver's default."""
+    from sadiy import config
+    from sadiy.drivers.pcf8574 import DEFAULT_ADDRESS
+    try:
+        return int(config.load().get("attenuator", {}).get("pcf8574_address", DEFAULT_ADDRESS))
+    except OSError:
+        return DEFAULT_ADDRESS
+
+
 def port_byte(levels: int, p3: int = 1, p7: int = 1) -> int:
     """PCF8574 port byte of V1..V6: P0..P2 = V1..V3, P3 = backlight, P4..P6 = V4..V6, P7 spare."""
     return (p7 << 7) | ((levels >> 3 & 7) << 4) | (p3 << 3) | (levels & 7)
@@ -237,6 +248,9 @@ def stage_ident(c: Ctx) -> None:
     clk, raw, taw = r.get("CAPS", "clk_mhz"), r.get("CAPS", "result_aw"), r.get("CAPS", "table_aw")
     rep.info(f"CAPS = 0x{caps:08X}: clk {clk} MHz, table 2^{taw} = {1 << taw} entries, results 2^{raw} = {1 << raw}")
     rep.check("fabric clock = 100 MHz (the microsecond timing assumes it)", clk == 100, f"{clk} MHz")
+    if version >> 16 == MAP_MAJOR:
+        # ATT_I2C resets to the bitstream's address; the engine writes the PCF8574 whenever it takes the pins
+        r.put("ATT_I2C", "addr", c.args.att_address if c.args.att_address is not None else configured_att_address())
     st = r.status()
     rep.info("STATUS = " + ", ".join(f"{k}={v}" for k, v in st.items()))
     rep.info(f"PE4302 reg = 0x{r.rd('PE4302'):08X} (active_high={r.get('PE4302', 'active_high')}), "
@@ -773,7 +787,7 @@ def stage_att(c: Ctx) -> None:
                  f"P0..P2 = V1..V3, P4..P6 = V4..V6; active_high = {active_high}")
         rep.check("PS has the I2C bus before (i2c_pl = 0)", r.get("PIN_STATE", "i2c_pl") == 0)
         rep.check("bus idle: SCL and SDA high", (r.get("PIN_STATE", "scl"), r.get("PIN_STATE", "sda")) == (1, 1),
-                  f"scl={r.get('PIN_STATE', 'scl')} sda={r.get('PIN_STATE', 'sda')} (pull-ups? PCF8574 powered from 3.3 V?)")
+                  f"scl={r.get('PIN_STATE', 'scl')} sda={r.get('PIN_STATE', 'sda')} (pull-ups? level shifter powered on both sides?)")
         count0 = r.get("ATT_STAT", "count")
         rep.la(f"i2c_scl / i2c_sda: taking the pins sends S {addr << 1:02X} {pb(ALL_IN):02X} P")
         if not rep.check("engine takes the pins and the bus", c.take_pins()):
@@ -784,7 +798,7 @@ def stage_att(c: Ctx) -> None:
                   f"ATT_STAT.count {count0} -> {r.get('ATT_STAT', 'count')}")
         nack = r.get("ATT_STAT", "err_nack")
         rep.check(f"the PCF8574 answers at 0x{addr:02X} (no err_nack)", nack == 0,
-                  "no answer: SDA / SCL wiring, supply (3.3 V), A0..A2 (address; a PCF8574A is 0x38..0x3F), pull-ups"
+                  "no answer: SDA / SCL wiring and level shifter, supplies, A0..A2 (--att-address; a PCF8574A is 0x38..0x3F), pull-ups"
                   if nack else "")
         cur = ALL_IN
         for new in levels + [ALL_IN]:
@@ -842,6 +856,8 @@ def make_parser() -> argparse.ArgumentParser:
     p.add_argument("--div", default="2,3,5,10", help="SPI_DIV values of the spi stage (2,3,5,10)")
     p.add_argument("--words", default="", help="SPI words of the spi stage, comma separated (control bits 111 set)")
     p.add_argument("--repeat", type=int, default=3, help="repetitions per SPI_DIV in the spi stage (3)")
+    p.add_argument("--att-address", type=lambda x: int(x, 0), default=None,
+                   help="PCF8574 address (default: [attenuator] pcf8574_address of the config, 0x25)")
     p.add_argument("--att-levels", default="0x00,0x20,0x01,0x1F", help="PE4302 level sequence of the att stage")
     p.add_argument("--gen-div", type=int, default=4, help="clocks per generator sample in the if stage (4 = 25 MSPS)")
     p.add_argument("--no-prompt", action="store_true", help="do not wait for Enter before the LA captures")
@@ -863,6 +879,7 @@ def run(argv: Optional[Sequence[str]] = None, model=None) -> int:
     if args.model and model is None:
         from sadiy_ebaz.ebaz_pl_model import PlModel
         model = PlModel()
+        model.pcf_address = args.att_address if args.att_address is not None else configured_att_address()
         model.lock_model = lambda idx, word, m=model: bool(m.ld_now)
     if model is not None:
         regs = Regs(model.read, model.write)

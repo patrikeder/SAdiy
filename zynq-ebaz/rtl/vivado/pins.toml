@@ -158,7 +158,7 @@ dir = "inout"
 phase = 1
 active = true
 pulltype = "PULLUP"
-note = "I2C SCL, PS I2C0 via EMIO or the PL engine (PCF8574 of the PE4302, address 0x27)"
+note = "I2C SCL, PS I2C0 via EMIO or the PL engine (PCF8574 of the PE4302 behind a level shifter, address [attenuator] pcf8574_address)"
 
 [[signal]]
 name = "i2c_sda"

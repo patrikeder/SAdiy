@@ -5,7 +5,7 @@
                            line levels V1..V6 and the write order for an attenuator change, with the
                            attenuation after every write. The lowest value during the change must not
                            drop below the lower of old and new. Compare with a logic analyzer capture.
-  pe4302-walk [--bus N] [--address 0x27] [--active-low] [--dry-run]
+  pe4302-walk [--bus N] [--address 0x25] [--active-low] [--dry-run]
                            run ON THE SBC: switches one PE4302 input at a time (through the PCF8574 on I2C) so you
                            can identify the weight of V1..V6 and the polarity with a signal through the attenuator
                            (--platform ebaz before the command: /dev/i2c-0, and the PL engine must not own the pins;
@@ -225,7 +225,7 @@ def main():
     a.set_defaults(fn=cmd_pe4302)
     w = sub.add_parser("pe4302-walk")
     w.add_argument("--bus", type=int, default=None, help="I2C bus number (default: the config; ebaz: 0)")
-    w.add_argument("--address", type=lambda x: int(x, 0), default=None, help="PCF8574 address (default: the config, 0x27)")
+    w.add_argument("--address", type=lambda x: int(x, 0), default=None, help="PCF8574 address (default: the config, 0x25)")
     w.add_argument("--active-low", action="store_true")
     w.add_argument("--dry-run", action="store_true", help="no hardware, just print the procedure")
     w.set_defaults(fn=cmd_walk)

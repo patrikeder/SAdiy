@@ -23,7 +23,7 @@ The image was read from a real board (Debian Trixie, kernel 6.18, no `config-pin
    uboot_overlay_addr4=BB-SPIDEV0-00A0.dtbo
    ```
    Keep a copy of `uEnv.txt`, then reboot. Run `ls /dev/spidev*` and note the bus number: `/dev/spidev1.0` means 1, `/dev/spidev0.0` means 0.
-5. Check the wiring against the map: SPI0 (ADF4351) on P9.17 CS0, P9.18 MOSI, P9.22 SCLK. PCF8574 (the PE4302 attenuator sits behind it) on I2C2, P9.19 SCL, P9.20 SDA, powered from 3.3 V. P8.7..P8.12 are no longer used; leave them as inputs. See `hw/wiring-bbb.md`. Check how they map on this kernel; this only reads:
+5. Check the wiring against the map: SPI0 (ADF4351) on P9.17 CS0, P9.18 MOSI, P9.22 SCLK. PCF8574 (the PE4302 attenuator sits behind it) on I2C2, P9.19 SCL, P9.20 SDA, through a level shifter (the PCF8574 runs on 5 V; the BBB side must stay 3.3 V). P8.7..P8.12 are no longer used; leave them as inputs. See `hw/wiring-bbb.md`. Check how they map on this kernel; this only reads:
    ```bash
    cd /opt/sadiy && PYTHONPATH=src python3 tools/bringup.py gpio-map
    ```
@@ -36,7 +36,7 @@ The image was read from a real board (Debian Trixie, kernel 6.18, no `config-pin
    sudo grep -E '^pin (17|105) ' /sys/kernel/debug/pinctrl/*pinmux*/pins
    ```
    Without `config-pin`, bench mode refuses to use SPI and I2C pins as GPIO.
-7. PCF8574 (attenuator, on I2C2, P9.19 / P9.20): `i2cdetect -y -r 2` should show its address, 0x27 by default (a PCF8574A shows 0x38..0x3F; set `[attenuator] pcf8574_address`). I2C2 is usually `/dev/i2c-2` on recent kernels and `/dev/i2c-1` on old 3.8 kernels. The same bus probes cape EEPROMs, so other addresses may show up.
+7. PCF8574 (attenuator, on I2C2, P9.19 / P9.20): `i2cdetect -y -r 2` should show its address, 0x25 by default (A1 jumper closed; all open is 0x27, a PCF8574A shows 0x38..0x3F; set `[attenuator] pcf8574_address`). I2C2 is usually `/dev/i2c-2` on recent kernels and `/dev/i2c-1` on old 3.8 kernels. The same bus probes cape EEPROMs, so other addresses may show up.
 8. On-chip ADC (AIN0, the BBB's only detector ADC): IIO, `/sys/bus/iio/devices/iio:device0/in_voltage0_raw`. 0 to 1.8 V only.
 9. CPU governor: `sudo cpufreq-set -g performance`.
 

@@ -164,7 +164,7 @@ def test_the_i2c_bus_is_not_opened_while_the_engine_keeps_the_pins(tmp_path, mon
     assert opened == []
     assert b.prepare() == []                                          # the pins are Linux's again
     b.i2c()
-    assert opened == [(0, 0x27)]
+    assert opened == [(0, 0x25)]
 
 
 def test_prepare_without_devmem_is_a_warning_not_an_error(tmp_path):
@@ -213,7 +213,7 @@ def test_hook_builds_the_ps_backend_from_the_config():
     cfg = config.load()
     cfg["platform"] = {"name": "ebaz", "i2c_bus": 1, "base": 0x43C10000}
     b = ebaz_platform.build_bench_backend(cfg)
-    assert isinstance(b, EbazPsBackend) and b._i2c_args == (1, 0x27) and b._regs_base == 0x43C10000
+    assert isinstance(b, EbazPsBackend) and b._i2c_args == (1, 0x25) and b._regs_base == 0x43C10000
     assert isinstance(hardware_backend(config.load(), pinmap_ebaz.EBAZ), EbazPsBackend)
 
 

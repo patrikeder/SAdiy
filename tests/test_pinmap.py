@@ -25,7 +25,7 @@ def test_attenuator_lines_are_expander_ports_not_bbb_pins():
     assert [(l.net, l.port) for l in pinmap.EXPANDER_LINKS] == list(zip(pinmap.ATT_NETS, ("P0", "P1", "P2", "P4", "P5", "P6")))
     assert not set(pinmap.ATT_NETS) & set(pinmap.BY_NET)
     att = config.load()["attenuator"]
-    assert att["pcf8574_address"] == 0x27 and "gpio_bbb" not in att
+    assert att["pcf8574_address"] == 0x25 and "gpio_bbb" not in att
     for n in range(7, 13):                     # the former PE4302 pins: free, with a warning about the adapter board
         pin = pinmap.PINS[f"P8.{n}"]
         assert pin.net is None and pin.access == pinmap.EXPERT and "do not drive" in pin.note

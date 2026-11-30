@@ -36,10 +36,10 @@ FONT = "DejaVu Sans, Arial, Helvetica, sans-serif"
 
 # Static straps on the boards (no SBC pin involved). Verify against each PCB.
 STRAPS = [
-    ("PE4302", "V1 ... V6", "PCF8574 P0..P2, P4..P6, each with 2.2k to 3V3",
-     "the module has 10k pull-downs (open = 0 dB, the unsafe state) and the PCF8574 drives high only weakly (about 100 uA): without a pull-up a line stays low. With 2.2k about 2.7 V at the pin, above the 2.3 V threshold, so the expander's power-up state (all high) is maximum attenuation. The adapter board's R27..R32 are such pull-ups on its V1..V6 nets"),
+    ("PE4302", "V1 ... V6", "PCF8574 P0..P2, P4..P6 through its level shifter, each with 2.2k to 3V3",
+     "the module has 10k pull-downs (open = 0 dB, the unsafe state), so a weak driver or a shifter's own 10k pull-up leaves a line below the 2.3 V threshold. With 2.2k expect about 2.7 V at the pin (measure: 2.3 to 3.6 V; the chip's limit is VDD + 0.3 V), so the expander's power-up state (all high) is maximum attenuation. The adapter board's R27..R32 are such pull-ups on its V1..V6 nets"),
     ("PE4302", "VDD pad", "3V3 (SBC pin)",
-     "the module has no regulator and is meant for 3.3 V (Silicon Chip). Two separate pads next to the chip, not on the 7-pin header (GND, V1 ... V6)"),
+     "the module has no regulator. PE4302 datasheet: 2.7 to 3.3 V, absolute maximum 4.0 V: never 5 V. Two separate pads next to the chip, not on the 7-pin header (GND, V1 ... V6)"),
     ("ADF4351", "DC jack", "5 V",
      "on-board AMS1117-3.3 supplies the chip; check the polarity marking next to the jack. The 3V3 header pin is the regulator output: do not feed it"),
     ("ADF4351", "CE", "3V3",
@@ -48,8 +48,8 @@ STRAPS = [
      "RF power-down pin (PDBRF): high = RF outputs on. Tied high on the adapter board (JP5); remove JP5 if the eval board already pulls it up"),
     ("ADF4351", "AOUT- / AOUT+", "50 ohm on the unused output",
      "differential outputs, use one for the LO and terminate the other; MCLK is the external reference input (25 MHz oscillator fitted)"),
-    ("PCF8574", "VCC", "3V3 (SBC pin)", "never 5 V: the SDA / SCL pull-ups of the board go to its VCC and the controller pins are 3.3 V only"),
-    ("PCF8574", "A0, A1, A2", "open (high)", "I2C address 0x27 (a PCF8574A answers at 0x3F); [attenuator] pcf8574_address"),
+    ("PCF8574", "VCC", "5 V", "behind a level shifter board (this expander did not work at 3.3 V): SDA / SCL must go through it, the controller pins are 3.3 V only"),
+    ("PCF8574", "A0, A1, A2", "A1 closed (low), A0 and A2 open (high)", "I2C address 0x25 (all open would be 0x27; a PCF8574A with the same jumpers is 0x3D); [attenuator] pcf8574_address"),
     ("PCF8574", "P3", "backlight transistor of the LCD adapter board", "not part of the attenuator; [attenuator] pcf8574_backlight. There is no V0; P7 is written high"),
     ("Detector", "VCC pad", "5 V (verify)",
      "about 68 mA at 5 V per the listing; the board has its own regulator (SOT-223), read its marking for the allowed input range"),
@@ -378,10 +378,10 @@ def left_devices(svg: Svg, x: int, y: int, adapter: bool = False):
 def attenuator_cards(svg: Svg, sbc_ports):
     """The PCF8574 right of the SBC card, the PE4302 right of it, and their wires. Returns the lower edge."""
     x, y = 1010, sbc_ports["sda"][1] - 64
-    pcf, b1 = card(svg, x, y, 240, "PCF8574 board", "I2C 0x27 (LCD adapter board)", [
+    pcf, b1 = card(svg, x, y, 240, "PCF8574 board", "I2C 0x25 (LCD adapter board)", [
         dict(t="sig", label="SDA", kind="i2c", side="L", key="sda"),
         dict(t="sig", label="SCL", kind="i2c", side="L", key="scl"),
-        dict(t="pwr", label="VCC", note="3V3, not 5 V", kind="v33"),
+        dict(t="pwr", label="VCC", note="5 V, shifted", kind="v5"),
         dict(t="strap", label="GND", note="board GND"),
         dict(t="strap", label="P3", note="backlight LED"),
     ] + [dict(t="sig", label=link.port, kind="gpio", side="R", key=link.net) for link in EXPANDER_LINKS])
@@ -619,16 +619,16 @@ def power_tree(path: Path) -> None:
     svg = Svg(1400, 640, "Power tree (proposed)",
               "Currents are datasheet or listing figures; measure the amp, the mixer module and the ADF4351 board. Ferrite or LC between rails.")
     box(svg, 40, 280, 210, 90, "12 V DC input", "wall supply, 2 A\nfuse + reverse protection (TODO)", todo=True)
-    ys = {"v5": 110, "v33": 270, "v10": 430}
+    ys = {"v5": 128, "v33": 280, "v10": 430}
     rails = [
         ("v5", "5 V buck", "feeds SBC, ADF4351 board, detector\nBBB up to 2 A", "12V", True,
          [("SBC (BBB or RPi)", "5 V / 2-3 A"),
           ("ADF4351 board (DC jack)", "5 V, ~200 mA (AMS1117-3.3 on board)"),
           ("Detector board (VCC pad)", "AD8318 module dead, ~68 mA"),
-          ("AD9226 module (EBAZ only)", "5 V (4.75-5.25), current not given; 3.3 V logic on board")]),
+          ("AD9226 module (EBAZ only)", "5 V (4.75-5.25), current not given; 3.3 V logic on board"),
+          ("PCF8574 board + level shifter", "5 V; the shifter also takes 3.3 V")]),
         ("v33", "SBC 3.3 V output pin", "BBB P9.3 / P9.4, RPi pin 1 / 17\ntiny loads only", "5V", False,
          [("PE4302 board (VDD pad)", "3.3 V required, tiny"),
-          ("PCF8574 board", "3.3 V, not 5 V; + backlight LED"),
           ("pull-ups on V1..V6 (2.2k)", "about 9 mA when low")]),
         ("v10", "10 V low-noise LDO", "from 12 V (2 V dropout)\nAD831 100-125 mA + amp (measure)", "12V", True,
          [("AD831 mixer module (VCC pad)", "9-11 V, ~100-125 mA"),
@@ -739,7 +739,7 @@ def gen_bbb() -> list:
            BBB_P9, "bbb",
            ["AIN pins: 0 to 1.8 V absolute maximum. VDD_ADC (P9.32) is a 1.8 V reference output, do not load it.",
             "P9.17, P9.18 and P9.22 are SPI0 (ADF4351). P9.17 is CS0, which is /dev/spidevN.0 (N = bus number).",
-            "P9.19 and P9.20 are I2C2: the PCF8574 that drives the PE4302 attenuator (address 0x27). P9.11-P9.16 stay free.",
+            "P9.19 and P9.20 are I2C2: the PCF8574 that drives the PE4302 attenuator (address 0x25). P9.11-P9.16 stay free.",
             "Check the pin modes on your image (the Trixie image has no config-pin). SPI0 is the only hardware SPI used.",
             "P9.34 (GNDA_ADC) and P9.39 (AIN0) are the on-chip ADC input, the only detector ADC left."],
            "P9 header (odd pins left, even pins right)")
