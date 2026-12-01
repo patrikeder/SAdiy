@@ -347,8 +347,8 @@ stream when `DET_CFG.stream = 0` (the stream port `det_ext_*` of other adapters 
 (`DET_CFG.mode = 1`, `src = 2`) set `IF_NCO` to the tone increment of the signal to see it, as with the generator.
 
 Pins: in `ebaz_sadiy_top.sv` the ports `adc_clk`, `adc_d[11:0]`, `adc_otr` exist only with `ADC_PADS` (build with
-`SADIY_ADC_PADS=1`, constraints `rtl/fpga/constraints/adc_pins.xdc`, DATA1 balls of pins.toml in the bit order of the
-new adapter board's header, `pinmap.md`). Without it the data lines are tied to 0x800 / 0 and `adc_clk` has no pad: sources 0 and 1 work in
+`SADIY_ADC_PADS=1`, constraints `rtl/fpga/constraints/adc_pins.xdc`, DATA1 balls of pins.toml in the pairs of the
+module's header P2 (CLK next to D0 / D1) on the new adapter board, `pinmap.md`). Without it the data lines are tied to 0x800 / 0 and `adc_clk` has no pad: sources 0 and 1 work in
 every build, source 2 reads the tie. The capture phase is verified on the bench against the module's output
 transition (`adc_ad9226.sv`); each data pad has a register in the I/O cell (`adc_d_q`, `adc_otr_q` in the board top,
 ADC_PADS builds only; one clock more latency than sources 0 and 1, absorbed by `FE_CFG.phase`).

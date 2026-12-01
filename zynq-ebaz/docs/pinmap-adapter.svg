@@ -19,7 +19,7 @@
 <text x="448" y="149" text-anchor="end" font-size="12" font-weight="bold" fill="#fff">AD9226 D0</text>
 <text x="448" y="161" text-anchor="end" font-size="9" fill="#9ad">H16 · bank 35</text>
 <text x="364" y="161" text-anchor="end" font-size="9" fill="#789">53 ps</text>
-<text x="556" y="149" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D1</text>
+<text x="556" y="149" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 CLK</text>
 <text x="556" y="161" text-anchor="start" font-size="9" fill="#9ad">A20 · bank 35</text>
 <text x="640" y="161" text-anchor="start" font-size="9" fill="#789">80 ps</text>
 <text x="330" y="185" fill="#666" font-size="9" text-anchor="end">2</text>
@@ -30,7 +30,7 @@
 <text x="448" y="180" text-anchor="end" font-size="12" font-weight="bold" fill="#fff">AD9226 D2</text>
 <text x="448" y="192" text-anchor="end" font-size="9" fill="#9ad">B20 · bank 35</text>
 <text x="364" y="192" text-anchor="end" font-size="9" fill="#789">73 ps</text>
-<text x="556" y="180" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D3</text>
+<text x="556" y="180" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D1</text>
 <text x="556" y="192" text-anchor="start" font-size="9" fill="#9ad">B19 · bank 35</text>
 <text x="640" y="192" text-anchor="start" font-size="9" fill="#789">76 ps</text>
 <text x="330" y="216" fill="#666" font-size="9" text-anchor="end">3</text>
@@ -39,7 +39,7 @@
 <circle cx="524" cy="212" r="12" fill="#1c1c1c" stroke="#6a3d9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="524" y="216" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">9</text>
 <text x="448" y="216" text-anchor="end" font-size="12" font-weight="bold" fill="#ddd">3.3 V</text>
-<text x="556" y="211" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D4</text>
+<text x="556" y="211" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D3</text>
 <text x="556" y="223" text-anchor="start" font-size="9" fill="#9ad">C20 · bank 35</text>
 <text x="640" y="223" text-anchor="start" font-size="9" fill="#789">71 ps</text>
 <text x="330" y="247" fill="#666" font-size="9" text-anchor="end">4</text>
@@ -48,7 +48,7 @@
 <circle cx="524" cy="243" r="12" fill="#1c1c1c" stroke="#6a3d9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="524" y="247" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">11</text>
 <text x="448" y="247" text-anchor="end" font-size="12" font-weight="bold" fill="#ddd">GND</text>
-<text x="556" y="242" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D5</text>
+<text x="556" y="242" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D4</text>
 <text x="556" y="254" text-anchor="start" font-size="9" fill="#9ad">H17 · bank 35</text>
 <text x="640" y="254" text-anchor="start" font-size="9" fill="#789">55 ps</text>
 <text x="330" y="278" fill="#666" font-size="9" text-anchor="end">5</text>
@@ -59,7 +59,7 @@
 <text x="448" y="273" text-anchor="end" font-size="12" font-weight="bold" fill="#fff">AD9226 D6</text>
 <text x="448" y="285" text-anchor="end" font-size="9" fill="#9ad">D18 · bank 35</text>
 <text x="364" y="285" text-anchor="end" font-size="9" fill="#789">51 ps</text>
-<text x="556" y="273" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D7</text>
+<text x="556" y="273" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D5</text>
 <text x="556" y="285" text-anchor="start" font-size="9" fill="#9ad">D20 · bank 35</text>
 <text x="640" y="285" text-anchor="start" font-size="9" fill="#789">71 ps</text>
 <text x="330" y="309" fill="#666" font-size="9" text-anchor="end">6</text>
@@ -70,7 +70,7 @@
 <text x="448" y="304" text-anchor="end" font-size="12" font-weight="bold" fill="#fff">AD9226 D8</text>
 <text x="448" y="316" text-anchor="end" font-size="9" fill="#9ad">D19 · bank 35</text>
 <text x="364" y="316" text-anchor="end" font-size="9" fill="#789">73 ps</text>
-<text x="556" y="304" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D9</text>
+<text x="556" y="304" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D7</text>
 <text x="556" y="316" text-anchor="start" font-size="9" fill="#9ad">H18 · bank 35</text>
 <text x="640" y="316" text-anchor="start" font-size="9" fill="#789">71 ps</text>
 <text x="330" y="340" fill="#666" font-size="9" text-anchor="end">7</text>
@@ -81,7 +81,7 @@
 <text x="448" y="335" text-anchor="end" font-size="12" font-weight="bold" fill="#fff">AD9226 D10</text>
 <text x="448" y="347" text-anchor="end" font-size="9" fill="#9ad">E19 · bank 35</text>
 <text x="364" y="347" text-anchor="end" font-size="9" fill="#789">72 ps</text>
-<text x="556" y="335" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D11</text>
+<text x="556" y="335" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D9</text>
 <text x="556" y="347" text-anchor="start" font-size="9" fill="#9ad">F20 · bank 35</text>
 <text x="640" y="347" text-anchor="start" font-size="9" fill="#789">63 ps</text>
 <text x="330" y="371" fill="#666" font-size="9" text-anchor="end">8</text>
@@ -92,7 +92,7 @@
 <text x="448" y="366" text-anchor="end" font-size="12" font-weight="bold" fill="#fff">AD9226 OTR</text>
 <text x="448" y="378" text-anchor="end" font-size="9" fill="#9ad">K17 · bank 35</text>
 <text x="364" y="378" text-anchor="end" font-size="9" fill="#789">88 ps</text>
-<text x="556" y="366" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 CLK</text>
+<text x="556" y="366" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">AD9226 D11</text>
 <text x="556" y="378" text-anchor="start" font-size="9" fill="#9ad">F19 · bank 35</text>
 <text x="640" y="378" text-anchor="start" font-size="9" fill="#789">63 ps</text>
 <rect x="40" y="402" width="6" height="246" fill="#e07b00"/>
@@ -342,24 +342,24 @@
 <text x="999" y="692" font-size="12">free ball</text>
 <text x="975" y="728" font-size="16" font-weight="bold">AD9226 on DATA1 (rows 1..8, bank 35)</text>
 <text x="975" y="748" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D0</text><text x="1067" y="748" font-size="12">H16</text><text x="1107" y="748" font-size="12" fill="#444">53.3 ps</text>
-<text x="1275" y="748" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D1</text><text x="1367" y="748" font-size="12">A20</text><text x="1407" y="748" font-size="12" fill="#444">79.8 ps</text>
+<text x="1275" y="748" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 CLK</text><text x="1367" y="748" font-size="12">A20</text><text x="1407" y="748" font-size="12" fill="#444">79.8 ps</text>
 <text x="975" y="767" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D2</text><text x="1067" y="767" font-size="12">B20</text><text x="1107" y="767" font-size="12" fill="#444">73.2 ps</text>
-<text x="1275" y="767" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D3</text><text x="1367" y="767" font-size="12">B19</text><text x="1407" y="767" font-size="12" fill="#444">76.2 ps</text>
-<text x="975" y="786" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D4</text><text x="1067" y="786" font-size="12">C20</text><text x="1107" y="786" font-size="12" fill="#444">71.3 ps</text>
-<text x="1275" y="786" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D5</text><text x="1367" y="786" font-size="12">H17</text><text x="1407" y="786" font-size="12" fill="#444">54.7 ps</text>
+<text x="1275" y="767" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D1</text><text x="1367" y="767" font-size="12">B19</text><text x="1407" y="767" font-size="12" fill="#444">76.2 ps</text>
+<text x="975" y="786" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D3</text><text x="1067" y="786" font-size="12">C20</text><text x="1107" y="786" font-size="12" fill="#444">71.3 ps</text>
+<text x="1275" y="786" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D4</text><text x="1367" y="786" font-size="12">H17</text><text x="1407" y="786" font-size="12" fill="#444">54.7 ps</text>
 <text x="975" y="805" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D6</text><text x="1067" y="805" font-size="12">D18</text><text x="1107" y="805" font-size="12" fill="#444">51.2 ps</text>
-<text x="1275" y="805" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D7</text><text x="1367" y="805" font-size="12">D20</text><text x="1407" y="805" font-size="12" fill="#444">71.2 ps</text>
+<text x="1275" y="805" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D5</text><text x="1367" y="805" font-size="12">D20</text><text x="1407" y="805" font-size="12" fill="#444">71.2 ps</text>
 <text x="975" y="824" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D8</text><text x="1067" y="824" font-size="12">D19</text><text x="1107" y="824" font-size="12" fill="#444">73.2 ps</text>
-<text x="1275" y="824" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D9</text><text x="1367" y="824" font-size="12">H18</text><text x="1407" y="824" font-size="12" fill="#444">71.4 ps</text>
+<text x="1275" y="824" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D7</text><text x="1367" y="824" font-size="12">H18</text><text x="1407" y="824" font-size="12" fill="#444">71.4 ps</text>
 <text x="975" y="843" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D10</text><text x="1067" y="843" font-size="12">E19</text><text x="1107" y="843" font-size="12" fill="#444">71.6 ps</text>
-<text x="1275" y="843" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D11</text><text x="1367" y="843" font-size="12">F20</text><text x="1407" y="843" font-size="12" fill="#444">63.1 ps</text>
+<text x="1275" y="843" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D9</text><text x="1367" y="843" font-size="12">F20</text><text x="1407" y="843" font-size="12" fill="#444">63.1 ps</text>
 <text x="975" y="862" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 OTR</text><text x="1067" y="862" font-size="12">K17</text><text x="1107" y="862" font-size="12" fill="#444">87.9 ps</text>
-<text x="1275" y="862" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 CLK</text><text x="1367" y="862" font-size="12">F19</text><text x="1407" y="862" font-size="12" fill="#444">63.4 ps</text>
-<text x="975" y="895" font-size="11" fill="#555">Data balls: 51.2 .. 79.8 ps package delay, spread 28.6 ps (0.14 % of 20 ns).</text>
-<text x="975" y="911" font-size="11" fill="#555">Read the header row by row (left, right, skipping 3.3 V / GND): D0 .. D11, OTR, CLK.</text>
-<text x="975" y="927" font-size="11" fill="#555">OTR sits on the worst ball of the block (K17, 87.9 ps).</text>
-<text x="975" y="943" font-size="11" fill="#555">Check first: continuity from these balls to the board's HDMI socket,</text>
-<text x="975" y="959" font-size="11" fill="#555">and the module's own header order (open, docs/adc-module.md).</text>
+<text x="1275" y="862" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D11</text><text x="1367" y="862" font-size="12">F19</text><text x="1407" y="862" font-size="12" fill="#444">63.4 ps</text>
+<text x="975" y="895" font-size="11" fill="#555">Data balls: 51.2 .. 76.2 ps package delay, spread 25.0 ps (0.12 % of 20 ns).</text>
+<text x="975" y="911" font-size="11" fill="#555">Rows = pairs of the module's header P2 (photo of 2026-12-02):</text>
+<text x="975" y="927" font-size="11" fill="#555">D0|CLK  D2|D1  D4|D3 (split by 3.3 V / GND)  D6|D5  D8|D7  D10|D9  OTR|D11</text>
+<text x="975" y="943" font-size="11" fill="#555">OTR sits on the worst ball of the block (K17, 87.9 ps).</text>
+<text x="975" y="959" font-size="11" fill="#555">Check first: HDMI socket continuity; module 5 V from its own terminal, GND to an adapter GND pin.</text>
 <text x="975" y="989" font-size="16" font-weight="bold">Moved on 2026-12-01</text>
 <text x="975" y="1009" font-size="11"><tspan font-weight="bold">adf4351_clk</tspan>  G20 to L20</text>
 <text x="1275" y="1009" font-size="11"><tspan font-weight="bold">adf4351_dat</tspan>  G19 to M19</text>
