@@ -110,13 +110,14 @@ module sadiy_top #(
 EMIO GPIO 8 and 9 are `lcd_dc` and `lcd_res` of the adapter LCD, 10..12 `led[0..2]`, 13..17 `keys[0..4]`
 (the EMIO width is 18).
 
-Adapter board (HelloFPGA, EBAZ4205_ZJB05, photo `docs/20261114_134742.heic` in the main checkout): its display
+Display, keys and LEDs (from the former HelloFPGA adapter EBAZ4205_ZJB05, photo `docs/20261114_134742.heic` in the
+main checkout; the user's new adapter board of 2026-12-01 replaces it): the display
 keys (`keys[4:0]`, active low) and LEDs (`led[2:0]`) are pads of `ebaz_sadiy_top`, constrained in
 `rtl/fpga/constraints/adapter_ui.xdc`. They bypass `sadiy_top` and are Linux's too: keys are EMIO GPIO 13..17
 (inputs, raw level), LEDs EMIO GPIO 10..12 (outputs, tri-stated until driven); no PL logic, so a PL design that
 wants them must take them from the PS. The LCD (ST7789) is Linux's, with no PL logic: PS SPI1 on EMIO
-(`lcd_scl`, `lcd_sda`, `lcd_cs`) plus EMIO GPIO 8 (`lcd_dc`) and 9 (`lcd_res`); see `lcd-st7789.md`. They share DATA1 balls with the planned AD9226
-(see `pinmap.md`); never constrain both.
+(`lcd_scl`, `lcd_sda`, `lcd_cs`) plus EMIO GPIO 8 (`lcd_dc`) and 9 (`lcd_res`); see `lcd-st7789.md`. Since 2026-12-01 they no longer share a ball with the AD9226: the AD9226 block is DATA1 (long header rows 1..8
+of the new board), the LEDs moved to G20 H20 G19 and KEY5 to J19 (`pinmap.md`).
 
 Not routed through `sadiy_top` (the board top wires them straight between EMIO and the pads): lock detect to
 the PS (EMIO GPIO 7, in parallel to `adf4351_ld`), Ethernet, the adapter's LCD, keys and LEDs. Since register
@@ -350,10 +351,11 @@ stream when `DET_CFG.stream = 0` (the stream port `det_ext_*` of other adapters 
 (`DET_CFG.mode = 1`, `src = 2`) set `IF_NCO` to the tone increment of the signal to see it, as with the generator.
 
 Pins: in `ebaz_sadiy_top.sv` the ports `adc_clk`, `adc_d[11:0]`, `adc_otr` exist only with `ADC_PADS` (build with
-`SADIY_ADC_PADS=1`, constraints `rtl/fpga/constraints/adc_pins.xdc`, DATA1 balls of pins.toml; valid only with the
-adapter v2). Without it the data lines are tied to 0x800 / 0 and `adc_clk` has no pad: sources 0 and 1 work in
+`SADIY_ADC_PADS=1`, constraints `rtl/fpga/constraints/adc_pins.xdc`, DATA1 balls of pins.toml in the bit order of the
+new adapter board's header, `pinmap.md`). Without it the data lines are tied to 0x800 / 0 and `adc_clk` has no pad: sources 0 and 1 work in
 every build, source 2 reads the tie. The capture phase is verified on the bench against the module's output
-transition (`adc_ad9226.sv`); the capture registers are placed in the I/O cells by the constraint file.
+transition (`adc_ad9226.sv`); each data pad has a register in the I/O cell (`adc_d_q`, `adc_otr_q` in the board top,
+ADC_PADS builds only; one clock more latency than sources 0 and 1, absorbed by `FE_CFG.phase`).
 
 Verification: `tb_adc_fe` (module level: clock off, spacing at div 2..7, tie-off, OTR sticky, clear, two's
 complement, ramp / walking one / tone against the sine table / constant, pin source against a behavioural AD9226 with
@@ -370,7 +372,9 @@ I2C port expander (the board is an I2C-to-LCD adapter) on the same I2C bus (`i2c
 |---|---|---|---|---|---|---|---|---|
 | signal | V1 (0.5 dB) | V2 | V3 | backlight LED (`ATT_I2C.p3`) | V4 | V5 | V6 (16 dB) | spare (`ATT_I2C.p7`) |
 
-`ATT_I2C.addr` (reset 0x27) is the address, `ATT_I2C_DIV` the quarter bit period (reset 250 = 100 kHz, the
+`ATT_I2C.addr` is the address. It resets to 0x27, but the expander on the board in use answers at **0x25** (A1
+jumper closed, user 2026-12-01), so every program that lets the engine use the bus writes the configured address
+first (`[attenuator] pcf8574_address`: `ebaz_pl.py`, `pl_bringup.py`). `ATT_I2C_DIV` the quarter bit period (reset 250 = 100 kHz, the
 PCF8574 maximum). The PCF8574 takes a byte at its acknowledge, so a transaction `S addr+W b0 b1 P` puts `b0` on
 the ports for one byte time (9 SCL periods, 90 us at 100 kHz) and then `b1`.
 
@@ -382,8 +386,10 @@ model against `drivers/pe4302.py`). A transaction at 100 kHz takes 0.2 ms (one b
 sequencer's ATT state waits for it, so only entries with `att_en` cost this time.
 
 The quasi-bidirectional PCF8574 ports drive high only weakly (about 100 uA); the PE4302 module has 10 kohm
-pull-downs on its inputs, so each V line needs a pull-up to 3.3 V (2.2 kohm as on the adapter). The PCF8574
-board must run from 3.3 V: its SDA / SCL pull-ups go to its own supply, and the FPGA pins are 3.3 V only.
+pull-downs on its inputs, so each V line at the PE4302 needs a pull-up to 3.3 V (2.2 kohm as on the adapter);
+a high must measure 2.3 to 3.6 V. The expander did not work at 3.3 V (user, 2026-12-01): it runs on **5 V behind
+a level shifter board** that carries SDA, SCL and V1..V6 (type not recorded). The FPGA side of SDA / SCL must stay
+at 3.3 V: the pins are not 5 V tolerant.
 
 Who changes the engine's value: (a) a table entry with `att_en` (also when the value is unchanged: one byte);
 (b) a write of `PE4302` while the engine owns the pins and is idle, if `manual` differs from `ATT_STAT.levels`
@@ -405,8 +411,8 @@ or attenuator transaction is running.
 `PIN_STATE.i2c_pl` = `pin_owner_act`: the engine has the I2C bus whenever it owns the pins. While it has it the
 PS controller sees both lines high (an idle bus); a PS transfer in that time fails with no acknowledge and does
 not reach the pads. Software must not switch while a PS transfer runs. `PIN_STATE` also shows the pad levels of
-CE, SCL and SDA. The former PE4302 balls (DATA2-14..19) are plain EMIO GPIO 0..5 in the board top until
-`pins.toml` frees them; the engine does not touch them.
+CE, SCL and SDA. The former PE4302 balls (DATA2-14..19) are plain EMIO GPIO 0..5 in the board top (on J20 L16 L19 M18 K19 M20 since
+2026-12-01: L20 is the ADF4351 clock now); the engine does not touch them.
 
 A `CTRL.pin_owner` write during a sweep is remembered and takes effect when the sweep has ended.
 The outputs of the mux are registered (one clock of delay on the PS path, irrelevant at 10 MHz SPI). Both

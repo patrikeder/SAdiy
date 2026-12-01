@@ -44,7 +44,7 @@ cat > "$OUT/sweepd.sh" <<'EOS'
 #   ./sweepd.sh                 PL engine with the test ramp as detector ([platform] detector = "test"; no ADS1115 since map 2.0)
 #   ./sweepd.sh -v              more log
 #   ./sweepd.sh --bench-only    wiring tests instead of sweeps: Linux owns the pins (session L's PS backend)
-# The PE4302 is written through the PCF8574 ([attenuator] pcf8574_address, default 0x27).
+# The PE4302 is written through the PCF8574 ([attenuator] pcf8574_address in config/default.toml).
 # GUI on the PC: python -m sadiy.ui.sa_gui --host <ip> --connect
 cd "$(dirname "$0")"
 export PYTHONPATH="$PWD" SADIY_REGMAP_TOML="$PWD/regmap.toml"

@@ -146,8 +146,19 @@ module ebaz_sadiy_top (
   wire [11:0] fe_pad_d;
   wire        fe_pad_otr, fe_pad_clk;
 `ifdef ADC_PADS
-  assign fe_pad_d   = adc_d;
-  assign fe_pad_otr = adc_otr;
+  // One register per data pad, packed into the I/O cell (IOB): every line gets the same short pad-to-register path,
+  // whatever the routing, so the board-level skew is all that is left (docs/pinmap.md, "The AD9226 block"). The first
+  // register of adc_ad9226 cannot do this: adc_fe puts the source mux between the pad and it, and Vivado then refuses
+  // the IOB property (13 critical warnings in the first ADC_PADS build, 2026-12-01). One clock more latency than
+  // sources 0 and 1, absorbed by FE_CFG.phase.
+  (* IOB = "TRUE" *) logic [11:0] adc_d_q;
+  (* IOB = "TRUE" *) logic        adc_otr_q;
+  always_ff @(posedge fclk0) begin
+    adc_d_q   <= adc_d;
+    adc_otr_q <= adc_otr;
+  end
+  assign fe_pad_d   = adc_d_q;
+  assign fe_pad_otr = adc_otr_q;
   OBUF u_adc_clk (.I(fe_pad_clk), .O(adc_clk));
 `else
   assign fe_pad_d   = 12'h800;

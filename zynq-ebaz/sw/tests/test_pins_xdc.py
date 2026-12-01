@@ -33,10 +33,12 @@ def test_phase1_signal_names_follow_the_contract():
 
 def test_former_attenuator_ports_are_spare_gpio_in_emio_order():
     # the port names stay (the top level uses them); the PE4302 is behind a PCF8574 on I2C since 2026-11-25
+    # pe4302_v[4] moved from DATA2-18 (L20, the ADF4351 clock now) to DATA2-13 (K19) on 2026-12-01, new adapter board
     sigs = {s["name"]: s for s in _cfg()["signal"] if s["name"].startswith("pe4302")}
+    pin = {0: 14, 1: 15, 2: 16, 3: 17, 4: 13, 5: 19}
     for i in range(6):
         s = sigs[f"pe4302_v[{i}]"]
-        assert (s["connector"], s["pin"], s["dir"]) == ("DATA2", 14 + i, "inout")
+        assert (s["connector"], s["pin"], s["dir"]) == ("DATA2", pin[i], "inout")
         assert s["note"].startswith(f"spare EMIO GPIO {i} ") and f"PE4302 V{i + 1} " in s["note"]
 
 
