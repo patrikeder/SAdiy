@@ -64,7 +64,7 @@ Read: the engine's lock wait works against the real ADF4351 LD, with the real PL
 ADF4351 register words give the right frequency and lock in both integer-N and fractional-N; the output level is unmeasured
 (probe). Nothing here involves RF through the chain, the detector or the AD9226.
 
-Still open: `FE_CFG.phase` against the real module, pins (ADC_PADS build, adapter v2), the ADF4351 output level with a verified probe setting, a sweep against RF. Dropped by the user's decision (2026-11-24): `la` on map 1.3 (SPI is known to work) and the ADS1115 scaling check (the I2C ADC will be removed; the AD9226 replaces it).
+Still open: `FE_CFG.phase` against the real module, pins (ADC_PADS build, new adapter board), the ADF4351 output level with a verified probe setting, a sweep against RF. Dropped by the user's decision (2026-11-24): `la` on map 1.3 (SPI is known to work) and the ADS1115 scaling check (the I2C ADC will be removed; the AD9226 replaces it).
 
 ## 2026-11-16 map 1.2: stage `if` (user run, `sudo ./run.sh if`, script output pasted)
 

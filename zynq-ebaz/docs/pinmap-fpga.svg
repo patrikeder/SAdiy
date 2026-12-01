@@ -82,7 +82,7 @@
 <text x="1203.0" y="107" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1203.0" y="123" text-anchor="middle" font-size="9" fill="#666">A19 · 501</text>
 <rect x="1235" y="91" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
-<text x="1265.0" y="107" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[0]</text>
+<text x="1265.0" y="107" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[1]</text>
 <text x="1265.0" y="123" text-anchor="middle" font-size="9" fill="#666">A20 · 35</text>
 <text x="46" y="160.0" text-anchor="end" font-size="12" font-weight="bold">B</text>
 <rect x="57" y="135" width="60" height="42" rx="3" fill="#fff" stroke="#bbb" stroke-width="1"/>
@@ -140,7 +140,7 @@
 <text x="1141.0" y="151" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1141.0" y="167" text-anchor="middle" font-size="9" fill="#666">B18 · 501</text>
 <rect x="1173" y="135" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
-<text x="1203.0" y="151" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[1]</text>
+<text x="1203.0" y="151" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[3]</text>
 <text x="1203.0" y="167" text-anchor="middle" font-size="9" fill="#666">B19 · 35</text>
 <rect x="1235" y="135" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="1265.0" y="151" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[2]</text>
@@ -204,7 +204,7 @@
 <text x="1203.0" y="195" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1203.0" y="211" text-anchor="middle" font-size="9" fill="#666">C19 · 35</text>
 <rect x="1235" y="179" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
-<text x="1265.0" y="195" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[3]</text>
+<text x="1265.0" y="195" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[4]</text>
 <text x="1265.0" y="211" text-anchor="middle" font-size="9" fill="#666">C20 · 35</text>
 <text x="46" y="248.0" text-anchor="end" font-size="12" font-weight="bold">D</text>
 <rect x="57" y="223" width="60" height="42" rx="3" fill="#fdf6d8" stroke="#bbb" stroke-width="1"/>
@@ -259,13 +259,13 @@
 <text x="1079.0" y="239" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1079.0" y="255" text-anchor="middle" font-size="9" fill="#666">D17 · </text>
 <rect x="1111" y="223" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
-<text x="1141.0" y="239" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[5]</text>
+<text x="1141.0" y="239" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[6]</text>
 <text x="1141.0" y="255" text-anchor="middle" font-size="9" fill="#666">D18 · 35</text>
 <rect x="1173" y="223" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
-<text x="1203.0" y="239" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[6]</text>
+<text x="1203.0" y="239" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[8]</text>
 <text x="1203.0" y="255" text-anchor="middle" font-size="9" fill="#666">D19 · 35</text>
 <rect x="1235" y="223" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
-<text x="1265.0" y="239" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[4]</text>
+<text x="1265.0" y="239" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[7]</text>
 <text x="1265.0" y="255" text-anchor="middle" font-size="9" fill="#666">D20 · 35</text>
 <text x="46" y="292.0" text-anchor="end" font-size="12" font-weight="bold">E</text>
 <rect x="57" y="267" width="60" height="42" rx="3" fill="#fdf6d8" stroke="#bbb" stroke-width="1"/>
@@ -322,9 +322,9 @@
 <rect x="1111" y="267" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#bbb" stroke-width="1"/>
 <text x="1141.0" y="283" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1141.0" y="299" text-anchor="middle" font-size="9" fill="#666">E18 · 35</text>
-<rect x="1173" y="267" width="60" height="42" rx="3" fill="#00838f" stroke="#00838f" stroke-width="2"/>
-<text x="1203.0" y="283" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">led[2]</text>
-<text x="1203.0" y="299" text-anchor="middle" font-size="9" fill="#fff">E19 · 35</text>
+<rect x="1173" y="267" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
+<text x="1203.0" y="283" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[10]</text>
+<text x="1203.0" y="299" text-anchor="middle" font-size="9" fill="#666">E19 · 35</text>
 <rect x="1235" y="267" width="60" height="42" rx="3" fill="#fff" stroke="#bbb" stroke-width="1"/>
 <text x="1265.0" y="283" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1265.0" y="299" text-anchor="middle" font-size="9" fill="#666">E20 · </text>
@@ -384,10 +384,10 @@
 <text x="1141.0" y="327" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1141.0" y="343" text-anchor="middle" font-size="9" fill="#666">F18 · 35</text>
 <rect x="1173" y="311" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
-<text x="1203.0" y="327" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[9]</text>
+<text x="1203.0" y="327" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_clk</text>
 <text x="1203.0" y="343" text-anchor="middle" font-size="9" fill="#666">F19 · 35</text>
 <rect x="1235" y="311" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
-<text x="1265.0" y="327" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[7]</text>
+<text x="1265.0" y="327" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[11]</text>
 <text x="1265.0" y="343" text-anchor="middle" font-size="9" fill="#666">F20 · 35</text>
 <text x="46" y="380.0" text-anchor="end" font-size="12" font-weight="bold">G</text>
 <rect x="57" y="355" width="60" height="42" rx="3" fill="#fdf6d8" stroke="#bbb" stroke-width="1"/>
@@ -444,11 +444,11 @@
 <rect x="1111" y="355" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#bbb" stroke-width="1"/>
 <text x="1141.0" y="371" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1141.0" y="387" text-anchor="middle" font-size="9" fill="#666">G18 · 35</text>
-<rect x="1173" y="355" width="60" height="42" rx="3" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
-<text x="1203.0" y="371" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">adf_dat</text>
+<rect x="1173" y="355" width="60" height="42" rx="3" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<text x="1203.0" y="371" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">led[2]</text>
 <text x="1203.0" y="387" text-anchor="middle" font-size="9" fill="#fff">G19 · 35</text>
-<rect x="1235" y="355" width="60" height="42" rx="3" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
-<text x="1265.0" y="371" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">adf_clk</text>
+<rect x="1235" y="355" width="60" height="42" rx="3" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<text x="1265.0" y="371" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">led[0]</text>
 <text x="1265.0" y="387" text-anchor="middle" font-size="9" fill="#fff">G20 · 35</text>
 <text x="46" y="424.0" text-anchor="end" font-size="12" font-weight="bold">H</text>
 <rect x="57" y="399" width="60" height="42" rx="3" fill="#fdf6d8" stroke="#bbb" stroke-width="1"/>
@@ -497,19 +497,19 @@
 <text x="955.0" y="415" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="955.0" y="431" text-anchor="middle" font-size="9" fill="#666">H15 · 35</text>
 <rect x="987" y="399" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
-<text x="1017.0" y="415" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_otr</text>
+<text x="1017.0" y="415" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[0]</text>
 <text x="1017.0" y="431" text-anchor="middle" font-size="9" fill="#666">H16 · 35</text>
 <rect x="1049" y="399" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
-<text x="1079.0" y="415" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[11]</text>
+<text x="1079.0" y="415" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[5]</text>
 <text x="1079.0" y="431" text-anchor="middle" font-size="9" fill="#666">H17 · 35</text>
-<rect x="1111" y="399" width="60" height="42" rx="3" fill="#00838f" stroke="#00838f" stroke-width="2"/>
-<text x="1141.0" y="415" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">led[0]</text>
-<text x="1141.0" y="431" text-anchor="middle" font-size="9" fill="#fff">H18 · 35</text>
+<rect x="1111" y="399" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
+<text x="1141.0" y="415" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_d[9]</text>
+<text x="1141.0" y="431" text-anchor="middle" font-size="9" fill="#666">H18 · 35</text>
 <rect x="1173" y="399" width="60" height="42" rx="3" fill="#fff" stroke="#bbb" stroke-width="1"/>
 <text x="1203.0" y="415" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1203.0" y="431" text-anchor="middle" font-size="9" fill="#666">H19 · </text>
-<rect x="1235" y="399" width="60" height="42" rx="3" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
-<text x="1265.0" y="415" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">adf_le</text>
+<rect x="1235" y="399" width="60" height="42" rx="3" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<text x="1265.0" y="415" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">led[1]</text>
 <text x="1265.0" y="431" text-anchor="middle" font-size="9" fill="#fff">H20 · 35</text>
 <text x="46" y="468.0" text-anchor="end" font-size="12" font-weight="bold">J</text>
 <rect x="57" y="443" width="60" height="42" rx="3" fill="#fdf6d8" stroke="#bbb" stroke-width="1"/>
@@ -566,8 +566,8 @@
 <rect x="1111" y="443" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="1141.0" y="459" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">spare_d2_6</text>
 <text x="1141.0" y="475" text-anchor="middle" font-size="9" fill="#666">J18 · 35</text>
-<rect x="1173" y="443" width="60" height="42" rx="3" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
-<text x="1203.0" y="459" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">adf_ld</text>
+<rect x="1173" y="443" width="60" height="42" rx="3" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<text x="1203.0" y="459" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">key[4]</text>
 <text x="1203.0" y="475" text-anchor="middle" font-size="9" fill="#fff">J19 · 35</text>
 <rect x="1235" y="443" width="60" height="42" rx="3" fill="#e07b00" stroke="#e07b00" stroke-width="2"/>
 <text x="1265.0" y="459" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">gpio[0]</text>
@@ -621,14 +621,14 @@
 <rect x="987" y="487" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#bbb" stroke-width="1"/>
 <text x="1017.0" y="503" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1017.0" y="519" text-anchor="middle" font-size="9" fill="#666">K16 · 35</text>
-<rect x="1049" y="487" width="60" height="42" rx="3" fill="#00838f" stroke="#00838f" stroke-width="2"/>
-<text x="1079.0" y="503" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">led[1]</text>
-<text x="1079.0" y="519" text-anchor="middle" font-size="9" fill="#fff">K17 · 35</text>
-<rect x="1111" y="487" width="60" height="42" rx="3" fill="#2a9d4b" stroke="#2a9d4b" stroke-width="2"/>
-<text x="1141.0" y="503" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">i2c_sda</text>
-<text x="1141.0" y="519" text-anchor="middle" font-size="9" fill="#fff">K18 · 35</text>
-<rect x="1173" y="487" width="60" height="42" rx="3" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
-<text x="1203.0" y="503" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">adf_ce</text>
+<rect x="1049" y="487" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#6b6b6b" stroke-width="2" stroke-dasharray="3 2"/>
+<text x="1079.0" y="503" text-anchor="middle" font-size="11" font-weight="bold" fill="#222">adc_otr</text>
+<text x="1079.0" y="519" text-anchor="middle" font-size="9" fill="#666">K17 · 35</text>
+<rect x="1111" y="487" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#bbb" stroke-width="1"/>
+<text x="1141.0" y="503" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
+<text x="1141.0" y="519" text-anchor="middle" font-size="9" fill="#666">K18 · 35</text>
+<rect x="1173" y="487" width="60" height="42" rx="3" fill="#e07b00" stroke="#e07b00" stroke-width="2"/>
+<text x="1203.0" y="503" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">gpio[4]</text>
 <text x="1203.0" y="519" text-anchor="middle" font-size="9" fill="#fff">K19 · 35</text>
 <rect x="1235" y="487" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#bbb" stroke-width="1"/>
 <text x="1265.0" y="503" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
@@ -691,8 +691,8 @@
 <rect x="1173" y="531" width="60" height="42" rx="3" fill="#e07b00" stroke="#e07b00" stroke-width="2"/>
 <text x="1203.0" y="547" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">gpio[2]</text>
 <text x="1203.0" y="563" text-anchor="middle" font-size="9" fill="#fff">L19 · 35</text>
-<rect x="1235" y="531" width="60" height="42" rx="3" fill="#e07b00" stroke="#e07b00" stroke-width="2"/>
-<text x="1265.0" y="547" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">gpio[4]</text>
+<rect x="1235" y="531" width="60" height="42" rx="3" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
+<text x="1265.0" y="547" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">adf_clk</text>
 <text x="1265.0" y="563" text-anchor="middle" font-size="9" fill="#fff">L20 · 35</text>
 <text x="46" y="600.0" text-anchor="end" font-size="12" font-weight="bold">M</text>
 <rect x="57" y="575" width="60" height="42" rx="3" fill="#fff" stroke="#bbb" stroke-width="1"/>
@@ -743,15 +743,15 @@
 <rect x="987" y="575" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#bbb" stroke-width="1"/>
 <text x="1017.0" y="591" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1017.0" y="607" text-anchor="middle" font-size="9" fill="#666">M16 · 35</text>
-<rect x="1049" y="575" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#bbb" stroke-width="1"/>
-<text x="1079.0" y="591" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
-<text x="1079.0" y="607" text-anchor="middle" font-size="9" fill="#666">M17 · 35</text>
+<rect x="1049" y="575" width="60" height="42" rx="3" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
+<text x="1079.0" y="591" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">adf_ld</text>
+<text x="1079.0" y="607" text-anchor="middle" font-size="9" fill="#fff">M17 · 35</text>
 <rect x="1111" y="575" width="60" height="42" rx="3" fill="#e07b00" stroke="#e07b00" stroke-width="2"/>
 <text x="1141.0" y="591" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">gpio[3]</text>
 <text x="1141.0" y="607" text-anchor="middle" font-size="9" fill="#fff">M18 · 35</text>
-<rect x="1173" y="575" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#bbb" stroke-width="1"/>
-<text x="1203.0" y="591" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
-<text x="1203.0" y="607" text-anchor="middle" font-size="9" fill="#666">M19 · 35</text>
+<rect x="1173" y="575" width="60" height="42" rx="3" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
+<text x="1203.0" y="591" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">adf_dat</text>
+<text x="1203.0" y="607" text-anchor="middle" font-size="9" fill="#fff">M19 · 35</text>
 <rect x="1235" y="575" width="60" height="42" rx="3" fill="#e07b00" stroke="#e07b00" stroke-width="2"/>
 <text x="1265.0" y="591" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">gpio[5]</text>
 <text x="1265.0" y="607" text-anchor="middle" font-size="9" fill="#fff">M20 · 35</text>
@@ -813,9 +813,9 @@
 <rect x="1173" y="619" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#bbb" stroke-width="1"/>
 <text x="1203.0" y="635" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1203.0" y="651" text-anchor="middle" font-size="9" fill="#666">N19 · 34</text>
-<rect x="1235" y="619" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#bbb" stroke-width="1"/>
-<text x="1265.0" y="635" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
-<text x="1265.0" y="651" text-anchor="middle" font-size="9" fill="#666">N20 · 34</text>
+<rect x="1235" y="619" width="60" height="42" rx="3" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
+<text x="1265.0" y="635" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">adf_le</text>
+<text x="1265.0" y="651" text-anchor="middle" font-size="9" fill="#fff">N20 · 34</text>
 <text x="46" y="688.0" text-anchor="end" font-size="12" font-weight="bold">P</text>
 <rect x="57" y="663" width="60" height="42" rx="3" fill="#fdf6d8" stroke="#bbb" stroke-width="1"/>
 <text x="87.0" y="679" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
@@ -868,9 +868,9 @@
 <rect x="1049" y="663" width="60" height="42" rx="3" fill="#fff" stroke="#bbb" stroke-width="1"/>
 <text x="1079.0" y="679" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1079.0" y="695" text-anchor="middle" font-size="9" fill="#666">P17 · </text>
-<rect x="1111" y="663" width="60" height="42" rx="3" fill="#e3f0fb" stroke="#bbb" stroke-width="1"/>
-<text x="1141.0" y="679" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
-<text x="1141.0" y="695" text-anchor="middle" font-size="9" fill="#666">P18 · 34</text>
+<rect x="1111" y="663" width="60" height="42" rx="3" fill="#2a9d4b" stroke="#2a9d4b" stroke-width="2"/>
+<text x="1141.0" y="679" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">i2c_sda</text>
+<text x="1141.0" y="695" text-anchor="middle" font-size="9" fill="#fff">P18 · 34</text>
 <rect x="1173" y="663" width="60" height="42" rx="3" fill="#00838f" stroke="#00838f" stroke-width="2"/>
 <text x="1203.0" y="679" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">key[1]</text>
 <text x="1203.0" y="695" text-anchor="middle" font-size="9" fill="#fff">P19 · 34</text>
@@ -1118,8 +1118,8 @@
 <rect x="1173" y="839" width="60" height="42" rx="3" fill="#fff" stroke="#bbb" stroke-width="1"/>
 <text x="1203.0" y="855" text-anchor="middle" font-size="11" font-weight="bold" fill="#222"></text>
 <text x="1203.0" y="871" text-anchor="middle" font-size="9" fill="#666">V19 · </text>
-<rect x="1235" y="839" width="60" height="42" rx="3" fill="#00838f" stroke="#00838f" stroke-width="2"/>
-<text x="1265.0" y="855" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">key[4]</text>
+<rect x="1235" y="839" width="60" height="42" rx="3" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
+<text x="1265.0" y="855" text-anchor="middle" font-size="11" font-weight="bold" fill="#fff">adf_ce</text>
 <text x="1265.0" y="871" text-anchor="middle" font-size="9" fill="#fff">V20 · 34</text>
 <text x="46" y="908.0" text-anchor="end" font-size="12" font-weight="bold">W</text>
 <rect x="57" y="883" width="60" height="42" rx="3" fill="#fdf6d8" stroke="#bbb" stroke-width="1"/>
@@ -1248,7 +1248,7 @@
 <rect x="1320" y="126" width="20" height="16" rx="3" fill="#e07b00" stroke="#e07b00" stroke-width="2"/><text x="1348" y="138" font-size="12">spare GPIO (was PE4302)</text>
 <rect x="1320" y="150" width="20" height="16" rx="3" fill="#2a9d4b" stroke="#2a9d4b" stroke-width="2"/><text x="1348" y="162" font-size="12">I2C: PCF8574 for the PE4302</text>
 <rect x="1320" y="174" width="20" height="16" rx="3" fill="#8a4fbf" stroke="#8a4fbf" stroke-width="2"/><text x="1348" y="186" font-size="12">Ethernet PHY (board)</text>
-<rect x="1320" y="198" width="20" height="16" rx="3" fill="#00838f" stroke="#00838f" stroke-width="2"/><text x="1348" y="210" font-size="12">Adapter: display, keys, LEDs</text>
+<rect x="1320" y="198" width="20" height="16" rx="3" fill="#00838f" stroke="#00838f" stroke-width="2"/><text x="1348" y="210" font-size="12">Display, keys, LEDs (Linux)</text>
 <rect x="1320" y="222" width="20" height="16" rx="3" fill="#8c6d00" stroke="#8c6d00" stroke-width="2"/><text x="1348" y="234" font-size="12">PS MIO: SD0 boot card, UART1 console</text>
 <rect x="1320" y="246" width="20" height="16" rx="3" fill="#fff" stroke="#6b6b6b" stroke-width="2"/><text x="1348" y="258" font-size="12">planned, not constrained</text>
 </svg>

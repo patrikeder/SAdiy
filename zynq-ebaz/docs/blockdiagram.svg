@@ -205,8 +205,8 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <text class="bt dim" x="34" y="426">V1..V6 = 0.5 .. 16 dB, high = in</text>
 <text class="bt dim" x="34" y="439">pull-ups to 3.3 V: 31.5 dB</text>
 <rect class="dev" x="25" y="460" width="190" height="112" rx="6"/>
-<text class="dt" x="34" y="478">PCF8574 (I2C 0x27)</text>
-<text class="bt dim" x="34" y="492">I2C-to-LCD adapter, 3.3 V</text>
+<text class="dt" x="34" y="478">PCF8574 (I2C 0x25)</text>
+<text class="bt dim" x="34" y="492">LCD adapter, 5 V, level shifter</text>
 <text class="bt dim" x="34" y="505">P0..P2 = V1..V3, P3 = LED</text>
 <text class="bt dim" x="34" y="518">P4..P6 = V4..V6, P7 spare</text>
 <text class="bt dim" x="34" y="531">written by the PL or PS I2C0</text>
@@ -227,19 +227,19 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <rect class="pad" x="310" y="203" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="216">adf4351_clk/dat/le</text>
 <text class="bt dim" x="317" y="229">3 output pads</text>
-<text class="ball" x="317" y="242">G20  G19  H20</text>
+<text class="ball" x="317" y="242">L20  M19  N20</text>
 <rect class="pad" x="310" y="268" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="281">adf4351_ce</text>
 <text class="bt dim" x="317" y="294">IOBUF u_ce, EMIO n=6</text>
-<text class="ball" x="317" y="307">K19</text>
+<text class="ball" x="317" y="307">V20</text>
 <rect class="pad" x="310" y="333" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="346">adf4351_ld</text>
 <text class="bt dim" x="317" y="359">input, also EMIO n=7</text>
-<text class="ball" x="317" y="372">J19</text>
+<text class="ball" x="317" y="372">M17</text>
 <rect class="pad dash" x="310" y="398" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="411">pe4302_v[5:0]: spare</text>
 <text class="bt dim" x="317" y="424">IOBUF g_pe, EMIO 0..5</text>
-<text class="ball" x="317" y="437">J20 L16 L19 M18 L20 M20</text>
+<text class="ball" x="317" y="437">J20 L16 L19 M18 K19 M20</text>
 <rect class="pad" x="310" y="463" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="476">i2c_scl</text>
 <text class="bt dim" x="317" y="489">IOBUF u_scl</text>
@@ -247,11 +247,11 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <rect class="pad" x="310" y="528" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="541">i2c_sda</text>
 <text class="bt dim" x="317" y="554">IOBUF u_sda</text>
-<text class="ball" x="317" y="567">K18</text>
+<text class="ball" x="317" y="567">P18</text>
 <rect class="pad dash" x="310" y="958" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="971">adc_clk, adc_d, otr</text>
 <text class="bt dim" x="317" y="984">ADC_PADS build only</text>
-<text class="ball" x="317" y="997">DATA1, adapter v2</text>
+<text class="ball" x="317" y="997">DATA1 (long header rows 1..8)</text>
 <rect class="pad" x="310" y="1150" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="1163">lcd_* (5 pins)</text>
 <text class="bt dim" x="317" y="1176">SPI1, EMIO n=8, 9</text>
@@ -259,11 +259,11 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <rect class="pad" x="310" y="1198" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="1211">led[2:0]</text>
 <text class="bt dim" x="317" y="1224">OBUFT, EMIO n=10..12</text>
-<text class="ball" x="317" y="1237">H18  K17  E19</text>
+<text class="ball" x="317" y="1237">G20  H20  G19</text>
 <rect class="pad" x="310" y="1246" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="1259">keys[4:0]</text>
 <text class="bt dim" x="317" y="1272">input, EMIO n=13..17</text>
-<text class="ball" x="317" y="1285">T19 P19 U20 U19 V20</text>
+<text class="ball" x="317" y="1285">T19 P19 U20 U19 J19</text>
 <rect class="pad" x="310" y="1294" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="1307">ENET0 MII, MDIO</text>
 <text class="bt dim" x="317" y="1320">direct, IOBUF u_mdio</text>

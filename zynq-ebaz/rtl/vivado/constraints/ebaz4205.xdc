@@ -2,41 +2,44 @@
 # Board-fixed pins (Ethernet PHY on EMIO) are in ebaz4205_board.xdc.
 
 ## DATA1
-#set_property -dict {PACKAGE_PIN A20 IOSTANDARD LVCMOS33} [get_ports {adc_d[0]}]  ; # DATA1-5 in
-#set_property -dict {PACKAGE_PIN H16 IOSTANDARD LVCMOS33} [get_ports adc_otr]  ; # DATA1-6 in, on this adapter: H16 is the adapter's UART header RX; not constrained
-#set_property -dict {PACKAGE_PIN B19 IOSTANDARD LVCMOS33} [get_ports {adc_d[1]}]  ; # DATA1-7 in, on this adapter: B19 is the adapter's HDMI DAT2; not constrained
-#set_property -dict {PACKAGE_PIN B20 IOSTANDARD LVCMOS33} [get_ports {adc_d[2]}]  ; # DATA1-8 in
-#set_property -dict {PACKAGE_PIN C20 IOSTANDARD LVCMOS33} [get_ports {adc_d[3]}]  ; # DATA1-9 in, on this adapter: C20 is the adapter's HDMI DAT1; not constrained
-#set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports {adc_d[11]}]  ; # DATA1-11 in, on this adapter: H17 is the adapter's UART header TX; not constrained
-#set_property -dict {PACKAGE_PIN D20 IOSTANDARD LVCMOS33} [get_ports {adc_d[4]}]  ; # DATA1-13 in, schematic text says D19, see header
-#set_property -dict {PACKAGE_PIN D18 IOSTANDARD LVCMOS33} [get_ports {adc_d[5]}]  ; # DATA1-14 in, on this adapter: D18 is the adapter's buzzer; not constrained
-#set_property -dict {PACKAGE_PIN H18 IOSTANDARD LVCMOS33} [get_ports {led[0]}]  ; # DATA1-15 out, adapter LED1 (EMIO GPIO 10, Linux); constrained in rtl/fpga/constraints/adapter_ui.xdc
-#set_property -dict {PACKAGE_PIN D19 IOSTANDARD LVCMOS33} [get_ports {adc_d[6]}]  ; # DATA1-16 in, on this adapter: D19 is the adapter's HDMI DAT0; not constrained
-#set_property -dict {PACKAGE_PIN F20 IOSTANDARD LVCMOS33} [get_ports {adc_d[7]}]  ; # DATA1-17 in
-#set_property -dict {PACKAGE_PIN E19 IOSTANDARD LVCMOS33} [get_ports {led[2]}]  ; # DATA1-18 out, adapter LED3 (EMIO GPIO 12, Linux); constrained in rtl/fpga/constraints/adapter_ui.xdc
-#set_property -dict {PACKAGE_PIN F19 IOSTANDARD LVCMOS33} [get_ports {adc_d[9]}]  ; # DATA1-19 in, on this adapter: F19 is the adapter's HDMI CLK; not constrained
-#set_property -dict {PACKAGE_PIN K17 IOSTANDARD LVCMOS33} [get_ports {led[1]}]  ; # DATA1-20 out, adapter LED2 (EMIO GPIO 11, Linux); constrained in rtl/fpga/constraints/adapter_ui.xdc
+#set_property -dict {PACKAGE_PIN A20 IOSTANDARD LVCMOS33} [get_ports {adc_d[1]}]  ; # DATA1-5 in, AD9226 data bit 1
+#set_property -dict {PACKAGE_PIN H16 IOSTANDARD LVCMOS33} [get_ports {adc_d[0]}]  ; # DATA1-6 in, AD9226 data bit 0
+#set_property -dict {PACKAGE_PIN B19 IOSTANDARD LVCMOS33} [get_ports {adc_d[3]}]  ; # DATA1-7 in, AD9226 data bit 3
+#set_property -dict {PACKAGE_PIN B20 IOSTANDARD LVCMOS33} [get_ports {adc_d[2]}]  ; # DATA1-8 in, AD9226 data bit 2
+#set_property -dict {PACKAGE_PIN C20 IOSTANDARD LVCMOS33} [get_ports {adc_d[4]}]  ; # DATA1-9 in, AD9226 data bit 4
+#set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports {adc_d[5]}]  ; # DATA1-11 in, AD9226 data bit 5
+#set_property -dict {PACKAGE_PIN D20 IOSTANDARD LVCMOS33} [get_ports {adc_d[7]}]  ; # DATA1-13 in, AD9226 data bit 7
+#set_property -dict {PACKAGE_PIN D18 IOSTANDARD LVCMOS33} [get_ports {adc_d[6]}]  ; # DATA1-14 in, AD9226 data bit 6
+#set_property -dict {PACKAGE_PIN H18 IOSTANDARD LVCMOS33} [get_ports {adc_d[9]}]  ; # DATA1-15 in, AD9226 data bit 9
+#set_property -dict {PACKAGE_PIN D19 IOSTANDARD LVCMOS33} [get_ports {adc_d[8]}]  ; # DATA1-16 in, AD9226 data bit 8
+#set_property -dict {PACKAGE_PIN F20 IOSTANDARD LVCMOS33} [get_ports {adc_d[11]}]  ; # DATA1-17 in, AD9226 data bit 11
+#set_property -dict {PACKAGE_PIN E19 IOSTANDARD LVCMOS33} [get_ports {adc_d[10]}]  ; # DATA1-18 in, AD9226 data bit 10
+#set_property -dict {PACKAGE_PIN F19 IOSTANDARD LVCMOS33} [get_ports adc_clk]  ; # DATA1-19 out, AD9226 clock out: fabric register driven as data, no fixed clock relation (timing.xdc style)
+#set_property -dict {PACKAGE_PIN K17 IOSTANDARD LVCMOS33} [get_ports adc_otr]  ; # DATA1-20 in, AD9226 OTR (over-range); worst package delay of the block on purpose
 
 ## DATA2
-set_property -dict {PACKAGE_PIN G20 IOSTANDARD LVCMOS33} [get_ports adf4351_clk]  ; # DATA2-5 out, PS SPI0 SCLK via EMIO
+#set_property -dict {PACKAGE_PIN G20 IOSTANDARD LVCMOS33} [get_ports {led[0]}]  ; # DATA2-5 out, LED1 of the former HelloFPGA adapter (EMIO GPIO 10, Linux); moved from H18 to free the AD9226 block; constrained in rtl/fpga/constraints/adapter_ui.xdc
 #set_property -dict {PACKAGE_PIN J18 IOSTANDARD LVCMOS33} [get_ports spare_d2_6]  ; # DATA2-6 inout, spare
-set_property -dict {PACKAGE_PIN G19 IOSTANDARD LVCMOS33} [get_ports adf4351_dat]  ; # DATA2-7 out, PS SPI0 MOSI via EMIO
-set_property -dict {PACKAGE_PIN H20 IOSTANDARD LVCMOS33} [get_ports adf4351_le]  ; # DATA2-8 out, PS SPI0 SS0 via EMIO (LE = chip select)
-set_property -dict {PACKAGE_PIN J19 IOSTANDARD LVCMOS33} [get_ports adf4351_ld]  ; # DATA2-9 in, lock detect, EMIO GPIO input; pulldown so a missing cable reads unlocked
-set_property PULLTYPE PULLDOWN [get_ports adf4351_ld]
-set_property -dict {PACKAGE_PIN K18 IOSTANDARD LVCMOS33} [get_ports i2c_sda]  ; # DATA2-11 inout, I2C SDA, PS I2C0 via EMIO or the PL engine
-set_property PULLTYPE PULLUP [get_ports i2c_sda]
-set_property -dict {PACKAGE_PIN K19 IOSTANDARD LVCMOS33} [get_ports adf4351_ce]  ; # DATA2-13 out, EMIO GPIO, tri-stated until software drives it; adapter jumper holds CE high
+#set_property -dict {PACKAGE_PIN G19 IOSTANDARD LVCMOS33} [get_ports {led[2]}]  ; # DATA2-7 out, LED3 of the former adapter (EMIO GPIO 12, Linux); moved from E19; constrained in adapter_ui.xdc
+#set_property -dict {PACKAGE_PIN H20 IOSTANDARD LVCMOS33} [get_ports {led[1]}]  ; # DATA2-8 out, LED2 of the former adapter (EMIO GPIO 11, Linux); moved from K17; constrained in adapter_ui.xdc
+#set_property -dict {PACKAGE_PIN J19 IOSTANDARD LVCMOS33} [get_ports {keys[4]}]  ; # DATA2-9 in, KEY5 of the former adapter (EMIO GPIO 17, Linux, active low); moved from V20 (the control signals use the short connector's free balls)
+set_property -dict {PACKAGE_PIN K19 IOSTANDARD LVCMOS33} [get_ports {pe4302_v[4]}]  ; # DATA2-13 inout, spare EMIO GPIO 4 (was PE4302 V5 until 2026-11-25; moved from L20 on 2026-12-01)
 set_property -dict {PACKAGE_PIN J20 IOSTANDARD LVCMOS33} [get_ports {pe4302_v[0]}]  ; # DATA2-14 inout, spare EMIO GPIO 0 (was PE4302 V1 until 2026-11-25)
 set_property -dict {PACKAGE_PIN L16 IOSTANDARD LVCMOS33} [get_ports {pe4302_v[1]}]  ; # DATA2-15 inout, spare EMIO GPIO 1 (was PE4302 V2 until 2026-11-25)
 set_property -dict {PACKAGE_PIN L19 IOSTANDARD LVCMOS33} [get_ports {pe4302_v[2]}]  ; # DATA2-16 inout, spare EMIO GPIO 2 (was PE4302 V3 until 2026-11-25)
 set_property -dict {PACKAGE_PIN M18 IOSTANDARD LVCMOS33} [get_ports {pe4302_v[3]}]  ; # DATA2-17 inout, spare EMIO GPIO 3 (was PE4302 V4 until 2026-11-25)
-set_property -dict {PACKAGE_PIN L20 IOSTANDARD LVCMOS33} [get_ports {pe4302_v[4]}]  ; # DATA2-18 inout, spare EMIO GPIO 4 (was PE4302 V5 until 2026-11-25)
+set_property -dict {PACKAGE_PIN L20 IOSTANDARD LVCMOS33} [get_ports adf4351_clk]  ; # DATA2-18 out, PS SPI0 SCLK via EMIO. Short connector, column 2 (lower row)
 set_property -dict {PACKAGE_PIN M20 IOSTANDARD LVCMOS33} [get_ports {pe4302_v[5]}]  ; # DATA2-19 inout, spare EMIO GPIO 5 (was PE4302 V6 until 2026-11-25)
-set_property -dict {PACKAGE_PIN L17 IOSTANDARD LVCMOS33} [get_ports i2c_scl]  ; # DATA2-20 inout, I2C SCL, PS I2C0 via EMIO or the PL engine (PCF8574 of the PE4302 behind a level shifter, address [attenuator] pcf8574_address)
+set_property -dict {PACKAGE_PIN L17 IOSTANDARD LVCMOS33} [get_ports i2c_scl]  ; # DATA2-20 inout, I2C SCL, PS I2C0 via EMIO or the PL engine (PCF8574 of the PE4302 behind a level shifter, address [attenuator] pcf8574_address). Short connector, column 3 (lower row)
 set_property PULLTYPE PULLUP [get_ports i2c_scl]
 
 ## DATA3
+set_property -dict {PACKAGE_PIN M19 IOSTANDARD LVCMOS33} [get_ports adf4351_dat]  ; # DATA3-5 out, PS SPI0 MOSI via EMIO. Short connector, column 2 (upper row)
+set_property -dict {PACKAGE_PIN N20 IOSTANDARD LVCMOS33} [get_ports adf4351_le]  ; # DATA3-6 out, PS SPI0 SS0 via EMIO (LE = chip select). Short connector, column 4 (lower row)
+set_property -dict {PACKAGE_PIN P18 IOSTANDARD LVCMOS33} [get_ports i2c_sda]  ; # DATA3-7 inout, I2C SDA, PS I2C0 via EMIO or the PL engine. Short connector, column 3 (upper row)
+set_property PULLTYPE PULLUP [get_ports i2c_sda]
+set_property -dict {PACKAGE_PIN M17 IOSTANDARD LVCMOS33} [get_ports adf4351_ld]  ; # DATA3-8 in, lock detect, EMIO GPIO input; pulldown so a missing cable reads unlocked. Short connector, column 5 (lower row)
+set_property PULLTYPE PULLDOWN [get_ports adf4351_ld]
 #set_property -dict {PACKAGE_PIN N17 IOSTANDARD LVCMOS33} [get_ports lcd_res]  ; # DATA3-9 out, ST7789 RES = EMIO GPIO 9
 #set_property -dict {PACKAGE_PIN P20 IOSTANDARD LVCMOS33} [get_ports lcd_sda]  ; # DATA3-11 out, ST7789 SDA = PS SPI1 MOSI via EMIO
 #set_property -dict {PACKAGE_PIN R18 IOSTANDARD LVCMOS33} [get_ports lcd_dc]  ; # DATA3-13 out, ST7789 DC = EMIO GPIO 8
@@ -45,6 +48,6 @@ set_property PULLTYPE PULLUP [get_ports i2c_scl]
 #set_property -dict {PACKAGE_PIN T20 IOSTANDARD LVCMOS33} [get_ports lcd_cs]  ; # DATA3-16 out, ST7789 CS = PS SPI1 SS0 via EMIO
 #set_property -dict {PACKAGE_PIN U20 IOSTANDARD LVCMOS33} [get_ports {keys[2]}]  ; # DATA3-17 in, adapter KEY3 (EMIO GPIO 15)
 #set_property -dict {PACKAGE_PIN T19 IOSTANDARD LVCMOS33} [get_ports {keys[0]}]  ; # DATA3-18 in, adapter KEY1 (EMIO GPIO 13, Linux, active low)
-#set_property -dict {PACKAGE_PIN V20 IOSTANDARD LVCMOS33} [get_ports {keys[4]}]  ; # DATA3-19 in, adapter KEY5 (EMIO GPIO 17)
+set_property -dict {PACKAGE_PIN V20 IOSTANDARD LVCMOS33} [get_ports adf4351_ce]  ; # DATA3-19 out, EMIO GPIO, tri-stated until software drives it; the ADF4351 module's CE is normally strapped high. Short connector, column 9 (upper row)
 #set_property -dict {PACKAGE_PIN U19 IOSTANDARD LVCMOS33} [get_ports {keys[3]}]  ; # DATA3-20 in, adapter KEY4 (EMIO GPIO 16)
 

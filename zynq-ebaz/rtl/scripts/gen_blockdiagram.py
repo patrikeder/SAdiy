@@ -132,7 +132,7 @@ DX, DW = -265, 190
 device(DX, 140, DW, 178, "ADF4351 eval board (LO)", ["25 MHz osc, 5 V DC jack", "header GND CE LE CLK LD",
                                                      "RF out -> AD831 LO in", "outputs on only after lock"])
 device(DX, 334, DW, 52, "PE4302 module", ["V1..V6 = 0.5 .. 16 dB, high = in", "pull-ups to 3.3 V: 31.5 dB"])
-device(DX, 400, DW, 112, "PCF8574 (I2C 0x27)", ["I2C-to-LCD adapter, 3.3 V", "P0..P2 = V1..V3, P3 = LED",
+device(DX, 400, DW, 112, "PCF8574 (I2C 0x25)", ["LCD adapter, 5 V, level shifter", "P0..P2 = V1..V3, P3 = LED",
                                                 "P4..P6 = V4..V6, P7 spare", "written by the PL or PS I2C0"])
 device(DX, 896, DW, 48, "AD9226 module (not wired yet)", ["50 ohm SMA in, 5 V, 3.3 V logic"])
 device(DX, 1090, DW, 44, "Adapter LCD, ST7789", ["SPI1 + DC / RES, Linux fbtft"])
@@ -142,16 +142,16 @@ device(DX, 1234, DW, 44, "Ethernet PHY (EBAZ4205)", ["MII, 25 MHz clock from the
 
 # =============================================================== pads
 PR = 20 + PADW  # 155
-pad(165, "adf4351_clk/dat/le", "3 output pads", "G20  G19  H20")
-pad(230, "adf4351_ce", "IOBUF u_ce, EMIO n=6", "K19")
-pad(295, "adf4351_ld", "input, also EMIO n=7", "J19")
-pad(360, "pe4302_v[5:0]: spare", "IOBUF g_pe, EMIO 0..5", "J20 L16 L19 M18 L20 M20", dashed=True)
+pad(165, "adf4351_clk/dat/le", "3 output pads", "L20  M19  N20")
+pad(230, "adf4351_ce", "IOBUF u_ce, EMIO n=6", "V20")
+pad(295, "adf4351_ld", "input, also EMIO n=7", "M17")
+pad(360, "pe4302_v[5:0]: spare", "IOBUF g_pe, EMIO 0..5", "J20 L16 L19 M18 K19 M20", dashed=True)
 pad(425, "i2c_scl", "IOBUF u_scl", "L17")
-pad(490, "i2c_sda", "IOBUF u_sda", "K18")
-pad(920, "adc_clk, adc_d, otr", "ADC_PADS build only", "DATA1, adapter v2", dashed=True)
+pad(490, "i2c_sda", "IOBUF u_sda", "P18")
+pad(920, "adc_clk, adc_d, otr", "ADC_PADS build only", "DATA1 (long header rows 1..8)", dashed=True)
 pad(1112, "lcd_* (5 pins)", "SPI1, EMIO n=8, 9", "R19 P20 T20 R18 N17")
-pad(1160, "led[2:0]", "OBUFT, EMIO n=10..12", "H18  K17  E19")
-pad(1208, "keys[4:0]", "input, EMIO n=13..17", "T19 P19 U20 U19 V20")
+pad(1160, "led[2:0]", "OBUFT, EMIO n=10..12", "G20  H20  G19")
+pad(1208, "keys[4:0]", "input, EMIO n=13..17", "T19 P19 U20 U19 J19")
 pad(1256, "ENET0 MII, MDIO", "direct, IOBUF u_mdio", "U14..Y19, W15, Y14")
 
 # =============================================================== engine blocks

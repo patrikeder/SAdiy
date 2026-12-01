@@ -45,7 +45,7 @@ What this proves: line numbering 54 + n and the PL IOBUF path. What it does not 
 (needs a DMM or the DSLogic at the connector) and anything about the PE4302, ADF4351 or ADS1115.
 
 ## Still open (needs the user at the bench)
-- Pin location: drive each line and probe the DATA2 pins (G20 CLK, G19 DAT, H20 LE, J19 LD in, K19 CE, K18 L17 I2C; the spare EMIO balls J20 L16 L19 M18 L20 M20 only with nothing wired to them).
+- Pin location: drive each line and probe the pins of the new adapter board's short connector (since 2026-12-01: L20 CLK, M19 DAT, N20 LE, M17 LD in, V20 CE, L17 SCL, P18 SDA; before that G20 G19 H20 J19 K19 K18 L17 on DATA2); the spare EMIO balls J20 L16 L19 M18 K19 M20 only with nothing wired to them.
 - SPI frames from `/dev/spidev0.0` on the DSLogic (needs `adf4351-pattern`-style words; mode 0, 10 MHz, LE low for the whole word).
 - With the adapter connected: CE pad level with its pull-up (expect 1), PCF8574 and PE4302 walk, ADF4351 at 100 MHz.
 

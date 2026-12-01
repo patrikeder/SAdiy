@@ -474,7 +474,7 @@ doc = "PCF8574 port expander that drives the PE4302 (P0..P2 = V1..V3, P3 = backl
   bits = "6:0"
   access = "rw"
   reset = 0x27
-  doc = "7-bit I2C address (0x27 = PCF8574 with A2..A0 open on the usual LCD adapter; a PCF8574A answers at 0x3F)."
+  doc = "7-bit I2C address; software writes the configured one before the engine uses the bus (0x25 on the board in use, A1 closed). The reset value 0x27 is a PCF8574 with A2..A0 open; a PCF8574A is 0x38..0x3F."
   [[reg.field]]
   name = "p3"
   bits = "8"
