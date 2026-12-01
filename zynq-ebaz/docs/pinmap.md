@@ -20,11 +20,7 @@ Reference: EBAZ4205 (XC7Z010-CLG400), expansion connectors DATA1..3 (2.0 mm, 2x1
 | DATA1-18 | E19 | 35 | IO_L5N_T0_AD9N_35 | `adc_d[10]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 10 |
 | DATA1-19 | F19 | 35 | IO_L15P_T2_DQS_AD12P_35 | `adc_clk` | out | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 clock out: fabric register driven as data, no fixed clock relation (timing.xdc style) |
 | DATA1-20 | K17 | 35 | IO_L12P_T1_MRCC_35 | `adc_otr` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 OTR (over-range); worst package delay of the block on purpose |
-| DATA2-5 | G20 | 35 | IO_L18N_T2_AD13N_35 | `led[0]` | out | display, keys, LEDs (Linux) | in use | LED1 of the former HelloFPGA adapter (EMIO GPIO 10, Linux); moved from H18 to free the AD9226 block; constrained in rtl/fpga/constraints/adapter_ui.xdc |
 | DATA2-6 | J18 | 35 | IO_L14P_T2_AD4P_SRCC_35 | `spare_d2_6` | inout | spare | planned | spare |
-| DATA2-7 | G19 | 35 | IO_L18P_T2_AD13P_35 | `led[2]` | out | display, keys, LEDs (Linux) | in use | LED3 of the former adapter (EMIO GPIO 12, Linux); moved from E19; constrained in adapter_ui.xdc |
-| DATA2-8 | H20 | 35 | IO_L17N_T2_AD5N_35 | `led[1]` | out | display, keys, LEDs (Linux) | in use | LED2 of the former adapter (EMIO GPIO 11, Linux); moved from K17; constrained in adapter_ui.xdc |
-| DATA2-9 | J19 | 35 | IO_L10N_T1_AD11N_35 | `keys[4]` | in | display, keys, LEDs (Linux) | in use | KEY5 of the former adapter (EMIO GPIO 17, Linux, active low); moved from V20 (the control signals use the short connector's free balls) |
 | DATA2-13 | K19 | 35 | IO_L10P_T1_AD11P_35 | `pe4302_v[4]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 4 (was PE4302 V5 until 2026-11-25; moved from L20 on 2026-12-01) |
 | DATA2-14 | J20 | 35 | IO_L17P_T2_AD5P_35 | `pe4302_v[0]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 0 (was PE4302 V1 until 2026-11-25) |
 | DATA2-15 | L16 | 35 | IO_L11P_T1_SRCC_35 | `pe4302_v[1]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 1 (was PE4302 V2 until 2026-11-25) |
@@ -37,18 +33,9 @@ Reference: EBAZ4205 (XC7Z010-CLG400), expansion connectors DATA1..3 (2.0 mm, 2x1
 | DATA3-6 | N20 | 34 | IO_L14P_T2_SRCC_34 | `adf4351_le` | out | ADF4351 synthesiser | in use | PS SPI0 SS0 via EMIO (LE = chip select). Short connector, column 4 (lower row) |
 | DATA3-7 | P18 | 34 | IO_L23N_T3_34 | `i2c_sda` | inout | I2C: PCF8574 for the PE4302 | in use | I2C SDA, PS I2C0 via EMIO or the PL engine. Short connector, column 3 (upper row) |
 | DATA3-8 | M17 | 35 | IO_L8P_T1_AD10P_35 | `adf4351_ld` | in | ADF4351 synthesiser | in use | lock detect, EMIO GPIO input; pulldown so a missing cable reads unlocked. Short connector, column 5 (lower row) |
-| DATA3-9 | N17 | 34 | IO_L23P_T3_34 | `lcd_res` | out | display, keys, LEDs (Linux) | in use | ST7789 RES = EMIO GPIO 9 |
-| DATA3-11 | P20 | 34 | IO_L14N_T2_SRCC_34 | `lcd_sda` | out | display, keys, LEDs (Linux) | in use | ST7789 SDA = PS SPI1 MOSI via EMIO |
-| DATA3-13 | R18 | 34 | IO_L20N_T3_34 | `lcd_dc` | out | display, keys, LEDs (Linux) | in use | ST7789 DC = EMIO GPIO 8 |
-| DATA3-14 | R19 | 34 | IO_0_34 | `lcd_scl` | out | display, keys, LEDs (Linux) | in use | ST7789 SCL = PS SPI1 SCLK via EMIO |
-| DATA3-15 | P19 | 34 | IO_L13N_T2_MRCC_34 | `keys[1]` | in | display, keys, LEDs (Linux) | in use | adapter KEY2 (EMIO GPIO 14) |
-| DATA3-16 | T20 | 34 | IO_L15P_T2_DQS_34 | `lcd_cs` | out | display, keys, LEDs (Linux) | in use | ST7789 CS = PS SPI1 SS0 via EMIO |
-| DATA3-17 | U20 | 34 | IO_L15N_T2_DQS_34 | `keys[2]` | in | display, keys, LEDs (Linux) | in use | adapter KEY3 (EMIO GPIO 15) |
-| DATA3-18 | T19 | 34 | IO_25_34 | `keys[0]` | in | display, keys, LEDs (Linux) | in use | adapter KEY1 (EMIO GPIO 13, Linux, active low) |
 | DATA3-19 | V20 | 34 | IO_L16P_T2_34 | `adf4351_ce` | out | ADF4351 synthesiser | in use | EMIO GPIO, tri-stated until software drives it; the ADF4351 module's CE is normally strapped high. Short connector, column 9 (upper row) |
-| DATA3-20 | U19 | 34 | IO_L12N_T1_MRCC_34 | `keys[3]` | in | display, keys, LEDs (Linux) | in use | adapter KEY4 (EMIO GPIO 16) |
 
-Supply / ground per the plan: pins 1-2 of every connector are supply (5..12 V, never wire to a peripheral), 3-4 and 12 GND, 10 NC. DATA3 only carries the adapter's keys and display (see below).
+Supply / ground per the plan: pins 1-2 of every connector are supply (5..12 V, never wire to a peripheral), 3-4 and 12 GND, 10 NC. DATA3 carries the ADF4351 / I2C control signals of the short connector (see below).
 
 ## Board-fixed pins, one line each
 
@@ -89,9 +76,9 @@ The user's new adapter board (photo `docs/20261201_223227.heic`, 2026-12-01) rep
 Allocation (user wish 2026-12-01: ADC data together and straight on the long header, SPI and I2C on the short connector, the rest of the long header for expansion):
 
 - **DATA1 block (rows 1..8, bank 35) = the AD9226**: 14 signals in one block, in bit order, nothing else constrained on those balls.
-- **Short connector = control**: ADF4351 SPI and lock detect, I2C, CE. The display and KEY1..KEY4 stay on the balls they had, so they are on the short connector too.
-- **DATA2 block = spare GPIO, LEDs and KEY5**; J18 (`spare_d2_6`) and K18 are unconstrained and free.
-- Apart from the table "What moved" below no ball changed: the display, KEY1..KEY4 and the other spare GPIO keep theirs.
+- **Short connector = control**: ADF4351 SPI and lock detect, I2C, CE; the balls of it that carry nothing are free.
+- **DATA2 block = spare GPIO** (names `pe4302_v[n]`); every ball that has no signal in the tables is unconstrained and free for expansion.
+- Only functions that exist on the new board are mapped (user, 2026-12-01): the former adapter's display, LEDs and keys are gone from the pin map (table "Dropped" below).
 
 ### Long header, row by row
 
@@ -105,9 +92,9 @@ Allocation (user wish 2026-12-01: ADC data together and straight on the long hea
 | 6 | DATA1 | 16 | D19 | `adc_d[8]` | 15 | H18 | `adc_d[9]` | 35 / 35 |
 | 7 | DATA1 | 18 | E19 | `adc_d[10]` | 17 | F20 | `adc_d[11]` | 35 / 35 |
 | 8 | DATA1 | 20 | K17 | `adc_otr` | 19 | F19 | `adc_clk` | 35 / 35 |
-| 9 | DATA2 | 6 | J18 | `spare_d2_6` | 5 | G20 | `led[0]` | 35 / 35 |
-| 10 | DATA2 | 8 | H20 | `led[1]` | 7 | G19 | `led[2]` | 35 / 35 |
-| 11 | DATA2 | 10 | 3V3 | 3V3 | 9 | J19 | `keys[4]` |  / 35 |
+| 9 | DATA2 | 6 | J18 | `spare_d2_6` | 5 | G20 | free | 35 / 35 |
+| 10 | DATA2 | 8 | H20 | free | 7 | G19 | free | 35 / 35 |
+| 11 | DATA2 | 10 | 3V3 | 3V3 | 9 | J19 | free |  / 35 |
 | 12 | DATA2 | 12 | GND | GND | 11 | K18 | free |  / 35 |
 | 13 | DATA2 | 14 | J20 | `pe4302_v[0]` | 13 | K19 | `pe4302_v[4]` | 35 / 35 |
 | 14 | DATA2 | 16 | L19 | `pe4302_v[2]` | 15 | L16 | `pe4302_v[1]` | 35 / 35 |
@@ -115,12 +102,12 @@ Allocation (user wish 2026-12-01: ADC data together and straight on the long hea
 | 16 | DATA2 | 20 | L17 | `i2c_scl` | 19 | M20 | `pe4302_v[5]` | 35 / 35 |
 | 17 | DATA3 | 6 | N20 | `adf4351_le` | 5 | M19 | `adf4351_dat` | 34 / 35 |
 | 18 | DATA3 | 8 | M17 | `adf4351_ld` | 7 | P18 | `i2c_sda` | 35 / 34 |
-| 19 | DATA3 | 10 | 3V3 | 3V3 | 9 | N17 | `lcd_res` |  / 34 |
-| 20 | DATA3 | 12 | GND | GND | 11 | P20 | `lcd_sda` |  / 34 |
-| 21 | DATA3 | 14 | R19 | `lcd_scl` | 13 | R18 | `lcd_dc` | 34 / 34 |
-| 22 | DATA3 | 16 | T20 | `lcd_cs` | 15 | P19 | `keys[1]` | 34 / 34 |
-| 23 | DATA3 | 18 | T19 | `keys[0]` | 17 | U20 | `keys[2]` | 34 / 34 |
-| 24 | DATA3 | 20 | U19 | `keys[3]` | 19 | V20 | `adf4351_ce` | 34 / 34 |
+| 19 | DATA3 | 10 | 3V3 | 3V3 | 9 | N17 | free |  / 34 |
+| 20 | DATA3 | 12 | GND | GND | 11 | P20 | free |  / 34 |
+| 21 | DATA3 | 14 | R19 | free | 13 | R18 | free | 34 / 34 |
+| 22 | DATA3 | 16 | T20 | free | 15 | P19 | free | 34 / 34 |
+| 23 | DATA3 | 18 | T19 | free | 17 | U20 | free | 34 / 34 |
+| 24 | DATA3 | 20 | U19 | free | 19 | V20 | `adf4351_ce` | 34 / 34 |
 
 ### Short connector (2x9)
 
@@ -131,12 +118,12 @@ Pin 1 is 3.3 V (marked on the board), odd pins are the lower row, even pins the 
 | 1 | 1 | 3V3 | 3V3 | 2 | GND | GND |
 | 2 | 3 | L20 | `adf4351_clk` | 4 | M19 | `adf4351_dat` |
 | 3 | 5 | L17 | `i2c_scl` | 6 | P18 | `i2c_sda` |
-| 4 | 7 | N20 | `adf4351_le` | 8 | N17 | `lcd_res` |
-| 5 | 9 | M17 | `adf4351_ld` | 10 | P20 | `lcd_sda` |
-| 6 | 11 | R19 | `lcd_scl` | 12 | R18 | `lcd_dc` |
-| 7 | 13 | T20 | `lcd_cs` | 14 | P19 | `keys[1]` |
-| 8 | 15 | T19 | `keys[0]` | 16 | U20 | `keys[2]` |
-| 9 | 17 | U19 | `keys[3]` | 18 | V20 | `adf4351_ce` |
+| 4 | 7 | N20 | `adf4351_le` | 8 | N17 | free |
+| 5 | 9 | M17 | `adf4351_ld` | 10 | P20 | free |
+| 6 | 11 | R19 | free | 12 | R18 | free |
+| 7 | 13 | T20 | free | 14 | P19 | free |
+| 8 | 15 | T19 | free | 16 | U20 | free |
+| 9 | 17 | U19 | free | 18 | V20 | `adf4351_ce` |
 
 Control signals: ADF4351 clock and data in column 2, I2C clock and data in column 3 (one column each), latch enable in column 4 and lock detect in column 5 (lower row), CE in column 9 (upper row). The ADF4351 module takes CE, LE, CLK, LD and DAT; PDR and CE are normally strapped high on it, so the CE wire is optional.
 
@@ -151,10 +138,6 @@ Control signals: ADF4351 clock and data in column 2, I2C clock and data in colum
 | `adf4351_ce` | K19 (DATA2-13) | V20 (DATA3-19) | short connector |
 | `i2c_sda` | K18 (DATA2-11) | P18 (DATA3-7) | short connector |
 | `pe4302_v[4]` | L20 (DATA2-18) | K19 (DATA2-13) | long header, DATA2 block |
-| `led[0]` | H18 (DATA1-15) | G20 (DATA2-5) | long header, DATA2 block |
-| `led[1]` | K17 (DATA1-20) | H20 (DATA2-8) | long header, DATA2 block |
-| `led[2]` | E19 (DATA1-18) | G19 (DATA2-7) | long header, DATA2 block |
-| `keys[4]` | V20 (DATA3-19) | J19 (DATA2-9) | long header, DATA2 block |
 
 The AD9226 pins (`adc_d[0..11]`, `adc_otr`, `adc_clk`) moved to DATA1 as the next table says (they were not in a bitstream). Only the balls changed: the EMIO numbers, the PS7 configuration and the boot image stay as they are, so the new bitstream is the only thing that has to be loaded.
 
@@ -185,27 +168,16 @@ Why DATA1: it is the only block of the long header with 14 signals in one bank a
 
 **To check before wiring the module:** (1) continuity of each DATA1 ball on the long header to the adapter's HDMI socket (on the former adapter eight of these balls were the HDMI pairs; this board has an HDMI socket, too, with eight SMD resistors beside it); a wired HDMI path only adds a stub, but it must not reach a plug with a sink behind it; (2) the module's own header order; (3) 5 V and GND for the module from the adapter or a separate supply, never from the 3.3 V pin of the header (row 3).
 
-### Display, keys, LEDs (of the former HelloFPGA adapter, ports unchanged)
+### Dropped: display, keys, LEDs of the former HelloFPGA adapter
 
-Constrained in `rtl/fpga/constraints/adapter_ui.xdc`. Keys and LEDs are EMIO GPIO for Linux (keys 13..17, active low with pull-up; LEDs 10..12, polarity not verified), no PL logic. The LCD (ST7789) also belongs to Linux: SCL / SDA / CS = PS SPI1 on EMIO, DC / RES = EMIO GPIO 8 / 9 (Linux lines 62 / 63); no PL logic. See `lcd-st7789.md`. The new board has LEDs and keys of its own, but their wiring to FPGA balls is not known, so these ports only act on the balls below when the user wires them there.
+The new board has no LCD and no fifth key, and its four LEDs and four keys end at the `LED_KEY` pin header (8 pins), not at fixed FPGA balls. The user decided on 2026-12-01 to map only what the new board brings, so these ports (`lcd_*`, `led[0..2]`, `keys[0..4]`) are no longer in `pins.toml`, in any constraint file or at the top level; their balls are free. EMIO GPIO 8..17 and PS SPI1 stay in the PS7 configuration (the boot image is unchanged) and have no pad: outputs go nowhere, inputs read 1. When the new board's LEDs or keys are wired to balls, those balls are chosen then and added to `pins.toml`. The former adapter's UART header (H16 / H17), buzzer (D18) and HDMI pairs (D19 D20 C20 B20 B19 A20 F19 F20) are on no constrained pad either.
 
-| Former adapter silk | FPGA ball | Where on the new board | Bank | I/O name | Port | Dir |
-|---|---|---|---|---|---|---|
-| KEY1 | T19 | short connector column 8, DATA3-18 | 34 | IO_25_34 | `keys[0]` | in |
-| KEY2 | P19 | short connector column 7, DATA3-15 | 34 | IO_L13N_T2_MRCC_34 | `keys[1]` | in |
-| KEY3 | U20 | short connector column 8, DATA3-17 | 34 | IO_L15N_T2_DQS_34 | `keys[2]` | in |
-| KEY4 | U19 | short connector column 9, DATA3-20 | 34 | IO_L12N_T1_MRCC_34 | `keys[3]` | in |
-| KEY5 | J19 | long header, DATA2-9 | 35 | IO_L10N_T1_AD11N_35 | `keys[4]` | in |
-| LCD_PIN CS | T20 | short connector column 7, DATA3-16 | 34 | IO_L15P_T2_DQS_34 | `lcd_cs` | out |
-| LCD_PIN DC | R18 | short connector column 6, DATA3-13 | 34 | IO_L20N_T3_34 | `lcd_dc` | out |
-| LCD_PIN RES | N17 | short connector column 4, DATA3-9 | 34 | IO_L23P_T3_34 | `lcd_res` | out |
-| LCD_PIN SCL | R19 | short connector column 6, DATA3-14 | 34 | IO_0_34 | `lcd_scl` | out |
-| LCD_PIN SDA | P20 | short connector column 5, DATA3-11 | 34 | IO_L14N_T2_SRCC_34 | `lcd_sda` | out |
-| LED1 | G20 | long header, DATA2-5 | 35 | IO_L18N_T2_AD13N_35 | `led[0]` | out |
-| LED2 | H20 | long header, DATA2-8 | 35 | IO_L17N_T2_AD5N_35 | `led[1]` | out |
-| LED3 | G19 | long header, DATA2-7 | 35 | IO_L18P_T2_AD13P_35 | `led[2]` | out |
-
-LED1..LED3 and KEY5 moved (table above): H18, K17, E19 and V20 belong to the AD9226 block and the ADF4351's CE now. The former adapter's UART header (H16 / H17), buzzer (D18) and HDMI pairs (D19 D20 C20 B20 B19 A20 F19 F20) are no longer on any constrained pad.
+| Dropped function | Balls it had |
+|---|---|
+| display (LCD CS, DC, SCL, SDA, RES) | T20 R18 R19 P20 N17 |
+| KEY1..KEY4 | T19 P19 U20 U19 |
+| KEY5 | J19 (V20 before) |
+| LED1..LED3 | G20 H20 G19 (H18 K17 E19 before) |
 
 
 ## PE4302 through a PCF8574 (I2C)
@@ -223,19 +195,18 @@ The attenuator is on a PCF8574 port expander (an I2C-to-LCD adapter board) on `i
 
 ## EMIO line map (Linux GPIO line = 54 + n on the Zynq gpiochip)
 
-| n | Signal | n | Signal |
-|---|---|---|---|
-| 0 | spare GPIO 0 (`pe4302_v[0]`) | 8 | lcd_dc (display) |
-| 1 | spare GPIO 1 (`pe4302_v[1]`) | 9 | lcd_res (display) |
-| 2 | spare GPIO 2 (`pe4302_v[2]`) | 10 | led[0] (LED) |
-| 3 | spare GPIO 3 (`pe4302_v[3]`) | 11 | led[1] (LED) |
-| 4 | spare GPIO 4 (`pe4302_v[4]`) | 12 | led[2] (LED) |
-| 5 | spare GPIO 5 (`pe4302_v[5]`) | 13 | keys[0] (KEY1, active low) |
-| 6 | adf4351_ce | 14 | keys[1] (KEY2, active low) |
-| 7 | adf4351_ld | 15 | keys[2] (KEY3, active low) |
-| | | 16 | keys[3] (KEY4, active low) |
-| | | 17 | keys[4] (KEY5, active low) |
+| n | Signal |
+|---|---|
+| 0 | spare GPIO 0 (`pe4302_v[0]`) |
+| 1 | spare GPIO 1 (`pe4302_v[1]`) |
+| 2 | spare GPIO 2 (`pe4302_v[2]`) |
+| 3 | spare GPIO 3 (`pe4302_v[3]`) |
+| 4 | spare GPIO 4 (`pe4302_v[4]`) |
+| 5 | spare GPIO 5 (`pe4302_v[5]`) |
+| 6 | adf4351_ce |
+| 7 | adf4351_ld |
+| 8..17 | no pad (former adapter display, LEDs and keys; PS7 unchanged, inputs read 1) |
 
 `adf4351_ce` and the I2C pins pass the engine's pin mux: while the engine owns the pins CE follows `ADF_PINS.ce` and the I2C bus is the engine's, which drives the PE4302 through the PCF8574 (register map 2.0). Linux must not use I2C0 in that time.
 
-Also on EMIO: SPI0 (SCLK, MOSI, SS0 = LE), SPI1 (display: SCLK, MOSI, SS0) and I2C0 (SCL, SDA), see the tables above.
+Also on EMIO: SPI0 (SCLK, MOSI, SS0 = LE), SPI1 (no pad since 2026-12-01) and I2C0 (SCL, SDA), see the tables above.

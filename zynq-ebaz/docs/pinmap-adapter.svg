@@ -97,37 +97,37 @@
 <text x="640" y="378" text-anchor="start" font-size="9" fill="#789">63 ps</text>
 <rect x="40" y="402" width="6" height="246" fill="#e07b00"/>
 <text x="56" y="416" fill="#fff" font-size="13" font-weight="bold">DATA2</text>
-<text x="56" y="431" fill="#bbb" font-size="10">spare GPIO, LEDs, KEY5; L20 / L17 control</text>
+<text x="56" y="431" fill="#bbb" font-size="10">spare GPIO; L20 / L17 control</text>
 <text x="56" y="445" fill="#bbb" font-size="10">pins 5..20, rows 9..16</text>
 <text x="330" y="422" fill="#666" font-size="9" text-anchor="end">9</text>
 <circle cx="480" cy="418" r="12" fill="#1c1c1c" stroke="#c8c8c8" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="480" y="422" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">6</text>
-<circle cx="524" cy="418" r="12" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="524" cy="418" r="12" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="524" y="422" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">5</text>
 <text x="448" y="417" text-anchor="end" font-size="12" font-weight="bold" fill="#fff">spare (J18)</text>
 <text x="448" y="429" text-anchor="end" font-size="9" fill="#9ad">J18 · bank 35</text>
 <text x="364" y="429" text-anchor="end" font-size="9" fill="#789">75 ps</text>
-<text x="556" y="417" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">LED1</text>
+<text x="556" y="417" text-anchor="start" font-size="12" font-weight="bold" fill="#bbb">free</text>
 <text x="556" y="429" text-anchor="start" font-size="9" fill="#9ad">G20 · bank 35</text>
 <text x="640" y="429" text-anchor="start" font-size="9" fill="#789">61 ps</text>
 <text x="330" y="453" fill="#666" font-size="9" text-anchor="end">10</text>
-<circle cx="480" cy="449" r="12" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="480" cy="449" r="12" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="480" y="453" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">8</text>
-<circle cx="524" cy="449" r="12" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="524" cy="449" r="12" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="524" y="453" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">7</text>
-<text x="448" y="448" text-anchor="end" font-size="12" font-weight="bold" fill="#fff">LED2</text>
+<text x="448" y="448" text-anchor="end" font-size="12" font-weight="bold" fill="#bbb">free</text>
 <text x="448" y="460" text-anchor="end" font-size="9" fill="#9ad">H20 · bank 35</text>
 <text x="364" y="460" text-anchor="end" font-size="9" fill="#789">58 ps</text>
-<text x="556" y="448" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">LED3</text>
+<text x="556" y="448" text-anchor="start" font-size="12" font-weight="bold" fill="#bbb">free</text>
 <text x="556" y="460" text-anchor="start" font-size="9" fill="#9ad">G19 · bank 35</text>
 <text x="640" y="460" text-anchor="start" font-size="9" fill="#789">64 ps</text>
 <text x="330" y="484" fill="#666" font-size="9" text-anchor="end">11</text>
 <circle cx="480" cy="480" r="12" fill="#c0392b" stroke="#c0392b" stroke-width="2"/>
 <text x="480" y="484" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">10</text>
-<circle cx="524" cy="480" r="12" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="524" cy="480" r="12" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="524" y="484" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">9</text>
 <text x="448" y="484" text-anchor="end" font-size="12" font-weight="bold" fill="#ddd">3.3 V</text>
-<text x="556" y="479" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">KEY5</text>
+<text x="556" y="479" text-anchor="start" font-size="12" font-weight="bold" fill="#bbb">free</text>
 <text x="556" y="491" text-anchor="start" font-size="9" fill="#9ad">J19 · bank 35</text>
 <text x="640" y="491" text-anchor="start" font-size="9" fill="#789">87 ps</text>
 <text x="330" y="515" fill="#666" font-size="9" text-anchor="end">12</text>
@@ -183,9 +183,9 @@
 <text x="556" y="634" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">spare GPIO 5</text>
 <text x="556" y="646" text-anchor="start" font-size="9" fill="#9ad">M20 · bank 35</text>
 <text x="640" y="646" text-anchor="start" font-size="9" fill="#789">132 ps</text>
-<rect x="40" y="670" width="6" height="246" fill="#00838f"/>
+<rect x="40" y="670" width="6" height="246" fill="#2f6fdb"/>
 <text x="56" y="684" fill="#fff" font-size="13" font-weight="bold">DATA3</text>
-<text x="56" y="699" fill="#bbb" font-size="10">display, keys; control (short connector)</text>
+<text x="56" y="699" fill="#bbb" font-size="10">control (short connector)</text>
 <text x="56" y="713" fill="#bbb" font-size="10">pins 5..20, rows 17..24</text>
 <text x="330" y="690" fill="#666" font-size="9" text-anchor="end">17</text>
 <circle cx="480" cy="686" r="12" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
@@ -212,60 +212,60 @@
 <text x="330" y="752" fill="#666" font-size="9" text-anchor="end">19</text>
 <circle cx="480" cy="748" r="12" fill="#c0392b" stroke="#c0392b" stroke-width="2"/>
 <text x="480" y="752" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">10</text>
-<circle cx="524" cy="748" r="12" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="524" cy="748" r="12" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="524" y="752" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">9</text>
 <text x="448" y="752" text-anchor="end" font-size="12" font-weight="bold" fill="#ddd">3.3 V</text>
-<text x="556" y="747" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">lcd_res</text>
+<text x="556" y="747" text-anchor="start" font-size="12" font-weight="bold" fill="#bbb">free</text>
 <text x="556" y="759" text-anchor="start" font-size="9" fill="#9ad">N17 · bank 34</text>
 <text x="640" y="759" text-anchor="start" font-size="9" fill="#789">92 ps</text>
 <text x="330" y="783" fill="#666" font-size="9" text-anchor="end">20</text>
 <circle cx="480" cy="779" r="12" fill="#777" stroke="#777" stroke-width="2"/>
 <text x="480" y="783" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">12</text>
-<circle cx="524" cy="779" r="12" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="524" cy="779" r="12" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="524" y="783" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">11</text>
 <text x="448" y="783" text-anchor="end" font-size="12" font-weight="bold" fill="#ddd">GND</text>
-<text x="556" y="778" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">lcd_sda</text>
+<text x="556" y="778" text-anchor="start" font-size="12" font-weight="bold" fill="#bbb">free</text>
 <text x="556" y="790" text-anchor="start" font-size="9" fill="#9ad">P20 · bank 34</text>
 <text x="640" y="790" text-anchor="start" font-size="9" fill="#789">90 ps</text>
 <text x="330" y="814" fill="#666" font-size="9" text-anchor="end">21</text>
-<circle cx="480" cy="810" r="12" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="480" cy="810" r="12" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="480" y="814" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">14</text>
-<circle cx="524" cy="810" r="12" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="524" cy="810" r="12" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="524" y="814" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">13</text>
-<text x="448" y="809" text-anchor="end" font-size="12" font-weight="bold" fill="#fff">lcd_scl</text>
+<text x="448" y="809" text-anchor="end" font-size="12" font-weight="bold" fill="#bbb">free</text>
 <text x="448" y="821" text-anchor="end" font-size="9" fill="#9ad">R19 · bank 34</text>
 <text x="364" y="821" text-anchor="end" font-size="9" fill="#789">94 ps</text>
-<text x="556" y="809" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">lcd_dc</text>
+<text x="556" y="809" text-anchor="start" font-size="12" font-weight="bold" fill="#bbb">free</text>
 <text x="556" y="821" text-anchor="start" font-size="9" fill="#9ad">R18 · bank 34</text>
 <text x="640" y="821" text-anchor="start" font-size="9" fill="#789">55 ps</text>
 <text x="330" y="845" fill="#666" font-size="9" text-anchor="end">22</text>
-<circle cx="480" cy="841" r="12" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="480" cy="841" r="12" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="480" y="845" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">16</text>
-<circle cx="524" cy="841" r="12" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="524" cy="841" r="12" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="524" y="845" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">15</text>
-<text x="448" y="840" text-anchor="end" font-size="12" font-weight="bold" fill="#fff">lcd_cs</text>
+<text x="448" y="840" text-anchor="end" font-size="12" font-weight="bold" fill="#bbb">free</text>
 <text x="448" y="852" text-anchor="end" font-size="9" fill="#9ad">T20 · bank 34</text>
 <text x="364" y="852" text-anchor="end" font-size="9" fill="#789">79 ps</text>
-<text x="556" y="840" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">KEY2</text>
+<text x="556" y="840" text-anchor="start" font-size="12" font-weight="bold" fill="#bbb">free</text>
 <text x="556" y="852" text-anchor="start" font-size="9" fill="#9ad">P19 · bank 34</text>
 <text x="640" y="852" text-anchor="start" font-size="9" fill="#789">90 ps</text>
 <text x="330" y="876" fill="#666" font-size="9" text-anchor="end">23</text>
-<circle cx="480" cy="872" r="12" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="480" cy="872" r="12" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="480" y="876" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">18</text>
-<circle cx="524" cy="872" r="12" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="524" cy="872" r="12" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="524" y="876" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">17</text>
-<text x="448" y="871" text-anchor="end" font-size="12" font-weight="bold" fill="#fff">KEY1</text>
+<text x="448" y="871" text-anchor="end" font-size="12" font-weight="bold" fill="#bbb">free</text>
 <text x="448" y="883" text-anchor="end" font-size="9" fill="#9ad">T19 · bank 34</text>
 <text x="364" y="883" text-anchor="end" font-size="9" fill="#789">61 ps</text>
-<text x="556" y="871" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">KEY3</text>
+<text x="556" y="871" text-anchor="start" font-size="12" font-weight="bold" fill="#bbb">free</text>
 <text x="556" y="883" text-anchor="start" font-size="9" fill="#9ad">U20 · bank 34</text>
 <text x="640" y="883" text-anchor="start" font-size="9" fill="#789">75 ps</text>
 <text x="330" y="907" fill="#666" font-size="9" text-anchor="end">24</text>
-<circle cx="480" cy="903" r="12" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="480" cy="903" r="12" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="480" y="907" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">20</text>
 <circle cx="524" cy="903" r="12" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
 <text x="524" y="907" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">19</text>
-<text x="448" y="902" text-anchor="end" font-size="12" font-weight="bold" fill="#fff">KEY4</text>
+<text x="448" y="902" text-anchor="end" font-size="12" font-weight="bold" fill="#bbb">free</text>
 <text x="448" y="914" text-anchor="end" font-size="9" fill="#9ad">U19 · bank 34</text>
 <text x="364" y="914" text-anchor="end" font-size="9" fill="#789">124 ps</text>
 <text x="556" y="902" text-anchor="start" font-size="12" font-weight="bold" fill="#fff">adf4351_ce</text>
@@ -293,42 +293,42 @@
 <text x="1114" y="346" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">5</text>
 <text transform="translate(1118,274) rotate(-90)" font-size="12" font-weight="bold" fill="#fff">i2c_sda  (P18)</text>
 <text transform="translate(1118,366) rotate(90)" font-size="12" font-weight="bold" fill="#fff">i2c_scl  (L17)</text>
-<circle cx="1176" cy="300" r="11" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="1176" cy="300" r="11" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="1176" y="304" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">8</text>
 <circle cx="1176" cy="342" r="11" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
 <text x="1176" y="346" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">7</text>
-<text transform="translate(1180,274) rotate(-90)" font-size="12" font-weight="bold" fill="#fff">lcd_res  (N17)</text>
+<text transform="translate(1180,274) rotate(-90)" font-size="12" font-weight="bold" fill="#999">free  (N17)</text>
 <text transform="translate(1180,366) rotate(90)" font-size="12" font-weight="bold" fill="#fff">adf4351_le  (N20)</text>
-<circle cx="1238" cy="300" r="11" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="1238" cy="300" r="11" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="1238" y="304" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">10</text>
 <circle cx="1238" cy="342" r="11" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
 <text x="1238" y="346" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">9</text>
-<text transform="translate(1242,274) rotate(-90)" font-size="12" font-weight="bold" fill="#fff">lcd_sda  (P20)</text>
+<text transform="translate(1242,274) rotate(-90)" font-size="12" font-weight="bold" fill="#999">free  (P20)</text>
 <text transform="translate(1242,366) rotate(90)" font-size="12" font-weight="bold" fill="#fff">adf4351_ld  (M17)</text>
-<circle cx="1300" cy="300" r="11" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="1300" cy="300" r="11" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="1300" y="304" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">12</text>
-<circle cx="1300" cy="342" r="11" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="1300" cy="342" r="11" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="1300" y="346" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">11</text>
-<text transform="translate(1304,274) rotate(-90)" font-size="12" font-weight="bold" fill="#fff">lcd_dc  (R18)</text>
-<text transform="translate(1304,366) rotate(90)" font-size="12" font-weight="bold" fill="#fff">lcd_scl  (R19)</text>
-<circle cx="1362" cy="300" r="11" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<text transform="translate(1304,274) rotate(-90)" font-size="12" font-weight="bold" fill="#999">free  (R18)</text>
+<text transform="translate(1304,366) rotate(90)" font-size="12" font-weight="bold" fill="#999">free  (R19)</text>
+<circle cx="1362" cy="300" r="11" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="1362" y="304" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">14</text>
-<circle cx="1362" cy="342" r="11" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="1362" cy="342" r="11" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="1362" y="346" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">13</text>
-<text transform="translate(1366,274) rotate(-90)" font-size="12" font-weight="bold" fill="#fff">KEY2  (P19)</text>
-<text transform="translate(1366,366) rotate(90)" font-size="12" font-weight="bold" fill="#fff">lcd_cs  (T20)</text>
-<circle cx="1424" cy="300" r="11" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<text transform="translate(1366,274) rotate(-90)" font-size="12" font-weight="bold" fill="#999">free  (P19)</text>
+<text transform="translate(1366,366) rotate(90)" font-size="12" font-weight="bold" fill="#999">free  (T20)</text>
+<circle cx="1424" cy="300" r="11" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="1424" y="304" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">16</text>
-<circle cx="1424" cy="342" r="11" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="1424" cy="342" r="11" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="1424" y="346" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">15</text>
-<text transform="translate(1428,274) rotate(-90)" font-size="12" font-weight="bold" fill="#fff">KEY3  (U20)</text>
-<text transform="translate(1428,366) rotate(90)" font-size="12" font-weight="bold" fill="#fff">KEY1  (T19)</text>
+<text transform="translate(1428,274) rotate(-90)" font-size="12" font-weight="bold" fill="#999">free  (U20)</text>
+<text transform="translate(1428,366) rotate(90)" font-size="12" font-weight="bold" fill="#999">free  (T19)</text>
 <circle cx="1486" cy="300" r="11" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
 <text x="1486" y="304" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">18</text>
-<circle cx="1486" cy="342" r="11" fill="#00838f" stroke="#00838f" stroke-width="2"/>
+<circle cx="1486" cy="342" r="11" fill="#1c1c1c" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="1486" y="346" text-anchor="middle" font-size="10" font-weight="bold" fill="#fff">17</text>
 <text transform="translate(1490,274) rotate(-90)" font-size="12" font-weight="bold" fill="#fff">adf4351_ce  (V20)</text>
-<text transform="translate(1490,366) rotate(90)" font-size="12" font-weight="bold" fill="#fff">KEY4  (U19)</text>
+<text transform="translate(1490,366) rotate(90)" font-size="12" font-weight="bold" fill="#999">free  (U19)</text>
 <text x="975" y="580" font-size="16" font-weight="bold">Legend</text>
 <circle cx="983" cy="600" r="8" fill="#2f6fdb" stroke="#2f6fdb" stroke-width="2"/>
 <text x="999" y="604" font-size="12">ADF4351 synthesiser (SPI, LD, CE)</text>
@@ -338,40 +338,35 @@
 <text x="999" y="648" font-size="12">spare GPIO (was PE4302)</text>
 <circle cx="983" cy="666" r="8" fill="#fff" stroke="#6a3d9a" stroke-width="2" stroke-dasharray="3 2"/>
 <text x="999" y="670" font-size="12">AD9226 (SADIY_ADC_PADS build, dashed)</text>
-<circle cx="983" cy="688" r="8" fill="#00838f" stroke="#00838f" stroke-width="2"/>
-<text x="999" y="692" font-size="12">display, keys, LEDs (Linux)</text>
-<circle cx="983" cy="710" r="8" fill="#fff" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
-<text x="999" y="714" font-size="12">free ball</text>
-<text x="975" y="750" font-size="16" font-weight="bold">AD9226 on DATA1 (rows 1..8, bank 35)</text>
-<text x="975" y="770" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D0</text><text x="1067" y="770" font-size="12">H16</text><text x="1107" y="770" font-size="12" fill="#444">53.3 ps</text>
-<text x="1275" y="770" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D1</text><text x="1367" y="770" font-size="12">A20</text><text x="1407" y="770" font-size="12" fill="#444">79.8 ps</text>
-<text x="975" y="789" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D2</text><text x="1067" y="789" font-size="12">B20</text><text x="1107" y="789" font-size="12" fill="#444">73.2 ps</text>
-<text x="1275" y="789" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D3</text><text x="1367" y="789" font-size="12">B19</text><text x="1407" y="789" font-size="12" fill="#444">76.2 ps</text>
-<text x="975" y="808" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D4</text><text x="1067" y="808" font-size="12">C20</text><text x="1107" y="808" font-size="12" fill="#444">71.3 ps</text>
-<text x="1275" y="808" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D5</text><text x="1367" y="808" font-size="12">H17</text><text x="1407" y="808" font-size="12" fill="#444">54.7 ps</text>
-<text x="975" y="827" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D6</text><text x="1067" y="827" font-size="12">D18</text><text x="1107" y="827" font-size="12" fill="#444">51.2 ps</text>
-<text x="1275" y="827" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D7</text><text x="1367" y="827" font-size="12">D20</text><text x="1407" y="827" font-size="12" fill="#444">71.2 ps</text>
-<text x="975" y="846" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D8</text><text x="1067" y="846" font-size="12">D19</text><text x="1107" y="846" font-size="12" fill="#444">73.2 ps</text>
-<text x="1275" y="846" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D9</text><text x="1367" y="846" font-size="12">H18</text><text x="1407" y="846" font-size="12" fill="#444">71.4 ps</text>
-<text x="975" y="865" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D10</text><text x="1067" y="865" font-size="12">E19</text><text x="1107" y="865" font-size="12" fill="#444">71.6 ps</text>
-<text x="1275" y="865" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D11</text><text x="1367" y="865" font-size="12">F20</text><text x="1407" y="865" font-size="12" fill="#444">63.1 ps</text>
-<text x="975" y="884" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 OTR</text><text x="1067" y="884" font-size="12">K17</text><text x="1107" y="884" font-size="12" fill="#444">87.9 ps</text>
-<text x="1275" y="884" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 CLK</text><text x="1367" y="884" font-size="12">F19</text><text x="1407" y="884" font-size="12" fill="#444">63.4 ps</text>
-<text x="975" y="917" font-size="11" fill="#555">Data balls: 51.2 .. 79.8 ps package delay, spread 28.6 ps (0.14 % of 20 ns).</text>
-<text x="975" y="933" font-size="11" fill="#555">Read the header row by row (left, right, skipping 3.3 V / GND): D0 .. D11, OTR, CLK.</text>
-<text x="975" y="949" font-size="11" fill="#555">OTR sits on the worst ball of the block (K17, 87.9 ps).</text>
-<text x="975" y="965" font-size="11" fill="#555">Check first: continuity from these balls to the board's HDMI socket,</text>
-<text x="975" y="981" font-size="11" fill="#555">and the module's own header order (open, docs/adc-module.md).</text>
-<text x="975" y="1011" font-size="16" font-weight="bold">Moved on 2026-12-01</text>
-<text x="975" y="1031" font-size="11"><tspan font-weight="bold">adf4351_clk</tspan>  G20 to L20</text>
-<text x="1275" y="1031" font-size="11"><tspan font-weight="bold">adf4351_dat</tspan>  G19 to M19</text>
-<text x="975" y="1048" font-size="11"><tspan font-weight="bold">adf4351_le</tspan>  H20 to N20</text>
-<text x="1275" y="1048" font-size="11"><tspan font-weight="bold">adf4351_ld</tspan>  J19 to M17</text>
-<text x="975" y="1065" font-size="11"><tspan font-weight="bold">adf4351_ce</tspan>  K19 to V20</text>
-<text x="1275" y="1065" font-size="11"><tspan font-weight="bold">i2c_sda</tspan>  K18 to P18</text>
-<text x="975" y="1082" font-size="11"><tspan font-weight="bold">spare GPIO 4</tspan>  L20 to K19</text>
-<text x="1275" y="1082" font-size="11"><tspan font-weight="bold">LED1</tspan>  H18 to G20</text>
-<text x="975" y="1099" font-size="11"><tspan font-weight="bold">LED2</tspan>  K17 to H20</text>
-<text x="1275" y="1099" font-size="11"><tspan font-weight="bold">LED3</tspan>  E19 to G19</text>
-<text x="975" y="1116" font-size="11"><tspan font-weight="bold">KEY5</tspan>  V20 to J19</text>
+<circle cx="983" cy="688" r="8" fill="#fff" stroke="#9a9a9a" stroke-width="2" stroke-dasharray="3 2"/>
+<text x="999" y="692" font-size="12">free ball</text>
+<text x="975" y="728" font-size="16" font-weight="bold">AD9226 on DATA1 (rows 1..8, bank 35)</text>
+<text x="975" y="748" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D0</text><text x="1067" y="748" font-size="12">H16</text><text x="1107" y="748" font-size="12" fill="#444">53.3 ps</text>
+<text x="1275" y="748" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D1</text><text x="1367" y="748" font-size="12">A20</text><text x="1407" y="748" font-size="12" fill="#444">79.8 ps</text>
+<text x="975" y="767" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D2</text><text x="1067" y="767" font-size="12">B20</text><text x="1107" y="767" font-size="12" fill="#444">73.2 ps</text>
+<text x="1275" y="767" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D3</text><text x="1367" y="767" font-size="12">B19</text><text x="1407" y="767" font-size="12" fill="#444">76.2 ps</text>
+<text x="975" y="786" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D4</text><text x="1067" y="786" font-size="12">C20</text><text x="1107" y="786" font-size="12" fill="#444">71.3 ps</text>
+<text x="1275" y="786" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D5</text><text x="1367" y="786" font-size="12">H17</text><text x="1407" y="786" font-size="12" fill="#444">54.7 ps</text>
+<text x="975" y="805" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D6</text><text x="1067" y="805" font-size="12">D18</text><text x="1107" y="805" font-size="12" fill="#444">51.2 ps</text>
+<text x="1275" y="805" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D7</text><text x="1367" y="805" font-size="12">D20</text><text x="1407" y="805" font-size="12" fill="#444">71.2 ps</text>
+<text x="975" y="824" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D8</text><text x="1067" y="824" font-size="12">D19</text><text x="1107" y="824" font-size="12" fill="#444">73.2 ps</text>
+<text x="1275" y="824" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D9</text><text x="1367" y="824" font-size="12">H18</text><text x="1407" y="824" font-size="12" fill="#444">71.4 ps</text>
+<text x="975" y="843" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D10</text><text x="1067" y="843" font-size="12">E19</text><text x="1107" y="843" font-size="12" fill="#444">71.6 ps</text>
+<text x="1275" y="843" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 D11</text><text x="1367" y="843" font-size="12">F20</text><text x="1407" y="843" font-size="12" fill="#444">63.1 ps</text>
+<text x="975" y="862" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 OTR</text><text x="1067" y="862" font-size="12">K17</text><text x="1107" y="862" font-size="12" fill="#444">87.9 ps</text>
+<text x="1275" y="862" font-size="12" font-weight="bold" fill="#6a3d9a">AD9226 CLK</text><text x="1367" y="862" font-size="12">F19</text><text x="1407" y="862" font-size="12" fill="#444">63.4 ps</text>
+<text x="975" y="895" font-size="11" fill="#555">Data balls: 51.2 .. 79.8 ps package delay, spread 28.6 ps (0.14 % of 20 ns).</text>
+<text x="975" y="911" font-size="11" fill="#555">Read the header row by row (left, right, skipping 3.3 V / GND): D0 .. D11, OTR, CLK.</text>
+<text x="975" y="927" font-size="11" fill="#555">OTR sits on the worst ball of the block (K17, 87.9 ps).</text>
+<text x="975" y="943" font-size="11" fill="#555">Check first: continuity from these balls to the board's HDMI socket,</text>
+<text x="975" y="959" font-size="11" fill="#555">and the module's own header order (open, docs/adc-module.md).</text>
+<text x="975" y="989" font-size="16" font-weight="bold">Moved on 2026-12-01</text>
+<text x="975" y="1009" font-size="11"><tspan font-weight="bold">adf4351_clk</tspan>  G20 to L20</text>
+<text x="1275" y="1009" font-size="11"><tspan font-weight="bold">adf4351_dat</tspan>  G19 to M19</text>
+<text x="975" y="1026" font-size="11"><tspan font-weight="bold">adf4351_le</tspan>  H20 to N20</text>
+<text x="1275" y="1026" font-size="11"><tspan font-weight="bold">adf4351_ld</tspan>  J19 to M17</text>
+<text x="975" y="1043" font-size="11"><tspan font-weight="bold">adf4351_ce</tspan>  K19 to V20</text>
+<text x="1275" y="1043" font-size="11"><tspan font-weight="bold">i2c_sda</tspan>  K18 to P18</text>
+<text x="975" y="1060" font-size="11"><tspan font-weight="bold">spare GPIO 4</tspan>  L20 to K19</text>
+<text x="975" y="1089" font-size="11" fill="#555">Dropped (no ball on this board): display, LEDs, keys.</text>
 </svg>

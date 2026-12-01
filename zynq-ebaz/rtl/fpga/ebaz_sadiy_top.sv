@@ -11,15 +11,11 @@
 //         the engine does not touch them. They stay in the build until pins.toml frees them (session L).
 //   6     adf4351_ce      through the pin mux of sadiy_top (PS line, or ADF_PINS.ce while the engine owns the pins)
 //   7     adf4351_ld      input, in parallel to sadiy_top.adf4351_ld
-//   8     lcd_dc          adapter LCD data / command, IOBUF, tri-stated until driven
-//   9     lcd_res         adapter LCD reset (active low, pad pulled up so the panel is not held in reset)
-//   10..12 led[0..2]      adapter LEDs, OBUFT (output only), tri-stated until driven (polarity of the LEDs not verified)
-//   13..17 keys[0..4]     adapter keys, input, raw pad level: pad pull-up, a pressed key reads 0 (active low)
-// The adapter LCD (ST7789) hangs on PS SPI1 via EMIO (SCLK = lcd_scl, MOSI = lcd_sda, SS0 = lcd_cs) and EMIO
-// GPIO 8 / 9: no PL logic, only pads.
-// Adapter board (HelloFPGA, EBAZ4205_ZJB05): keys[4:0] and led[2:0] are pads of this top
-// (constraints/adapter_ui.xdc) and are EMIO GPIO 10..17 for Linux (see the map above): no PL logic.
-// All of the adapter's UI is Linux's: docs/lcd-st7789.md.
+//   8..17 no pad          the former HelloFPGA adapter's LCD (8 dc, 9 res), LEDs (10..12) and keys (13..17). The new adapter
+//         board (2026-12-01) has none of them on a ball, so the top has no ports for them any more: the lines stay in
+//         the PS7 / XSA (EMIO width and the boot image do not change), their outputs go nowhere and their inputs read 1
+//         (a key reads 1 = not pressed). Linux does not use them (session L removed the LCD, LED and key code).
+//         PS SPI1 (EMIO) is the same: enabled in the PS7, no pad.
 // Pad names are those of session L's generated constraints (pins.toml -> ebaz4205.xdc) and of the
 // Ethernet constraints (constraints/eth.xdc).
 `timescale 1 ps / 1 ps
@@ -56,15 +52,6 @@ module ebaz_sadiy_top (
     inout  [5:0]  pe4302_v,
     inout         i2c_scl,
     inout         i2c_sda,
-
-    // adapter board display, keys, LEDs (constraints/adapter_ui.xdc)
-    input  [4:0]  keys,
-    output [2:0]  led,
-    output        lcd_cs,
-    inout         lcd_dc,
-    output        lcd_scl,
-    output        lcd_sda,
-    inout         lcd_res,
 
     // Ethernet PHY, MII on EMIO (constraints/eth.xdc)
     output        enet0_mdio_mdc,
@@ -205,21 +192,8 @@ module ebaz_sadiy_top (
   IOBUF u_ce (.I(ce_o), .T(ce_t), .O(emio_tri_i[6]), .IO(adf4351_ce));   // PS GPIO 6 or ADF_PINS.ce (pin mux)
   assign emio_tri_i[7]    = adf4351_ld;
 
-  // ---- adapter board LCD: PS SPI1 (EMIO) plus two EMIO GPIO lines, pads only ----
-  assign lcd_scl = spi1_sclk_o;
-  assign lcd_sda = spi1_mosi_o;
-  assign lcd_cs  = spi1_ss_o;
-  IOBUF u_lcd_dc  (.I(emio_tri_o[8]), .T(emio_tri_t[8]), .O(emio_tri_i[8]), .IO(lcd_dc));
-  IOBUF u_lcd_res (.I(emio_tri_o[9]), .T(emio_tri_t[9]), .O(emio_tri_i[9]), .IO(lcd_res));
-
-  // ---- adapter board: LEDs and keys as EMIO GPIO for Linux (pads only, no PL logic) ----
-  generate
-    for (i = 0; i < 3; i = i + 1) begin : g_led
-      OBUFT u_led (.I(emio_tri_o[10+i]), .T(emio_tri_t[10+i]), .O(led[i]));
-    end
-  endgenerate
-  assign emio_tri_i[12:10] = 3'b000;                    // LEDs are outputs only
-  assign emio_tri_i[17:13] = keys;                      // raw pad level, active low
+  // ---- EMIO GPIO 8..17 (former adapter LCD, LEDs, keys): no pads on the new adapter board ----
+  assign emio_tri_i[17:8] = {10{1'b1}};                  // idle high (a key would read "not pressed")
 
   // ---- I2C0 and MDIO ----
   IOBUF u_scl  (.I(scl_o), .T(scl_t), .O(scl_i), .IO(i2c_scl));           // PS I2C0 or the engine's PCF8574 writer (pin mux)
@@ -227,6 +201,6 @@ module ebaz_sadiy_top (
   IOBUF u_mdio (.I(mdio_o), .T(mdio_t), .O(mdio_i), .IO(enet0_mdio_mdio_io));
 
   // Unused here: m_axil_awprot, m_axil_arprot (outputs of the BD, left unconnected on purpose).
-  wire unused_ok = &{1'b0, m_axil_awprot, m_axil_arprot, m_axil_awaddr[31:12], m_axil_araddr[31:12], emio_tri_o[17:13], emio_tri_t[17:13], spi1_ss_o};
+  wire unused_ok = &{1'b0, m_axil_awprot, m_axil_arprot, m_axil_awaddr[31:12], m_axil_araddr[31:12], emio_tri_o[17:8], emio_tri_t[17:8], spi1_sclk_o, spi1_mosi_o, spi1_ss_o};
 
 endmodule

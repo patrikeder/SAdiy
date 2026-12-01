@@ -81,8 +81,8 @@ block is DATA1, rows 1..8, bank 35. Everything about the board, the balls and th
 | 8 | K17 OTR | F19 CLK |
 
 - **Order and balance:** D0..D11, OTR, CLK in the order of the header, read row by row; one bank; nothing else is
-  constrained on these balls (the LEDs moved to G20 H20 G19, KEY5 to J19; the UART header, buzzer and HDMI of the former
-  adapter are not on the new board's constrained pads). Package delay of the data balls 51.2 to 79.8 ps (spread 28.6 ps,
+  constrained on these balls (the former adapter's LEDs, keys and display are gone from the pin map; its UART header, buzzer and HDMI are not on
+  the new board's constrained pads). Package delay of the data balls 51.2 to 79.8 ps (spread 28.6 ps,
   0.14 % of the 20 ns period), OTR on the worst ball (K17, 87.9 ps). Board traces are not known and not matched;
   `FE_CFG.phase` absorbs fixed offsets. Each data pad has its own register in the I/O cell (`adc_d_q`, `adc_otr_q` in
   `ebaz_sadiy_top.sv`, ADC_PADS builds only): the same short pad-to-register path on every line, one clock more latency than

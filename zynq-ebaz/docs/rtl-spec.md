@@ -107,20 +107,16 @@ module sadiy_top #(
 );
 ```
 
-EMIO GPIO 8 and 9 are `lcd_dc` and `lcd_res` of the adapter LCD, 10..12 `led[0..2]`, 13..17 `keys[0..4]`
-(the EMIO width is 18).
-
-Display, keys and LEDs (from the former HelloFPGA adapter EBAZ4205_ZJB05, photo `docs/20261114_134742.heic` in the
-main checkout; the user's new adapter board of 2026-12-01 replaces it): the display
-keys (`keys[4:0]`, active low) and LEDs (`led[2:0]`) are pads of `ebaz_sadiy_top`, constrained in
-`rtl/fpga/constraints/adapter_ui.xdc`. They bypass `sadiy_top` and are Linux's too: keys are EMIO GPIO 13..17
-(inputs, raw level), LEDs EMIO GPIO 10..12 (outputs, tri-stated until driven); no PL logic, so a PL design that
-wants them must take them from the PS. The LCD (ST7789) is Linux's, with no PL logic: PS SPI1 on EMIO
-(`lcd_scl`, `lcd_sda`, `lcd_cs`) plus EMIO GPIO 8 (`lcd_dc`) and 9 (`lcd_res`); see `lcd-st7789.md`. Since 2026-12-01 they no longer share a ball with the AD9226: the AD9226 block is DATA1 (long header rows 1..8
-of the new board), the LEDs moved to G20 H20 G19 and KEY5 to J19 (`pinmap.md`).
+EMIO GPIO 8..17 (the EMIO width is 18) were the LCD (`lcd_dc` 8, `lcd_res` 9), LEDs (10..12) and keys (13..17) of the
+former HelloFPGA adapter EBAZ4205_ZJB05. The user's new adapter board of 2026-12-01 has none of them on a ball (its LEDs
+and keys end at a `LED_KEY` header), and only functions of the new board are mapped (user, 2026-12-01), so the top has no
+ports for them any more and `pins.toml` / the XDCs do not list them. The PS7 is unchanged (EMIO width 18, PS SPI1 on EMIO,
+so the boot image stays): lines 8..17 and SPI1 have no pad, their outputs are unconnected and `emio_tri_i[17:8]` reads 1.
+Linux does not use them (session L removed the LCD, LED and key support). The AD9226 block is DATA1 (long header rows
+1..8 of the new board), see `pinmap.md`.
 
 Not routed through `sadiy_top` (the board top wires them straight between EMIO and the pads): lock detect to
-the PS (EMIO GPIO 7, in parallel to `adf4351_ld`), Ethernet, the adapter's LCD, keys and LEDs. Since register
+the PS (EMIO GPIO 7, in parallel to `adf4351_ld`), Ethernet. Since register
 map 1.1 `adf4351_ce` (EMIO GPIO 6) and I2C0 go through the pin mux of `sadiy_top` (section 9). EMIO GPIO 0..5 were
 the PE4302 lines up to map 1.3; since map 2.0 the board top wires them straight to the former PE4302 balls as spare
 GPIO (the PE4302 is on the PCF8574). This is the same EMIO line map as the Phase 1 design of session L, so the PS7
