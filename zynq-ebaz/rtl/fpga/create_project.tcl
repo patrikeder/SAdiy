@@ -71,7 +71,7 @@ add_files -norecurse -fileset sources_1 $rtl_files
 add_files -norecurse -fileset sources_1 [list $here/ebaz_sadiy_top.sv]
 set_property include_dirs [list $srcdir] [get_filesets sources_1]
 
-add_files -fileset constrs_1 -norecurse $here/constraints/eth.xdc $pins $here/constraints/timing.xdc $here/constraints/adapter_ui.xdc
+add_files -fileset constrs_1 -norecurse $here/constraints/eth.xdc $pins $here/constraints/timing.xdc
 # SADIY_ADC_PADS=1: real pads for the AD9226 module (adc_clk, adc_d[11:0], adc_otr), constraints/adc_pins.xdc
 if {[info exists ::env(SADIY_ADC_PADS)] && $::env(SADIY_ADC_PADS) eq "1"} {
   add_files -fileset constrs_1 -norecurse $here/constraints/adc_pins.xdc

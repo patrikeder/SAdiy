@@ -4,7 +4,6 @@
 Sources (read only):
   rtl/fpga/constraints/data2_pins.xdc   pins that are constrained in the build (= "in use")
   rtl/fpga/constraints/eth.xdc          Ethernet PHY pins (board fixed)
-  rtl/fpga/constraints/adapter_ui.xdc   display, keys, LEDs of the former HelloFPGA adapter board
   pins.toml of session L                names, connector pins and notes; entries with active = false are "planned"
   rtl/fpga/ps7_config.tcl               MIO use (SD card, console UART)
   rtl/fpga/clg400_pins.csv              package table (bank, I/O name, site, package delay), from dump_package.tcl
@@ -55,7 +54,7 @@ def delays():
 def used_balls():
     """{port name: ball} from the XDC files of the build."""
     d = {}
-    for f in ("constraints/data2_pins.xdc", "constraints/eth.xdc", "constraints/adapter_ui.xdc"):
+    for f in ("constraints/data2_pins.xdc", "constraints/eth.xdc"):
         for line in (RTL / "fpga" / f).read_text().splitlines():
             if line.lstrip().startswith("#"):
                 continue                       # commented-out constraints are not in the build
@@ -65,8 +64,6 @@ def used_balls():
     return d
 
 
-ADAPTER_PREFIX = ("lcd_", "keys", "led")
-ADAPTER_FUNC = ("display, keys, LEDs (Linux)", "#00838f")
 FUNC = {  # signal prefix -> (function, colour)
     "adf4351": ("ADF4351 synthesiser", "#2f6fdb"),
     "pe4302": ("spare GPIO (was PE4302)", "#e07b00"),      # port names pe4302_v[n] stay (top level, XDC)
@@ -77,8 +74,6 @@ FUNC = {  # signal prefix -> (function, colour)
 
 
 def func_of(name):
-    if name.startswith(ADAPTER_PREFIX):
-        return ADAPTER_FUNC
     for k, v in FUNC.items():
         if name.startswith(k):
             return v
@@ -106,17 +101,6 @@ def fixed_balls():
                   key=lambda t: t[0])
 
 
-ADAPTER_NOTE = {"lcd_cs": "LCD_PIN CS", "lcd_dc": "LCD_PIN DC", "lcd_scl": "LCD_PIN SCL", "lcd_sda": "LCD_PIN SDA",
-                "lcd_res": "LCD_PIN RES", "keys[0]": "KEY1", "keys[1]": "KEY2", "keys[2]": "KEY3",
-                "keys[3]": "KEY4", "keys[4]": "KEY5", "led[0]": "LED1", "led[1]": "LED2", "led[2]": "LED3"}
-
-
-def adapter_balls():
-    """(ball, port) of the former adapter's display, keys and LEDs, from adapter_ui.xdc."""
-    return sorted(((b, p) for p, b in used_balls().items() if p.startswith(ADAPTER_PREFIX)),
-                  key=lambda t: (t[1].split("[")[0], t[1]))
-
-
 # ---- the new adapter board (user photo docs/20261201_223227.heic, 2026-12-01) ----
 # Long header, 2x24: the pins 5..20 of DATA1, DATA2 and DATA3 one after the other, 8 rows each. A row is (even pin on the
 # left, odd pin on the right) as the silk says; pin 10 is 3.3 V and pin 12 GND on that board (the EBAZ's own pin 10 is NC).
@@ -140,8 +124,10 @@ ADC_ORDER = [f"adc_d[{i}]" for i in range(12)] + ["adc_otr", "adc_clk"]
 # What moved on 2026-12-01 (old ball -> new ball), for the "what changed" table.
 MOVED = [("adf4351_clk", "G20", "L20"), ("adf4351_dat", "G19", "M19"), ("adf4351_le", "H20", "N20"),
          ("adf4351_ld", "J19", "M17"), ("adf4351_ce", "K19", "V20"), ("i2c_sda", "K18", "P18"),
-         ("pe4302_v[4]", "L20", "K19"), ("led[0]", "H18", "G20"), ("led[1]", "K17", "H20"), ("led[2]", "E19", "G19"),
-         ("keys[4]", "V20", "J19")]
+         ("pe4302_v[4]", "L20", "K19")]
+# Functions of the former HelloFPGA adapter that the new board does not have on a ball: dropped from pins.toml.
+REMOVED = [("display (LCD CS, DC, SCL, SDA, RES)", "T20 R18 R19 P20 N17"), ("KEY1..KEY4", "T19 P19 U20 U19"),
+           ("KEY5", "J19 (V20 before)"), ("LED1..LED3", "G20 H20 G19 (H18 K17 E19 before)")]
 
 
 def label_of(name):
@@ -156,10 +142,6 @@ def label_of(name):
         return "AD9226 OTR"
     if name == "adc_clk":
         return "AD9226 CLK"
-    if name.startswith("keys["):
-        return f"KEY{int(name[5:-1]) + 1}"
-    if name.startswith("led["):
-        return f"LED{int(name[4:-1]) + 1}"
     if name == "spare_d2_6":
         return "spare (J18)"
     return name
@@ -172,9 +154,6 @@ FIXED = [  # board-fixed functions: (group, signal, ball or MIO, note)
     ("Ethernet PHY (MII on EMIO)", "RXD[3:0]", "Y17, V17, V16, Y16", "in"),
     ("Ethernet PHY (MII on EMIO)", "TX_CLK, TX_EN", "U15, W19", "in / out"),
     ("Ethernet PHY (MII on EMIO)", "TXD[3:0]", "Y19, V18, Y18, W18", "out"),
-    ("Display, keys, LEDs (Linux)", "LCD CS, DC, SCL, SDA, RES", "T20 R18 R19 P20 N17", "out"),
-    ("Display, keys, LEDs (Linux)", "KEY1..KEY4, KEY5", "T19 P19 U20 U19, J19", "in"),
-    ("Display, keys, LEDs (Linux)", "LED1..LED3", "G20 H20 G19", "out"),
     ("PS MIO (fixed pins)", "SD card (TF) SD0", "MIO 40..45", "boot"),
     ("PS MIO (fixed pins)", "console UART1 (J7)", "MIO 24..25", "115200"),
 ]
@@ -213,11 +192,12 @@ def new_board_md(rows, pk):
          "short connector, the rest of the long header for expansion):", "",
          "- **DATA1 block (rows 1..8, bank 35) = the AD9226**: 14 signals in one block, in bit order, nothing else "
          "constrained on those balls.",
-         "- **Short connector = control**: ADF4351 SPI and lock detect, I2C, CE. The display and KEY1..KEY4 stay on "
-         "the balls they had, so they are on the short connector too.",
-         "- **DATA2 block = spare GPIO, LEDs and KEY5**; J18 (`spare_d2_6`) and K18 are unconstrained and free.",
-         "- Apart from the table \"What moved\" below no ball changed: the display, KEY1..KEY4 and the other spare "
-         "GPIO keep theirs.", "",
+         "- **Short connector = control**: ADF4351 SPI and lock detect, I2C, CE; the balls of it that carry nothing "
+         "are free.",
+         "- **DATA2 block = spare GPIO** (names `pe4302_v[n]`); every ball that has no signal in the tables is "
+         "unconstrained and free for expansion.",
+         "- Only functions that exist on the new board are mapped (user, 2026-12-01): the former adapter's display, "
+         "LEDs and keys are gone from the pin map (table \"Dropped\" below).", "",
          "### Long header, row by row", "",
          "| Row | Connector | Left pin | Ball | Signal | Right pin | Ball | Signal | Bank (left / right) |",
          "|---|---|---|---|---|---|---|---|---|"]
@@ -301,24 +281,19 @@ def new_board_md(rows, pk):
           "reach a plug with a sink behind it; (2) the module's own header order; (3) 5 V and GND for the module from "
           "the adapter or a separate supply, never from the 3.3 V pin of the header (row 3).", ""]
 
-    # former adapter functions
-    L += ["### Display, keys, LEDs (of the former HelloFPGA adapter, ports unchanged)", "",
-          "Constrained in `rtl/fpga/constraints/adapter_ui.xdc`. Keys and LEDs are EMIO GPIO for Linux (keys 13..17, "
-          "active low with pull-up; LEDs 10..12, polarity not verified), no PL logic. The LCD (ST7789) also belongs "
-          "to Linux: SCL / SDA / CS = PS SPI1 on EMIO, DC / RES = EMIO GPIO 8 / 9 (Linux lines 62 / 63); no PL logic. "
-          "See `lcd-st7789.md`. The new board has LEDs and keys of its own, but their wiring to FPGA balls is not "
-          "known, so these ports only act on the balls below when the user wires them there.", "",
-          "| Former adapter silk | FPGA ball | Where on the new board | Bank | I/O name | Port | Dir |",
-          "|---|---|---|---|---|---|---|"]
-    for ball, port in adapter_balls():
-        conn_pin = where[ball]
-        shortcol = next((i for i, pair in enumerate(SHORT, 1) if ball in pair), None)
-        place = f"short connector column {shortcol}, {conn_pin}" if shortcol else f"long header, {conn_pin}"
-        L.append(f"| {ADAPTER_NOTE.get(port, '')} | {ball} | {place} | {pk[ball][0]} | {pk[ball][1]} | `{port}` | "
-                 f"{'in' if port.startswith('keys') else 'out'} |")
-    L += ["", "LED1..LED3 and KEY5 moved (table above): H18, K17, E19 and V20 belong to the AD9226 block and the "
-          "ADF4351's CE now. The former adapter's UART header (H16 / H17), buzzer (D18) and HDMI pairs "
-          "(D19 D20 C20 B20 B19 A20 F19 F20) are no longer on any constrained pad.", ""]
+    # dropped functions of the former adapter
+    L += ["### Dropped: display, keys, LEDs of the former HelloFPGA adapter", "",
+          "The new board has no LCD and no fifth key, and its four LEDs and four keys end at the `LED_KEY` pin header "
+          "(8 pins), not at fixed FPGA balls. The user decided on 2026-12-01 to map only what the new board brings, so "
+          "these ports (`lcd_*`, `led[0..2]`, `keys[0..4]`) are no longer in `pins.toml`, in any constraint file or at "
+          "the top level; their balls are free. EMIO GPIO 8..17 and PS SPI1 stay in the PS7 configuration (the boot "
+          "image is unchanged) and have no pad: outputs go nowhere, inputs read 1. When the new board's LEDs or keys "
+          "are wired to balls, those balls are chosen then and added to `pins.toml`. The former adapter's UART header "
+          "(H16 / H17), buzzer (D18) and HDMI pairs (D19 D20 C20 B20 B19 A20 F19 F20) are on no constrained pad "
+          "either.", "",
+          "| Dropped function | Balls it had |", "|---|---|"]
+    L += [f"| {n} | {b} |" for n, b in REMOVED]
+    L += [""]
     return L
 
 
@@ -337,7 +312,7 @@ def md(rows):
                  f"`{r['name']}` | {r['dir']} | {func_of(r['name'])[0]} | "
                  f"{'in use' if r['used'] else 'planned' if r['planned'] else 'NOT constrained'} | {r['note']} |")
     L += ["", "Supply / ground per the plan: pins 1-2 of every connector are supply (5..12 V, never wire to a "
-          "peripheral), 3-4 and 12 GND, 10 NC. DATA3 only carries the adapter's keys and display (see below).", "",
+          "peripheral), 3-4 and 12 GND, 10 NC. DATA3 carries the ADF4351 / I2C control signals of the short connector (see below).", "",
           "## Board-fixed pins, one line each", "",
           "| FPGA ball / pin | Bank | I/O name | Signal | Group |", "|---|---|---|---|---|"]
     for ball, port in fixed_balls():
@@ -366,17 +341,14 @@ def md(rows):
           "(EMIO 0..5, names `pe4302_v[n]`) on J20 L16 L19 M18 K19 M20 since 2026-12-01 (L20 is the ADF4351 clock now); "
           "do not drive them while old attenuator wires are still connected.", ""]
     L += ["", "## EMIO line map (Linux GPIO line = 54 + n on the Zynq gpiochip)", "",
-          "| n | Signal | n | Signal |", "|---|---|---|---|"]
+          "| n | Signal |", "|---|---|"]
     emio = [f"spare GPIO {i} (`pe4302_v[{i}]`)" for i in range(6)] + ["adf4351_ce", "adf4351_ld"]
-    second = ["lcd_dc (display)", "lcd_res (display)", "led[0] (LED)", "led[1] (LED)",
-              "led[2] (LED)", "keys[0] (KEY1, active low)", "keys[1] (KEY2, active low)",
-              "keys[2] (KEY3, active low)", "keys[3] (KEY4, active low)", "keys[4] (KEY5, active low)"]
-    L += [f"| {i} | {emio[i]} | {i + 8} | {second[i]} |" for i in range(8)]
-    L += [f"| | | {i + 8} | {second[i]} |" for i in range(8, 10)]
+    L += [f"| {i} | {emio[i]} |" for i in range(8)]
+    L += ["| 8..17 | no pad (former adapter display, LEDs and keys; PS7 unchanged, inputs read 1) |"]
     L += ["", "`adf4351_ce` and the I2C pins pass the engine's pin mux: while the engine owns the pins CE follows "
           "`ADF_PINS.ce` and the I2C bus is the engine's, which drives the PE4302 through the PCF8574 (register map 2.0). "
           "Linux must not use I2C0 in that time.", "",
-          "Also on EMIO: SPI0 (SCLK, MOSI, SS0 = LE), SPI1 (display: SCLK, MOSI, SS0) and I2C0 (SCL, SDA), "
+          "Also on EMIO: SPI0 (SCLK, MOSI, SS0 = LE), SPI1 (no pad since 2026-12-01) and I2C0 (SCL, SDA), "
           "see the tables above.", ""]
     return "\n".join(L)
 
@@ -439,7 +411,7 @@ def svg(rows):
     px = 1180
     o.append(f'<text x="{px}" y="100" font-size="14" font-weight="bold">Legend</text>')
     y = 122
-    for k, (name, col) in list(FUNC.items()) + [("adapter", ADAPTER_FUNC)]:
+    for k, (name, col) in FUNC.items():
         if k == "spare":
             continue
         planned = k in ("adc",)
@@ -468,10 +440,9 @@ def svg(rows):
     y += 22
     o.append(f'<text x="{px}" y="{y}" font-size="14" font-weight="bold">EMIO GPIO lines (Linux 54 + n)</text>')
     y += 20
-    for n, nm in enumerate(["spare (pe4302_v[0..5])", "", "", "", "", "", "adf4351_ce", "adf4351_ld", "lcd_dc",
-                            "lcd_res", "led[0..2] = n 10..12", "keys[0..4] = n 13..17"]):
+    for n, nm in enumerate(["spare (pe4302_v[0..5])", "", "", "", "", "", "adf4351_ce", "adf4351_ld", "no pad"]):
         if nm:
-            lab = {0: "n = 0..5", 6: "n = 6", 7: "n = 7", 8: "n = 8", 9: "n = 9", 10: "n = 10..12", 11: "n = 13..17"}[n]
+            lab = {0: "n = 0..5", 6: "n = 6", 7: "n = 7", 8: "n = 8..17"}[n]
             o.append(f'<text x="{px + 8}" y="{y}" font-size="11">{lab}</text>')
             o.append(f'<text x="{px + 322}" y="{y}" font-size="11" text-anchor="end">{nm}</text>')
             y += 17
@@ -493,8 +464,6 @@ def ball_svg(rows):
         m = re.match(r"PS_MIO(\d+)_", fn)
         if m and int(m.group(1)) in (24, 25, 40, 41, 42, 43, 44, 45):
             sig[ball] = (("UART1 " if int(m.group(1)) < 30 else "SD0 ") + m.group(1), "#8c6d00")
-    for ball, port in adapter_balls():
-        sig[ball] = (port.replace("lcd_", "lcd ").replace("keys", "key").replace("led", "led"), "#00838f")
     planned = {r["ball"]: r["name"].replace("adf4351_", "adf_") for r in rows if r["planned"]}
     letters = sorted({b[0] for b in pk if re.fullmatch(r"[A-Z]\d+", b)})
     cw, ch, x0, y0 = 62, 44, 56, 90
@@ -536,7 +505,7 @@ def ball_svg(rows):
     lx, ly = x0 + 20 * cw + 24, y0
     o.append(f'<text x="{lx}" y="{ly}" font-size="14" font-weight="bold">Legend</text>')
     items = [(c, n, "") for n, c in [(v[0], v[1]) for v in FUNC.values() if v[0] not in ("AD9226 (SADIY_ADC_PADS build)", "spare")]]
-    items += [("#8a4fbf", "Ethernet PHY (board)", ""), ("#00838f", "Display, keys, LEDs (Linux)", ""),
+    items += [("#8a4fbf", "Ethernet PHY (board)", ""),
               ("#8c6d00", "PS MIO: SD0 boot card, UART1 console", ""),
               ("#fff", "planned, not constrained", "d")]
     for k, (col, name, d) in enumerate(items):
@@ -612,8 +581,8 @@ def adapter_svg(rows):
              f'fill="#000" stroke="#aaa"/>')
     o.append(f'<text x="{(cxl + cxr) // 2}" y="{y0 - 34}" text-anchor="middle" fill="#fff" font-size="14" '
              f'font-weight="bold">Long header 2x24</text>')
-    blocks = (("DATA1", "AD9226 block", "#6a3d9a"), ("DATA2", "spare GPIO, LEDs, KEY5; L20 / L17 control", "#e07b00"),
-              ("DATA3", "display, keys; control (short connector)", "#00838f"))
+    blocks = (("DATA1", "AD9226 block", "#6a3d9a"), ("DATA2", "spare GPIO; L20 / L17 control", "#e07b00"),
+              ("DATA3", "control (short connector)", "#2f6fdb"))
     i = 0
     for bi, (conn, note, bc) in enumerate(blocks):
         ytop = y0 + (bi * 8) * dy + bi * gap - 16
@@ -659,7 +628,7 @@ def adapter_svg(rows):
     y += 24
     items = [(FUNC["adf4351"][1], "ADF4351 synthesiser (SPI, LD, CE)", 0), (FUNC["i2c"][1], "I2C: PCF8574 for the PE4302", 0),
              (FUNC["pe4302"][1], "spare GPIO (was PE4302)", 0), (FUNC["adc"][1], "AD9226 (SADIY_ADC_PADS build, dashed)", 1),
-             (ADAPTER_FUNC[1], "display, keys, LEDs (Linux)", 0), ("#9a9a9a", "free ball", 1)]
+             ("#9a9a9a", "free ball", 1)]
     for c, tx, d in items:
         dd = ' stroke-dasharray="3 2"' if d else ""
         o.append(f'<circle cx="{px + 8}" cy="{y - 4}" r="8" fill="{"#fff" if d else c}" stroke="{c}" stroke-width="2"{dd}/>')
@@ -697,6 +666,8 @@ def adapter_svg(rows):
         x = px + (i2 % 2) * 300
         y2 = yy + (i2 // 2) * 17
         o.append(f'<text x="{x}" y="{y2}" font-size="11"><tspan font-weight="bold">{label_of(n)}</tspan>  {old} to {new}</text>')
+    y2 = yy + ((len(MOVED) + 1) // 2) * 17 + 12
+    o.append(f'<text x="{px}" y="{y2}" font-size="11" fill="#555">Dropped (no ball on this board): display, LEDs, keys.</text>')
     o.append("</svg>")
     return "\n".join(o)
 

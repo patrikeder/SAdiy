@@ -19,7 +19,7 @@ from xml.sax.saxutils import escape
 OUT = Path(__file__).resolve().parents[2] / "docs" / "blockdiagram.svg"
 
 OX, OY = 290, 60          # offset of the local drawing coordinates (pads start at local x 20)
-W, H = 2370, 1430
+W, H = 2370, 1286
 
 frames, wires, boxes, texts, dots, top = [], [], [], [], [], []
 
@@ -120,7 +120,7 @@ def note(x, y, s, cls="bt", anchor="start", rot=False):
 
 
 # =============================================================== hierarchy frames
-frame(10, 34, 2060, 1256, "ebaz_sadiy_top", "board top", "rtl/fpga/ebaz_sadiy_top.sv  (one clock: FCLK0 100 MHz)", "f0")
+frame(10, 34, 2060, 1112, "ebaz_sadiy_top", "board top", "rtl/fpga/ebaz_sadiy_top.sv  (one clock: FCLK0 100 MHz)", "f0")
 frame(270, 72, 1480, 1000, "u_engine", "sadiy_top", "rtl/src/sadiy_top.sv  (no pads, no vendor cells)", "f1")
 frame(1790, 72, 270, 1000, "u_bd", "ebaz_sadiy_bd", "bd_ebaz_sadiy.tcl", "f2")
 frame(870, 752, 660, 268, "u_if", "if_power", "if_power.sv", "f3")
@@ -135,10 +135,7 @@ device(DX, 334, DW, 52, "PE4302 module", ["V1..V6 = 0.5 .. 16 dB, high = in", "p
 device(DX, 400, DW, 112, "PCF8574 (I2C 0x25)", ["LCD adapter, 5 V, level shifter", "P0..P2 = V1..V3, P3 = LED",
                                                 "P4..P6 = V4..V6, P7 spare", "written by the PL or PS I2C0"])
 device(DX, 896, DW, 48, "AD9226 module (not wired yet)", ["50 ohm SMA in, 5 V, 3.3 V logic"])
-device(DX, 1090, DW, 44, "Adapter LCD, ST7789", ["SPI1 + DC / RES, Linux fbtft"])
-device(DX, 1138, DW, 92, "Adapter LEDs, keys", ["LEDs 1..3: EMIO outputs", "keys 1..5: active low",
-                                                          "Linux only, no PL logic"])
-device(DX, 1234, DW, 44, "Ethernet PHY (EBAZ4205)", ["MII, 25 MHz clock from the PL"])
+device(DX, 1090, DW, 44, "Ethernet PHY (EBAZ4205)", ["MII, 25 MHz clock from the PL"])
 
 # =============================================================== pads
 PR = 20 + PADW  # 155
@@ -149,10 +146,7 @@ pad(360, "pe4302_v[5:0]: spare", "IOBUF g_pe, EMIO 0..5", "J20 L16 L19 M18 K19 M
 pad(425, "i2c_scl", "IOBUF u_scl", "L17")
 pad(490, "i2c_sda", "IOBUF u_sda", "P18")
 pad(920, "adc_clk, adc_d, otr", "ADC_PADS build only", "DATA1 (long header rows 1..8)", dashed=True)
-pad(1112, "lcd_* (5 pins)", "SPI1, EMIO n=8, 9", "R19 P20 T20 R18 N17")
-pad(1160, "led[2:0]", "OBUFT, EMIO n=10..12", "G20  H20  G19")
-pad(1208, "keys[4:0]", "input, EMIO n=13..17", "T19 P19 U20 U19 J19")
-pad(1256, "ENET0 MII, MDIO", "direct, IOBUF u_mdio", "U14..Y19, W15, Y14")
+pad(1112, "ENET0 MII, MDIO", "direct, IOBUF u_mdio", "U14..Y19, W15, Y14")
 
 # =============================================================== engine blocks
 box(280, 120, 150, 500, "u_pins", "pin_mux", [
@@ -206,7 +200,7 @@ box(1808, 290, 236, 720, "processing_system7_0", "processing_system7 (PS7)", [
     "2x Cortex-A9, Linux", "sweepd -> /dev/mem", "DDR3, MIO[53:0]: not via PL", "",
     "M_AXI_GP0  0x43C0_0000", "IRQ_F2P[0]", "FCLK_CLK0  100 MHz", "",
     "EMIO SPI0  ADF4351", "EMIO I2C0  PCF8574", "EMIO GPIO 0..5  spare", "EMIO GPIO 6   ADF4351 CE",
-    "EMIO GPIO 7   lock detect", "EMIO GPIO 8..17", "  LCD, LEDs, keys", "EMIO SPI1  LCD", "ENET0      MII",
+    "EMIO GPIO 7   lock detect", "EMIO GPIO 8..17  no pad", "EMIO SPI1       no pad", "ENET0      MII",
     "", "Linux line = 54 + n"], cls="blk ps", tcls="bt mono")
 
 # =============================================================== wires
@@ -218,10 +212,7 @@ wire([(-170, 400), (-170, 386)], "pin", "V1..V6", (-164, 396), anchor="start")
 wire([(20, 425), (-75, 425)], "pin", "I2C clock", (-27, 419))
 wire([(20, 490), (-75, 490)], "pin", "I2C data", (-27, 484), start=True)
 wire([(-75, 920), (20, 920)], "data", "ADC samples", (-27, 914))
-wire([(20, 1112), (-75, 1112)], "ps", "display bus", (-27, 1106))
-wire([(20, 1160), (-75, 1160)], "ps", "LED drive", (-27, 1154))
-wire([(-75, 1208), (20, 1208)], "ps", "key levels", (-27, 1202))
-wire([(-75, 1256), (20, 1256)], "ps", "MII, MDIO", (-27, 1250), start=True)
+wire([(-75, 1112), (20, 1112)], "ps", "MII, MDIO", (-27, 1106), start=True)
 
 # --- pads <-> pin mux
 wire([(280, 165), (PR, 165)], "pin", "ADF4351 SPI pins", (222, 159))
@@ -316,10 +307,7 @@ wire([(1878, 290), (1878, 261)], "ps", "FCLK0 clock", (1884, 280), anchor="start
 wire([(1808, 600), (1750, 600)], "ps", "fabric clock", (1779, 594))
 wire([(1808, 840), (1772, 840), (1772, 1045), (288, 1045), (288, 620)], "ps",
      "PS pin levels (EMIO SPI0, I2C0, GPIO 0..6)", (720, 1039), start=True)
-wire([(PR, 1112), (1830, 1112), (1830, 1010)], "ps", "LCD SPI1, DC, RES", (1000, 1106), start=True, end=False)
-wire([(PR, 1160), (1880, 1160), (1880, 1010)], "ps", "LED lines", (1000, 1154), start=True, end=False)
-wire([(PR, 1208), (1930, 1208), (1930, 1010)], "ps", "key lines", (1000, 1202))
-wire([(PR, 1256), (1990, 1256), (1990, 1010)], "ps", "Ethernet MII, MDIO", (1000, 1250), start=True)
+wire([(PR, 1112), (1990, 1112), (1990, 1010)], "ps", "Ethernet MII, MDIO", (1000, 1106), start=True)
 
 # =============================================================== title, legend
 top.append(f'<text class="ttl" x="30" y="34">SAdiy on EBAZ4205 (XC7Z010): PL sweep engine, pads and devices</text>')
@@ -337,7 +325,7 @@ for i, (c, s) in enumerate(LEG):
     top.append(f'<path class="w w-{c}" d="M{x},{LY - 4} L{x + 34},{LY - 4}"/>')
     top.append(f'<text class="bt" x="{x + 42}" y="{LY}">{esc(s)}</text>')
 top.append(f'<text class="bt dim" x="{30 + 215 * 8 + 20}" y="{LY}">not built yet: ADC pads (ADC_PADS), '
-           f'FFT, PL access to keys / LEDs</text>')
+           f'FFT</text>')
 
 # =============================================================== output
 STYLE = """

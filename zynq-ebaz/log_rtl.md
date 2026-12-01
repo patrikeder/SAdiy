@@ -24,6 +24,27 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 **2026-11-25: register map 2.0 built (not on the board): PE4302 through a PCF8574 on the I2C bus, ADS1115 reader and direct PE4302 pins removed; xsim, pytest (1007), lint pass; bitstream timing met. Map 1.3 ran on the board on 2026-11-24 (`fe` 19/19, `lock adc` with a real ADF4351 LD, virtual spectrum). Not tested: map 2.0 on the board, a real PCF8574, the AD9226 module and its pins, RF through the chain.**
 
+## 2026-12-01 display, LEDs and keys dropped from the pin map (PL / pin side; for L: software side)
+
+User: "Keeping LED, KEYs and display didn't make sense, only map the functions on the new adapter" (answer to my question:
+drop all three). Done by R, in this order of the rule "commit, merge, push, then inform L" (main is the channel):
+- `pins.toml`: `lcd_*` (5), `led[0..2]`, `keys[0..4]` removed (41 -> 28 signals: 14 AD9226 + 8 control + 6 spare GPIO).
+  `ebaz4205.xdc` regenerated, `data2_pins.xdc` snapshot refreshed (`check_pins.sh` identical),
+  `fpga/constraints/adapter_ui.xdc` deleted, `create_project.tcl` no longer adds it.
+- Top (`ebaz_sadiy_top.sv`): ports `keys`, `led`, `lcd_*` removed. **PS7 / XSA untouched** (`check_ps7.sh`): EMIO width 18 and
+  PS SPI1 on EMIO stay, so the boot image does not change. Dead EMIO lines: **8 (lcd_dc), 9 (lcd_res), 10..12 (LEDs), 13..17
+  (keys)** and the whole PS SPI1 channel: outputs unconnected, `emio_tri_i[17:8]` tied to 1 (a key reads "not pressed").
+  Linux GPIO lines 62..71 therefore exist but do nothing.
+- `gen_pinmap.py` / `gen_blockdiagram.py` and all generated pictures and `pinmap.md` follow (new section "Dropped", EMIO table
+  "8..17 no pad"); `rtl-spec.md`, `adc-module.md`, plan note updated.
+- Build (default, no ADC pads): WNS +1.778 ns, WHS +0.024 ns, 2878 LUT (16.35 %), 0 critical warnings, `ebaz_sadiy.bit.bin` md5
+  `438e32dd...`; `check_ps7.sh` IDENTICAL; xsim 10/10, lint clean. pytest: 2 failures, both L's tests (old pin picture).
+- The new board's own 4 LEDs and 4 keys end at its `LED_KEY` header; when the user wires them to balls, those balls are chosen
+  then and added to `pins.toml`.
+- Left to L (its files): `pinmap_ebaz.py`, tests (`test_platforms.py`, `test_platform_gui_smoke.py`), GUI picture, `hw/`
+  figures, device tree LCD / LED / key nodes (L already removed them: that is a boot image change on L's side only), `ebaz-bringup.md`
+  sections about the LCD (lines about `ebaz_lcd_*`), `lcd-st7789.md` (L deleted it; no link to it is left on R's side).
+
 ## 2026-12-01 pins for the new adapter board (user request, photo `docs/20261201_223227.heic`)
 
 User: map the ADC pins to the new board "in a timing and pinning nice way (balanced timing, still pins next to each other)",
