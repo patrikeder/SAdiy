@@ -30,7 +30,7 @@ documentation sweeps. Worktree `/media/patrik/Workspaces/uC/SAdiy-linux` (branch
 | `target-deployer` | deploy to BBB or EBAZ, how to start server and GUI, "No module named sadiy" | sonnet |
 | `gui-tester` | offscreen GUI tests, dry runs of `sweepd --sim`, Qt aborts in the full run | sonnet |
 | `repo-docs-auditor` | repo-wide documents against code and hardware state (mechanical checks first) | sonnet |
-| `ebaz-linux-bench` | Linux-side board checks: baseline, EMIO readback, LCD, LEDs, keys, top on the LCD, CE | sonnet |
+| `ebaz-linux-bench` | Linux-side board checks: baseline, EMIO readback, SPI/I2C, CE | sonnet |
 
 The RTL-lane agents above work in the other worktree; the pairs `pinmap-keeper` / `sbc-pinmap-keeper` and `docs-auditor` /
 `repo-docs-auditor` split the same job by lane.

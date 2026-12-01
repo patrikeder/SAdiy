@@ -1,6 +1,6 @@
 # EBAZ4205 bring-up (S4)
 
-Status 2026-11-14: Phase 1 image boots (see `ebaz-baseline.md`); the EMIO readback below passed; the rebuilt image (LCD, LEDs, keys) is not booted yet; the other electrical checks need the user at the bench.
+Status 2026-11-14: Phase 1 image boots (see `ebaz-baseline.md`); the EMIO readback below passed; the rebuilt image is not booted yet; the other electrical checks need the user at the bench.
 
 ## Known from the first boot (S1 baseline, 2026-11-14)
 - Kernel 6.12.40, Zynq PS7, PL state `operating` (Phase 1 bitstream from BOOT.BIN), Ethernet 100 Mbit/full, IP 192.168.88.244.
@@ -50,48 +50,16 @@ What this proves: line numbering 54 + n and the PL IOBUF path. What it does not 
 - With the adapter connected: CE pad level with its pull-up (expect 1), PCF8574 and PE4302 walk, ADF4351 at 100 MHz.
 
 
-## Adapter LCD, LEDs and keys (image rebuilt 2026-11-14, NOT yet booted)
+## Adapter LCD, LEDs and keys: support removed (2026-12-01)
 
-Session R's engine design changed the PS7 (SPI1 on EMIO, 18 EMIO GPIO lines) and wires the adapter's ST7789 LCD,
-three LEDs and five keys to Linux: see `docs/lcd-st7789.md`. The boot image is now built from R's XSA
-(`xsa/ebaz_sadiy_20261115_0003.xsa` in the PetaLinux project, a snapshot of `build/fpga/ebaz_sadiy.xsa`; the earlier one of 2026-11-14 17:09 was register map 1.0, its boot files are in `images/map10-backup/`), so BOOT.BIN
-contains the engine bitstream of that snapshot, register map 1.2 (it was `BOOT_engine.BIN` before) and the PS7 and FSBL match. Phase 1 files: `BOOT.BIN`,
-`image.ub`, `boot.scr`, `system.dtb` are saved in `images/phase1-backup/` of the project.
+User decision: the LCD, LEDs and keys of the former HelloFPGA adapter are no longer supported (the new adapter board has no
+fixed ball for them). Removed from the Linux side: `sw/tools/ebaz_lcd_test.py`, `ebaz_lcd_top.sh` and their tests, the
+`&spi1` display, `gpio-leds` and `gpio-keys` nodes of `system-user.dtsi`, the kernel fragment `user_lcd.cfg` and the pin
+map entries. The old texts are in git history (`docs/lcd-st7789.md`, this section before 2026-12-01).
 
-| What | Where |
-|---|---|
-| Device tree | `sw/deploy/petalinux/system-user.dtsi`: `&spi1` with `sitronix,st7789v` (DC = line 62, RES = 63), `gpio-leds` (64..66), `gpio-keys` (67..71) |
-| Kernel | fragment `sw/deploy/petalinux/kernel/user_lcd.cfg`: `FRAMEBUFFER_CONSOLE` and fonts. fbtft ST7789V, `LEDS_GPIO`, `KEYBOARD_GPIO`, `SPI_CADENCE` were in already |
-| Test on the board | `sw/tools/ebaz_lcd_test.py` (`info`, `bars`, `clear`, `leds`, `keys`) |
-
-With the framebuffer console the kernel messages and the login prompt also appear on the LCD (`tty1`); the serial
-console stays `ttyPS0`. Panel size (240x240 is a guess), colour order and RAM offset are the open points: `bars` shows them.
-Phase 1 (`rtl/vivado/phase1.tcl`) now has the same PS7 (SPI1 EMIO, 18 GPIO) but does not wire the LCD pads: a Phase 1 image
-shows nothing on the LCD.
-
-Checks after booting (user at the board, sudo needed for /dev and sysfs):
-1. `dmesg | grep -i -E "st7789|fbtft|spi1|fb0|Console: switching"`: the display driver binds, a framebuffer appears.
-2. `python3 ebaz_lcd_test.py info` then `sudo python3 ebaz_lcd_test.py bars`: border on all four sides, corners red / green / blue / yellow.
-3. `sudo python3 ebaz_lcd_test.py leds` and `keys`.
-4. The old checks still hold: eth0 up, `gpioinfo` now shows 118 lines with EMIO 0..17 (lines 54..71) in use by the leds / keys / display.
-
-### `top` on the LCD instead of a login prompt (2026-11-15)
-
-The image starts a login on tty1 (`1:12345:respawn:/sbin/getty 38400 tty1` in `/etc/inittab`), which is useless on the
-LCD: no keyboard, about 30 text columns. `sw/tools/ebaz_lcd_top.sh` replaces it with a continuously updated `top`
-(time and load, tasks, CPU, memory, then PID, %CPU, %MEM, COMMAND; the wrapper takes the last frame of `top -b` and
-shortens it to the console size, because plain `top` would cut off %CPU and the command at 30 columns).
-
-```
-sh ~/sadiy/zynq-ebaz/sw/deploy/deploy_to_board.sh <ebaz-ip>      # on the PC, copies the script (it is in sw/tools)
-sudo sh ~/sadiy/zynq-ebaz/sw/tools/ebaz_lcd_top.sh status         # console size, what is installed
-sudo sh ~/sadiy/zynq-ebaz/sw/tools/ebaz_lcd_top.sh install        # tty1 shows top from now on, also after reboots
-sudo sh ~/sadiy/zynq-ebaz/sw/tools/ebaz_lcd_top.sh remove         # login prompt back
-sh ~/sadiy/zynq-ebaz/sw/tools/ebaz_lcd_top.sh frame               # one frame on the terminal, to see the layout
-```
-`install` remounts `/` read-write for a moment (the inittab lives on the SD card, so no new image is needed), keeps the old
-file as `/etc/inittab.sadiy-orig` and leaves the serial console login on ttyPS0 alone. Number of rows follows the console
-font (15 rows with 8x16, 30 with 8x8): `status` prints it. Notes: `ebaz_lcd_test.py bars` draws on the same screen, so
-run `remove` first or the next `top` frame overwrites the bars; pressing KEY1..KEY5 types `1`..`5` into the console
-(harmless, top ignores them). Works on the board (user report 2026-11-15); also checked with the host's `top` and fake
-`top` output in `sw/tests/test_lcd_top.py`.
+**If `ebaz_lcd_top.sh install` was run on a board** (2026-11-15, `top` on tty1): the board's `/etc/inittab` still has the
+`ebaz_lcd_top run` line and `/usr/local/bin/ebaz_lcd_top` exists. The script that removes it is gone from the tree, so on
+the board do by hand, as root, with the serial console or ssh:
+`mount -o remount,rw /; cp /etc/inittab.sadiy-orig /etc/inittab; rm -f /usr/local/bin/ebaz_lcd_top; telinit q; mount -o remount,ro /`
+(the original is kept as `/etc/inittab.sadiy-orig`; check with `grep tty1 /etc/inittab` that the getty line is back).
+Until a new boot image is built the device tree on the card still has the old nodes; they do no harm.

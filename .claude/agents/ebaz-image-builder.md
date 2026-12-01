@@ -11,10 +11,10 @@ Where things are:
 - PetaLinux 2025.2: `source /media/patrik/Workspaces/HW/ZYNQLinux/petalinux_2502/settings.sh`.
 - Project (not in git, session L only): `/media/patrik/Workspaces/HW/ZYNQLinux/ebaz4205_sadiy/`. The base project
   `ebaz4205_CANI2C` is never touched. Never run two builds at once.
-- The files that matter are mirrored in git: `zynq-ebaz/sw/deploy/petalinux/` (`system-user.dtsi`, `kernel/user_lcd.cfg`,
+- The files that matter are mirrored in git: `zynq-ebaz/sw/deploy/petalinux/` (`system-user.dtsi`,
   `build_ebaz_sadiy.sh`). Edit them there. The script is run from the project directory (it uses `../petalinux_2502`
   relative to itself): copy the mirror to `/media/patrik/Workspaces/HW/ZYNQLinux/ebaz4205_sadiy/build_ebaz_sadiy.sh` when it
-  changed, then `cd` there and `bash build_ebaz_sadiy.sh`. It copies the dtsi and the kernel fragment into the project, imports
+  changed, then `cd` there and `bash build_ebaz_sadiy.sh`. It copies the dtsi into the project, imports
   the XSA, builds, packages BOOT.BIN and the wic. `XSA=<file>` builds from another XSA; the default is session R's engine XSA
   snapshot in the project's `xsa/`. A build takes minutes with the local download and sstate mirrors.
 - A new XSA from session R: copy `build/fpga/ebaz_sadiy.xsa` of the RTL worktree to `xsa/ebaz_sadiy_<date>_<time>.xsa` first

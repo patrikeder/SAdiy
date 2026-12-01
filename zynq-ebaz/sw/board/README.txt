@@ -14,7 +14,7 @@ GUI on the PC:  sh zynq-ebaz/sw/pc/gui.sh <this board's ip>
 FILES (all under ~/sadiy):
   src/sadiy/                the Python code (sweepd, drivers, ...)           zynq-ebaz/sw/sadiy_ebaz/   EBAZ backends
   zynq-ebaz/rtl/regmap/     regmap.toml (register map of the PL engine)      fpga/                      bitstream and loader
-  tools/bringup.py          gpio-map, synth-ce, pe4302-walk ...              zynq-ebaz/sw/tools/        pl_bringup.py, LCD tools
+  tools/bringup.py          gpio-map, synth-ce, pe4302-walk ...              zynq-ebaz/sw/tools/        pl_bringup.py
   config/default.toml       settings                                         BUILD_INFO                 commit of this copy
 
 If you type python3 -m sadiy.server.sweepd yourself: first `. ~/sadiy/env.sh` (sets PYTHONPATH). Without it, from ~ the folder

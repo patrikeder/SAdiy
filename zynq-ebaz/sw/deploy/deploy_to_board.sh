@@ -8,7 +8,7 @@
 #   ~/sadiy/config/                  default.toml
 #   ~/sadiy/BUILD_INFO               commit, branch, time of this copy (every program prints it when it starts)
 #   ~/sadiy/tools/bringup.py         gpio-map, synth-ce, pe4302-walk ... (run from ~/sadiy)
-#   ~/sadiy/zynq-ebaz/sw/tools/      pl_bringup.py, ebaz_pl_probe.py, ebaz_lcd_test.py, ebaz_s4_*.sh, ebaz_baseline.sh
+#   ~/sadiy/zynq-ebaz/sw/tools/      pl_bringup.py, ebaz_pl_probe.py, ebaz_s4_*.sh, ebaz_baseline.sh
 #   ~/sadiy/{fpga,bench,sweep,sim,status,stop,selftest,bringup}.sh   the day-to-day scripts (from zynq-ebaz/sw/board/), run from ~/sadiy
 #   ~/sadiy/fpga/                    ebaz_sadiy.bit.bin (the engine bitstream, see BITSTREAM below) and sadiy_pl_load.sh
 # Load it with ~/sadiy/fpga.sh. Packages copied by hand (~/sadiy/bringup-pkg, ~/engine-pkg) are NOT updated; the script warns

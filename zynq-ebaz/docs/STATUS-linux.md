@@ -1,5 +1,8 @@
 # STATUS (session L, Linux) - 2026-11-14
 
+## Update 2026-12-01 (latest): LCD, LEDs and keys of the old adapter removed
+- User decision. Removed: the LCD / LED / key tools and tests, the device-tree nodes, the kernel fragment, the pin map entries; R took the ports out of `pins.toml`, the XDCs and the top level (new bitstream, no boot image change). Details in `log_linux.md`; how to undo `ebaz_lcd_top.sh install` on a board: `docs/ebaz-bringup.md`.
+
 ## Update 2026-12-01 (later): new adapter board, pins moved (newest)
 - User's new adapter board (photo `docs/20261201_223227.heic`): R moved the balls in `rtl/vivado/pins.toml` (long header 2x24 = DATA1/2/3 pins 5..20 in a row, short connector 2x9 = the DATA3 balls plus L20 and L17); wiring table in `zynq-ebaz/docs/pinmap.md`, section "The new adapter board".
 - L side done (uncommitted at the time of writing): `pinmap_ebaz.py` (`DATA2_SIGNALS`, new `DATA3_SIGNALS`, `DATA2_ADAPTER`, `DATA1_ROLES`, `DATA3_ADAPTER`, `SPARE_EMIO` incl. DATA2.13 = EMIO 4, notes, layout with DATA3 on the left), the `ebaz` pin ids of SYN_CLK / DATA / LE / LD / CE and I2C_SDA in `pinmap.py`, `tools/gen_diagrams.py` (wiring card, pinout notes), `hw/netlist.md` and the EBAZ diagrams, the tests (`test_platforms.py`, `test_platform_gui_smoke.py` for the new `pinmap-adapter.svg` 1560 x 1140, `test_gen_diagrams.py`, `test_synth_ce.py`) and the documents that named the old pins.
@@ -30,7 +33,7 @@ Branch `linux`, worktree `../SAdiy-linux`; everything below is committed on `mai
 - Python deploy: `sw/deploy/deploy_to_board.sh` (sadiy, sadiy_ebaz, `tools/bringup.py`, `sw/tools`); not run yet.
 
 ## Next (needs the user at the board or bench)
-1. Boot the rebuilt image (copy `BOOT.BIN` and `image.ub`; the rootfs stays): LCD, LEDs, keys (`docs/ebaz-bringup.md`). For a usable LCD: `sudo sh ebaz_lcd_top.sh install` shows `top` on it instead of the login prompt (written 2026-11-15, works on the board).
+1. (LCD, LEDs and keys: support removed 2026-12-01, see `docs/ebaz-bringup.md`.)
 2. S4 rest: pin locations on DATA2, SPI frames on the logic analyzer, adapter connected, `synth-ce`, PCF8574 and PE4302 walk, ADF4351 at 100 MHz.
 3. Then S5 (`ebaz-ps` backend, sysvinit script for `sweepd`) and S7 (`ebaz-pl`, `/dev/mem` registers).
 
@@ -42,7 +45,7 @@ Branch `linux`, worktree `../SAdiy-linux`; everything below is committed on `mai
 - Superseded by the 2026-11-15 updates below: R's PL backend sweeps on the real board and `--bench-only` gives Linux the pins; neither has run on the board.
 
 ## Update 2026-11-14 (evening): image for R's new hardware
-- Image rebuilt from R's engine XSA (SPI1 EMIO, 18 EMIO GPIO), with ST7789 LCD, 3 LEDs and 5 keys in the device tree and the framebuffer console in the kernel. BOOT.BIN (rebuilt 2026-11-15 14:53 from R's XSA of 2026-11-15 00:03) holds the engine bitstream of register map 1.2; the card of 2026-11-14 had map 1.0 (no ADS1115 reader, no CE / I2C mux), with which only `--bench-only` and detector `ps` / `test` work. Not booted yet. Details in `log_linux.md` and `docs/ebaz-bringup.md`.
+- Image rebuilt from R's engine XSA (SPI1 EMIO, 18 EMIO GPIO). (It had the ST7789 LCD, 3 LEDs and 5 keys in the device tree and the framebuffer console in the kernel; removed from the repo's files 2026-12-01.) BOOT.BIN (rebuilt 2026-11-15 14:53 from R's XSA of 2026-11-15 00:03) holds the engine bitstream of register map 1.2; the card of 2026-11-14 had map 1.0 (no ADS1115 reader, no CE / I2C mux), with which only `--bench-only` and detector `ps` / `test` work. Not booted yet. Details in `log_linux.md` and `docs/ebaz-bringup.md`.
 
 ## Update 2026-11-15: bench mode on the real board
 - `sweepd --platform ebaz --bench-only` now works on the board (Pins tab, raw ADF4351 / PE4302 / ADS1115 access, patterns) with Linux owning the pins: `sw/sadiy_ebaz/ps_backend.py`. It hands the pins back from the PL engine if needed. No RTL change required. Run on the board 2026-11-16 (user report, map 1.2 loaded): setting ADF4351 frequencies, setting the attenuation and getting ADS1115 values worked. Not reported individually: lock detect per frequency, PE4302 weights and polarity, patterns, CE. While `sweepd` sweeps (`--platform ebaz` without `--bench-only`) there is still no bench mode.
