@@ -31,8 +31,7 @@ a new boot image is a different thing (agent `ebaz-image-builder`).
 
 **BBB**
 ```
-python tools/make_bbb_package.py                     # PC: dist/ (git-ignored); rebuild after every change the BBB runs
-# on the BBB: unpack, then
+# no package or installer any more (removed 2026-12-01): copy the checkout by hand, then on the BBB
 python -m sadiy.server.sweepd [--bench-only]         # --sim for the fake board
 ```
 

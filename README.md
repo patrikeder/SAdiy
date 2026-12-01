@@ -75,7 +75,7 @@ Run from a project checkout: the config is read from `config/default.toml` next 
 
 ## On the BBB
 
-Setup is in [deploy/bbb-setup.md](deploy/bbb-setup.md), including first install and updates without internet: `python tools/make_bbb_package.py` builds the package in `dist/`, and `deploy/sadiy-update.sh` updates an existing installation from it. Sweeping on real hardware is not written yet, so for now the daemon runs in bench mode only:
+There is no installer or package for the BBB any more (removed 2026-12-01, user decision: not useful with the AD9226 on the EBAZ4205); copy a checkout to it by hand and start `sweepd` there. Sweeping on real hardware is not written yet, so for now the daemon runs in bench mode only:
 
 ```bash
 cd /opt/sadiy && sudo PYTHONPATH=src python3 -m sadiy.server.sweepd --bench-only --config /etc/sadiy/local.toml   # on the BBB
@@ -127,8 +127,7 @@ The daemon enforces the safety rules: the attenuator starts at 31.5 dB, RF outpu
 | `deploy/` | BBB setup notes, systemd units, install, update and pin mode scripts, example local config |
 | `zynq-ebaz/` | EBAZ4205 port: Linux side (`sw/`), FPGA sweep engine (`rtl/`), PetaLinux notes, plan and status files (`docs/`); start with its README |
 | `sna/` | second project: a scalar network analyzer reusing the same chain |
-| `tools/` | bring-up and calibration helpers, `gen_diagrams.py`, `make_bbb_package.py` |
-| `dist/` | BBB packages built by `make_bbb_package.py`; not in git |
+| `tools/` | bring-up and calibration helpers, `gen_diagrams.py` |
 | `tests/` | pytest suite, runs on a PC; GUI tests run offscreen and are skipped without the GUI packages |
 | `native/` | placeholder for C++ or Rust |
 

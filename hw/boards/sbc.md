@@ -17,4 +17,4 @@ Fill in
 - Header or breakout used to reach the boards: the adapter board (`boards/sbc-adapter/README.md`)
 - Ground star point location: TODO
 
-Setup notes: `../../deploy/bbb-setup.md` (BBB), `../../zynq-ebaz/sw/deploy/README.md` (EBAZ4205).
+Setup notes: `../../zynq-ebaz/sw/deploy/README.md` (EBAZ4205); none for the BBB any more (its package and installer were removed 2026-12-01).

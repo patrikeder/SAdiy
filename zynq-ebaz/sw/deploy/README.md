@@ -105,7 +105,7 @@ load is needed to get the engine (map 1.2 since the rebuild of 2026-11-15; a car
 ## Python code is not in the image: deploy it
 
 The rootfs has the interpreter and the modules (python3 3.12, tomllib, pyzmq, numpy, spidev, libgpiod) but none
-of the SAdiy code. Init system is sysvinit, so the BBB `sweepd.service` does not apply (S5 writes an init script).
+of the SAdiy code. Init system is sysvinit, so a systemd unit would not apply (the BBB's was removed 2026-12-01; S5 writes an init script).
 
 ```
 sh zynq-ebaz/sw/deploy/deploy_to_board.sh <ebaz-ip>        # tar over ssh into ~/sadiy of user petalinux
