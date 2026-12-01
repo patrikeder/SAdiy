@@ -1,5 +1,8 @@
 # STATUS (session L, Linux) - 2026-11-14
 
+## Update 2026-12-02: DATA1 order follows the ADC module's header
+- R (7b303d9, c68f19b): the 14 DATA1 balls are the same, only permuted so that they follow the module's header P2 (photo `docs/20261202_000500.heic`): DATA1-5 adc_clk, -6 d0, -7 d1, ... -19 d11, -20 otr. L: `DATA1_ROLES` in `pinmap_ebaz.py`, the DATA1 pinout figure and note, `hw/boards/ad9226-module.md`, the 10 MHz low-pass mention (user added one before the ADC; not decided how it is used).
+
 ## Update 2026-12-01 (latest): LCD, LEDs and keys of the old adapter removed
 - User decision. Removed: the LCD / LED / key tools and tests, the device-tree nodes, the kernel fragment, the pin map entries; R took the ports out of `pins.toml`, the XDCs and the top level (new bitstream, no boot image change). Details in `log_linux.md`; how to undo `ebaz_lcd_top.sh install` on a board: `docs/ebaz-bringup.md`.
 
@@ -7,7 +10,7 @@
 - User's new adapter board (photo `docs/20261201_223227.heic`): R moved the balls in `rtl/vivado/pins.toml` (long header 2x24 = DATA1/2/3 pins 5..20 in a row, short connector 2x9 = the DATA3 balls plus L20 and L17); wiring table in `zynq-ebaz/docs/pinmap.md`, section "The new adapter board".
 - L side done (uncommitted at the time of writing): `pinmap_ebaz.py` (`DATA2_SIGNALS`, new `DATA3_SIGNALS`, `DATA2_ADAPTER`, `DATA1_ROLES`, `DATA3_ADAPTER`, `SPARE_EMIO` incl. DATA2.13 = EMIO 4, notes, layout with DATA3 on the left), the `ebaz` pin ids of SYN_CLK / DATA / LE / LD / CE and I2C_SDA in `pinmap.py`, `tools/gen_diagrams.py` (wiring card, pinout notes), `hw/netlist.md` and the EBAZ diagrams, the tests (`test_platforms.py`, `test_platform_gui_smoke.py` for the new `pinmap-adapter.svg` 1560 x 1140, `test_gen_diagrams.py`, `test_synth_ce.py`) and the documents that named the old pins.
 - Now: ADF4351 CLK = DATA2-18 (L20), DAT = DATA3-5 (M19), LE = DATA3-6 (N20), LD = DATA3-8 (M17), CE = DATA3-19 (V20), I2C SCL = DATA2-20 (L17), SDA = DATA3-7 (P18). No EMIO number, device tree or boot image changed: a new bitstream is the only thing to load, and the user re-wires the ADF4351 and the PCF8574 to the short connector.
-- Open (R): whether the board's HDMI, LED and key parts load any ball is unknown; the AD9226 module's header order is unknown. The two lanes have to be merged together (main is red in between, because `tests/test_platforms.py` compares `pins.toml` with `pinmap_ebaz.py`).
+- Open (R): whether the board's HDMI, LED and key parts load any ball is unknown; the AD9226 module's header order was unknown then and is read from the user's photo since 2026-12-02 (DATA1 order changed, see below). The two lanes have to be merged together (main is red in between, because `tests/test_platforms.py` compares `pins.toml` with `pinmap_ebaz.py`).
 
 ## Update 2026-12-01: PCF8574 at 0x25, on 5 V behind a level shifter (newest)
 - User: this PCF8574 does not work at 3.3 V, so it runs on 5 V with a level shifter board on SDA, SCL and V1..V6; A1 is closed, address **0x25**. This replaces the 3.3 V supply and 0x27 in the block below.

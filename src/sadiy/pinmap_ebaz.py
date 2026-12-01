@@ -49,11 +49,11 @@ DATA3_SIGNALS: Dict[int, str] = {
     5: "adf4351_dat", 6: "adf4351_le", 7: "i2c_sda", 8: "adf4351_ld", 19: "adf4351_ce",
 }
 
-# DATA1 is the AD9226 module (Phase 4, built only with the ADC pads): 12 data bits, OTR and the clock, in the order of
-# the long header (row 1 left, row 1 right, ...).
+# DATA1 is the AD9226 module (Phase 4, built only with the ADC pads): 12 data bits, OTR and the clock. The order follows
+# the module's header P2 (photo 2026-12-02, zynq-ebaz/docs/adc-module.md section 4): D0|CLK, D2|D1, D4|D3, ... OTR|D11.
 DATA1_ROLES: Dict[int, str] = {
-    5: "adc_d[1]", 6: "adc_d[0]", 7: "adc_d[3]", 8: "adc_d[2]", 9: "adc_d[4]", 11: "adc_d[5]", 13: "adc_d[7]",
-    14: "adc_d[6]", 15: "adc_d[9]", 16: "adc_d[8]", 17: "adc_d[11]", 18: "adc_d[10]", 19: "adc_clk", 20: "adc_otr",
+    5: "adc_clk", 6: "adc_d[0]", 7: "adc_d[1]", 8: "adc_d[2]", 9: "adc_d[3]", 11: "adc_d[4]", 13: "adc_d[5]",
+    14: "adc_d[6]", 15: "adc_d[7]", 16: "adc_d[8]", 17: "adc_d[9]", 18: "adc_d[10]", 19: "adc_d[11]", 20: "adc_otr",
 }
 
 SUPPLY = {1: ("VCC in (5 to 12 V)", "power"), 2: ("VCC in (5 to 12 V)", "power"), 3: ("GND", "gnd"),

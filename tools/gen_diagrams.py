@@ -779,7 +779,7 @@ def gen_ebaz() -> list:
                   "Pins 13 to 17 and 19 carried the PE4302 inputs until 2026-11-25: take old wires to the PE4302 off before driving them.",
                   "Pins 5, 6, 7, 8, 9 and 11 are spare PL IOs (the old adapter's LEDs and key are gone, no port is constrained there).",
                   "Pins 1 and 2 are the supply input (5 to 12 V): do not connect them. Pins 3, 4, 12 ground; pin 10 is NC on the EBAZ (3.3 V on the adapter)."],
-        "DATA1": ["The AD9226 module (Phase 4): 12 data bits, OTR and the clock, in the order of the adapter's long header (pins 6, 5, 8, 7, 9, 11, 14, 13, ...).",
+        "DATA1": ["The AD9226 module (Phase 4): 12 data bits, OTR and the clock, in the order of the module's header P2 (CLK 5, D0 6, D1 7, D2 8, D3 9, D4 11, ...).",
                   "Built only with the ADC pads, so the default bitstream does not drive any of these pins.",
                   "Pins 1 and 2 are the supply input, pins 3, 4 and 12 ground, pin 10 is NC on the EBAZ (3.3 V on the adapter)."],
         "DATA3": ["ADF4351 SPI data (5), latch enable (6), lock detect (8), CE (19) and the I2C0 data line (7): the adapter's short connector.",
