@@ -204,3 +204,9 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - User also reports the PE4302 on 5 V. I read datasheet 70/0056~02D (p. 5): VDD 2.7..3.3 V, abs. max 4.0 V, any input VDD + 0.3 V; told the user not to power it from 5 V. Not resolved. The "2.7 to 5.5 V" in our docs was wrong for the PE4302.
 - Docs, pin map sources, netlist and figures follow. `pins.toml` / XDC: one I2C note changed. R's files with 0x27 are listed in `docs/STATUS-linux.md`.
 - pytest 1021 passed. Nothing run on hardware by this session.
+
+## 2026-12-01 (later) new adapter board: pins follow R's `pins.toml`
+- R (message to L) moved balls at the user's request for the new adapter board (long header 2x24, short connector 2x9): ADF4351 CLK DATA2-18, DAT DATA3-5, LE DATA3-6, LD DATA3-8, CE DATA3-19, I2C SCL DATA2-20, SDA DATA3-7; LEDs and KEY5 in DATA2; the AD9226 is DATA1 in header order. EMIO numbers, PS7, device tree and boot image unchanged.
+- L: `pinmap_ebaz.py` (new `DATA3_SIGNALS`, `DATA2_ADAPTER`; DATA2.13 is spare EMIO 4 = line 58, DATA2.18 no longer spare; Pins-tab layout DATA3 | DATA2 | DATA1 and a wider board), `NETS` pin ids, `tools/gen_diagrams.py` (wiring card and pinout notes), netlist and EBAZ figures regenerated, tests moved to the new pins and the new `pinmap-adapter.svg` (1560 x 1140; the old italic-text assertion became a small synthetic check), documents and CLAUDE.md.
+- To test I copied R's uncommitted files (`pins.toml`, `ebaz4205.xdc`, the three `*_pins/adapter_ui.xdc`, `test_pins_xdc.py`, `pinmap-adapter.svg`) from the rtl worktree into this one. They are R's: do not commit them from here; they must be identical when R commits (otherwise reset them before merging).
+- pytest 1021 passed with those files. Not run on a board.

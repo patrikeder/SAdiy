@@ -83,7 +83,7 @@ def run(platform, action, *extra):
                           capture_output=True, text=True, env={"PYTHONPATH": str(ROOT / "src")}, timeout=30)
 
 
-@pytest.mark.parametrize("platform,pin", [("bbb", "P9.27"), ("ebaz", "DATA2.13")])
+@pytest.mark.parametrize("platform,pin", [("bbb", "P9.27"), ("ebaz", "DATA3.19")])
 def test_command_dry_run_on_both_boards(platform, pin):
     out = run(platform, "off", "--dry-run")
     assert out.returncode == 0, out.stderr
@@ -94,7 +94,7 @@ def test_command_dry_run_on_both_boards(platform, pin):
 
 
 def test_command_names_the_other_board_nowhere():
-    assert "DATA2" not in run("bbb", "on", "--dry-run").stdout
+    assert "DATA" not in run("bbb", "on", "--dry-run").stdout
     assert "P9" not in run("ebaz", "on", "--dry-run").stdout
 
 
@@ -108,7 +108,7 @@ def test_bringup_finds_sadiy_without_pythonpath():
     out = subprocess.run([sys.executable, str(ROOT / "tools" / "bringup.py"), "--platform", "ebaz", "synth-ce", "read", "--dry-run"],
                          capture_output=True, text=True, env={"PATH": "/usr/bin"}, cwd="/", timeout=30)
     assert out.returncode == 0, out.stderr
-    assert "CE (DATA2.13, ebaz)" in out.stdout
+    assert "CE (DATA3.19, ebaz)" in out.stdout
 
 
 def test_pl_owner_refuses_an_unconfigured_pl(tmp_path):

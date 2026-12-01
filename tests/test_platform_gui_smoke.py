@@ -69,7 +69,7 @@ def test_fixed_platform_hides_the_selector_and_the_other_board(app):
         # nothing of the BeagleBone anywhere in the pin list
         tab._fill_pin_list()
         ids = [tab.pin_list.item(i).text() for i in range(tab.pin_list.count())]
-        assert ids and all(t.startswith(("DATA2.", "ATT_V")) for t in ids)     # ATT_Vx: outputs of the PCF8574
+        assert ids and all(t.startswith(("DATA2.", "DATA3.", "ATT_V")) for t in ids)     # ATT_Vx: outputs of the PCF8574
         assert not any(t.startswith(("P8", "P9")) for t in ids)
         assert tab.selected == "DATA2.20"
     finally:
@@ -122,7 +122,7 @@ def test_ebaz_canvas_paints_and_is_clickable(app):
         row = next(r for b in tab.canvas._blocks for r in b.rows if r.net == "SYN_LD")
         QtTest.QTest.mouseClick(tab.canvas, QtCore.Qt.LeftButton,
                                 pos=tab.canvas.to_widget(row.rect[0] + 20, row.rect[1] + row.rect[3] / 2))
-        assert tab.selected == "DATA2.9"
+        assert tab.selected == "DATA3.8"
         # no AIN0 on this board: no ADC group
         assert tab.ain_label is None
     finally:
@@ -144,11 +144,11 @@ def test_bench_against_an_ebaz_daemon(app):
         wire(win, request)
         tab = win.pins
         tab.enter()
-        assert tab.session.active and "DATA2.13" in tab.session.status["pins"]
+        assert tab.session.active and "DATA3.19" in tab.session.status["pins"]
         assert not tab.platform_cb.isEnabled() or tab.fixed
-        tab.select_pin("DATA2.13")
+        tab.select_pin("DATA3.19")
         tab.drive(1)
-        assert tab.session.level("DATA2.13")[0] == 1
+        assert tab.session.level("DATA3.19")[0] == 1
         tab.set_db(16.0)
         assert "16 dB" in tab.att_label.text() and "0xC8" in tab.writes_label.text()
         tab.set_db(31.5)
@@ -308,20 +308,27 @@ def test_hand_drawing_and_svg_renderer_agree_on_where_things_are(app):
 
 def test_adapter_shapes_read_the_picture():
     (w, h), shapes = bench_core.adapter_shapes(bench_core.adapter_figure(pinmap_ebaz.EBAZ))
-    assert (w, h) == (1500, 900)
+    assert (w, h) == (1560, 1140)
     kinds = [s.kind for s in shapes]
-    assert kinds.count("text") == 173 and kinds.count("circle") == 29 and kinds.count("rect") == 14     # page left out
-    assert any(s.kind == "circle" and s.dash for s in shapes) and any(s.kind == "text" and s.italic for s in shapes)
+    assert kinds.count("text") == 322 and kinds.count("circle") == 72 and kinds.count("rect") == 7     # page left out
+    assert any(s.kind == "circle" and s.dash for s in shapes)
     assert any(s.kind == "text" and s.anchor == "end" for s in shapes)
+
+
+def test_adapter_shapes_read_italic_text(tmp_path):
+    svg = tmp_path / "t.svg"
+    svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><text x="1" y="2" font-style="italic">a</text></svg>')
+    _size, shapes = bench_core.adapter_shapes(svg)
+    assert [s.italic for s in shapes if s.kind == "text"] == [True]
 
 
 def test_adapter_svg_drops_the_white_page_and_takes_the_text_colour():
     pm = pinmap_ebaz.EBAZ
     path = bench_core.adapter_figure(pm)
     raw = path.read_text(encoding="utf-8")
-    assert '<rect width="1500" height="900" fill="#fff"/>' in raw
+    assert '<rect width="1560" height="1140" fill="#fff"/>' in raw
     data = bench_core.adapter_svg_data(path, "#abcdef").decode()
-    assert '<rect width="1500" height="900" fill="#fff"/>' not in data
+    assert '<rect width="1560" height="1140" fill="#fff"/>' not in data
     assert data.count("<rect") == raw.count("<rect") - 1 and data.count("<text") == raw.count("<text")
     assert '<svg fill="#abcdef"' in data
     other = path.parent / "no-such-page.svg"                                 # a file without the white page is kept as it is
@@ -358,14 +365,15 @@ def test_adapter_regions_cover_every_signal_pin_of_the_picture():
     signals = {p.id for p in pm.pins.values() if p.id.startswith("DATA2.") and p.kind not in ("power", "gnd")
                and p.name not in ("NC",)}
     assert signals <= ids, sorted(signals - ids)
-    assert {"DATA1.15", "DATA1.18", "DATA1.20", "DATA3.18", "DATA3.15", "DATA3.17", "DATA3.19", "DATA3.20",
+    assert {"DATA2.5", "DATA2.7", "DATA2.8", "DATA2.9", "DATA3.18", "DATA3.15", "DATA3.17", "DATA3.20",
             "DATA3.16", "DATA3.13", "DATA3.14", "DATA3.11"} <= ids              # LEDs, keys and the LCD pins
-    # points taken from the picture: the circle of adf4351_dat, the circle of adf4351_le, LED1, KEY1, "CS lcd_cs", empty
-    assert bench_core.adapter_hit(regions, 790, 472) == "DATA2.7"
-    assert bench_core.adapter_hit(regions, 830, 516) == "DATA2.8"
-    assert bench_core.adapter_hit(regions, 900, 262) == "DATA1.15"
-    assert bench_core.adapter_hit(regions, 470, 700) == "DATA3.18"
-    assert bench_core.adapter_hit(regions, 250, 424) == "DATA3.16"
+    assert {f"DATA1.{n}" for n in (5, 6, 7, 8, 9, 11, 13, 14, 15, 16, 17, 18, 19, 20)} <= ids      # the AD9226 block
+    # points taken from the picture (long header, new adapter board): adf4351_dat, adf4351_le, LED1, KEY1, "lcd_cs", empty
+    assert bench_core.adapter_hit(regions, 597, 686) == "DATA3.5"
+    assert bench_core.adapter_hit(regions, 411, 686) == "DATA3.6"
+    assert bench_core.adapter_hit(regions, 592, 418) == "DATA2.5"
+    assert bench_core.adapter_hit(regions, 412, 872) == "DATA3.18"
+    assert bench_core.adapter_hit(regions, 412, 842) == "DATA3.16"
     assert bench_core.adapter_hit(regions, 5, 5) is None
 
 
@@ -375,14 +383,14 @@ def test_clicking_the_adapter_picture_selects_the_pin(app):
         tab = win.pins
         view = tab.adapter_view
         view.resize(900, 560)
-        QtTest.QTest.mouseClick(view, QtCore.Qt.LeftButton, pos=view.to_widget(790, 472))      # adf4351_dat
-        assert tab.selected == "DATA2.7" and view.selected == "DATA2.7" and tab.canvas.selected == "DATA2.7"
-        QtTest.QTest.mouseClick(view, QtCore.Qt.LeftButton, pos=view.to_widget(470, 700))      # KEY1
+        QtTest.QTest.mouseClick(view, QtCore.Qt.LeftButton, pos=view.to_widget(597, 686))      # adf4351_dat
+        assert tab.selected == "DATA3.5" and view.selected == "DATA3.5" and tab.canvas.selected == "DATA3.5"
+        QtTest.QTest.mouseClick(view, QtCore.Qt.LeftButton, pos=view.to_widget(412, 872))      # KEY1
         assert tab.selected == "DATA3.18"
         QtTest.QTest.mouseClick(view, QtCore.Qt.LeftButton, pos=view.to_widget(1200, 800))     # nothing there
         assert tab.selected == "DATA3.18"
         assert not view.grab().isNull()                                                        # paints with the red frame
-        QtTest.QTest.mouseMove(view, view.to_widget(790, 472))
-        assert view.pin_at(view.to_widget(790, 472)) == "DATA2.7"
+        QtTest.QTest.mouseMove(view, view.to_widget(597, 686))
+        assert view.pin_at(view.to_widget(597, 686)) == "DATA3.5"
     finally:
         win.close()
