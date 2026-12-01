@@ -691,7 +691,7 @@ def netlist_md(sel: str = "all") -> str:
         L.append(f"| {dev} | {pin} | {tie} | {why} |")
     free = {"bbb": "- BBB: P9.11-P9.16, P8.7 to P8.19 and P8.26 (GPIO; the adapter board as drawn still routes P8.7-P8.12 to the PE4302 header), SPI1 (P9.28-31), AIN1-AIN6, UART1 (P9.24/26).",
             "rpi": "- RPi: SPI0 CE1 (pin 26), GPIO 17/27/22/23/24/25, UART (pins 8/10).",
-            "ebaz": "- EBAZ: DATA2.14 to 17, .13 and .19 are spare EMIO GPIO 0..5 (the former PE4302 lines); DATA2.6 (J18), DATA2.11 (K18) and every free pin of DATA3 are spare PL IOs (not in the bitstream); DATA1 is the AD9226 module (Phase 4)."}
+            "ebaz": "- EBAZ: DATA2.14 to 17, .13 and .19 are spare EMIO GPIO 0..5 (the former PE4302 lines); DATA2.5 to .9 and .11 and every free pin of DATA3 are spare PL IOs (not in the bitstream); DATA1 is the AD9226 module (Phase 4)."}
     gnd = {"bbb": "- BBB: GND P9.1, P9.2, P9.43-46 and P8.1, P8.2; GNDA_ADC P9.34 (analog return of AIN0); ADC reference VDD_ADC P9.32 (1.8 V, do not load).",
            "rpi": "- RPi: GND pins 6, 9, 14, 20, 25, 30, 34, 39.",
            "ebaz": "- EBAZ: GND pins 3, 4 and 12 of each DATA connector; pins 1 and 2 are the board supply input (5 to 12 V), pin 10 is not connected on the EBAZ (the new adapter board puts 3.3 V there)."}
@@ -777,13 +777,13 @@ def gen_ebaz() -> list:
                   "unlike a pin-muxed SBC they can not be turned into GPIO.",
                   "EMIO GPIO line n is Linux GPIO 54 + n: spares 54..59 on pins 14, 15, 16, 17, 13, 19; CE = 60, LD = 61 (both on DATA3). Inputs until driven.",
                   "Pins 13 to 17 and 19 carried the PE4302 inputs until 2026-11-25: take old wires to the PE4302 off before driving them.",
-                  "Pins 5, 7, 8 are LED1..3 and pin 9 is KEY5 of the adapter (Linux, not in the default bitstream); pins 6 (J18) and 11 (K18) are spare PL IOs.",
+                  "Pins 5, 6, 7, 8, 9 and 11 are spare PL IOs (the old adapter's LEDs and key are gone, no port is constrained there).",
                   "Pins 1 and 2 are the supply input (5 to 12 V): do not connect them. Pins 3, 4, 12 ground; pin 10 is NC on the EBAZ (3.3 V on the adapter)."],
         "DATA1": ["The AD9226 module (Phase 4): 12 data bits, OTR and the clock, in the order of the adapter's long header (pins 6, 5, 8, 7, 9, 11, 14, 13, ...).",
                   "Built only with the ADC pads, so the default bitstream does not drive any of these pins.",
                   "Pins 1 and 2 are the supply input, pins 3, 4 and 12 ground, pin 10 is NC on the EBAZ (3.3 V on the adapter)."],
         "DATA3": ["ADF4351 SPI data (5), latch enable (6), lock detect (8), CE (19) and the I2C0 data line (7): the adapter's short connector.",
-                  "The display (9, 11, 13, 14, 16) and keys (15, 17, 18, 20) of the adapter stay on the balls they had.",
+                  "Pins 9, 11, 13 to 18 and 20 are spare PL IOs (the old adapter's display and keys are gone, no port is constrained there).",
                   "Pins 1 and 2 are the supply input, pins 3, 4 and 12 ground, pin 10 is NC on the EBAZ (3.3 V on the adapter)."],
     }
     made = []

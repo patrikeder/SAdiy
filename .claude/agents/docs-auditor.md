@@ -18,7 +18,7 @@ Establish the facts first (do not trust any document for them):
 - what ran on the board: only what `docs/ebaz-pl-measurements.md` records.
 
 Documents of this lane: `log_rtl.md` (the "State in one line" and the notes for session L at the top),
-`docs/rtl-spec.md`, `docs/dsp-modules.md`, `docs/handover-F1.md`, `docs/handover-F2.md`, `docs/lcd-st7789.md`,
+`docs/rtl-spec.md`, `docs/dsp-modules.md`, `docs/handover-F1.md`, `docs/handover-F2.md`,
 `docs/ebaz-pl-measurements.md`, `rtl/README.md`, `README.md`, the line about the EBAZ in the repo's `CLAUDE.md`.
 Generated, checked with their generators and never edited by hand: `rtl/regmap/regmap.md`,
 `rtl/sim/vectors/README.md` (`rtl/scripts/gen.sh --check`), `docs/pinmap.md` and its SVGs

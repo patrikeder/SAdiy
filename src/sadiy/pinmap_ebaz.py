@@ -10,7 +10,8 @@ names are copied from `zynq-ebaz/rtl/vivado/pins.toml`, the master list of the P
 New adapter board (2026-12-01): its long header carries pins 5..20 of DATA1, DATA2 and DATA3 one after the other (pins
 10 and 12 are 3.3 V and GND there), its short 2x9 connector the 14 balls of DATA3 plus L20 and L17 of DATA2. The
 ADF4351 SPI, lock detect, CE and I2C are on the short connector (DATA2-18, DATA2-20 and DATA3-5..8, 19); the AD9226
-is DATA1; DATA2 holds the spare GPIO, LEDs and KEY5. Layout: `zynq-ebaz/docs/pinmap.md`.
+is DATA1; DATA2 holds the spare GPIO. The old adapter's LCD, LEDs and keys are gone (2026-12-01): their balls are
+plain spare PL IOs. Layout: `zynq-ebaz/docs/pinmap.md`.
 
 Pins are PL IOs. Only the signals of the Phase 1 design (EMIO SPI0, I2C0 and GPIO) exist in the bitstream:
 everything else is display-only. SPI and I2C are hardware controllers in the PS, wired to their pins in the
@@ -48,20 +49,11 @@ DATA3_SIGNALS: Dict[int, str] = {
     5: "adf4351_dat", 6: "adf4351_le", 7: "i2c_sda", 8: "adf4351_ld", 19: "adf4351_ce",
 }
 
-# DATA2 balls of the adapter's LEDs and fifth key (Linux EMIO GPIO, not constrained in the default bitstream).
-DATA2_ADAPTER: Dict[int, str] = {5: "led[0]", 7: "led[2]", 8: "led[1]", 9: "keys[4]"}
-
 # DATA1 is the AD9226 module (Phase 4, built only with the ADC pads): 12 data bits, OTR and the clock, in the order of
 # the long header (row 1 left, row 1 right, ...).
 DATA1_ROLES: Dict[int, str] = {
     5: "adc_d[1]", 6: "adc_d[0]", 7: "adc_d[3]", 8: "adc_d[2]", 9: "adc_d[4]", 11: "adc_d[5]", 13: "adc_d[7]",
     14: "adc_d[6]", 15: "adc_d[9]", 16: "adc_d[8]", 17: "adc_d[11]", 18: "adc_d[10]", 19: "adc_clk", 20: "adc_otr",
-}
-
-# DATA3 pins that the adapter's display and keys occupy (Linux: PS SPI1 and EMIO GPIO), by pin number.
-DATA3_ADAPTER: Dict[int, str] = {
-    9: "lcd_res", 11: "lcd_sda", 13: "lcd_dc", 14: "lcd_scl", 15: "keys[1]", 16: "lcd_cs", 17: "keys[2]",
-    18: "keys[0]", 20: "keys[3]",
 }
 
 SUPPLY = {1: ("VCC in (5 to 12 V)", "power"), 2: ("VCC in (5 to 12 V)", "power"), 3: ("GND", "gnd"),
@@ -76,10 +68,6 @@ PIN_NOTES = {
     "DATA3.7": "pulled up inside the FPGA",
     "DATA2.20": "pulled up inside the FPGA",
     "DATA3.19": "tri-stated until software drives it; the ADF4351 module's CE is normally strapped high",
-    "DATA2.5": "LED1 of the adapter (EMIO GPIO 10), not in the default bitstream's constraints",
-    "DATA2.8": "LED2 of the adapter (EMIO GPIO 11), not in the default bitstream's constraints",
-    "DATA2.7": "LED3 of the adapter (EMIO GPIO 12), not in the default bitstream's constraints",
-    "DATA2.9": "KEY5 of the adapter (EMIO GPIO 17, active low), not in the default bitstream's constraints",
 }
 for _n, _gpio in SPARE_EMIO.items():
     PIN_NOTES[f"DATA2.{_n}"] = (f"spare EMIO GPIO {_gpio - 54}, tri-stated at boot. Was a PE4302 input until 2026-11-25: "
@@ -106,12 +94,6 @@ def _build() -> Dict[str, Pin]:
                     name, kind = f"{ball}  {signal}", "free"
                 elif header == "DATA1":
                     name, kind = f"{ball}  {DATA1_ROLES[number]} (AD9226, later)", "special"
-                elif header == "DATA2" and number in DATA2_ADAPTER:
-                    name, kind = f"{ball}  {DATA2_ADAPTER[number]} (adapter, Linux)", "special"
-                elif header == "DATA3" and number in DATA3_ADAPTER:
-                    name, kind = f"{ball}  {DATA3_ADAPTER[number]} (adapter, Linux)", "special"
-                elif header == "DATA2":
-                    name, kind = f"{ball}  spare", "special"
                 else:
                     name, kind = f"{ball}  PL IO, spare", "special"
             gpio = EMIO_GPIO.get(net["id"]) if net else None

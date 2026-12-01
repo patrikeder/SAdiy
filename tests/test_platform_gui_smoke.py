@@ -310,7 +310,7 @@ def test_adapter_shapes_read_the_picture():
     (w, h), shapes = bench_core.adapter_shapes(bench_core.adapter_figure(pinmap_ebaz.EBAZ))
     assert (w, h) == (1560, 1140)
     kinds = [s.kind for s in shapes]
-    assert kinds.count("text") == 322 and kinds.count("circle") == 72 and kinds.count("rect") == 7     # page left out
+    assert kinds.count("text") == 318 and kinds.count("circle") == 71 and kinds.count("rect") == 7     # page left out
     assert any(s.kind == "circle" and s.dash for s in shapes)
     assert any(s.kind == "text" and s.anchor == "end" for s in shapes)
 
@@ -366,9 +366,9 @@ def test_adapter_regions_cover_every_signal_pin_of_the_picture():
                and p.name not in ("NC",)}
     assert signals <= ids, sorted(signals - ids)
     assert {"DATA2.5", "DATA2.7", "DATA2.8", "DATA2.9", "DATA3.18", "DATA3.15", "DATA3.17", "DATA3.20",
-            "DATA3.16", "DATA3.13", "DATA3.14", "DATA3.11"} <= ids              # LEDs, keys and the LCD pins
+            "DATA3.16", "DATA3.13", "DATA3.14", "DATA3.11"} <= ids              # spare PL IOs (the old LCD, LEDs and keys are gone)
     assert {f"DATA1.{n}" for n in (5, 6, 7, 8, 9, 11, 13, 14, 15, 16, 17, 18, 19, 20)} <= ids      # the AD9226 block
-    # points taken from the picture (long header, new adapter board): adf4351_dat, adf4351_le, LED1, KEY1, "lcd_cs", empty
+    # points taken from the picture (long header, new adapter board): adf4351_dat, adf4351_le, two spare balls, empty
     assert bench_core.adapter_hit(regions, 597, 686) == "DATA3.5"
     assert bench_core.adapter_hit(regions, 411, 686) == "DATA3.6"
     assert bench_core.adapter_hit(regions, 592, 418) == "DATA2.5"
@@ -385,7 +385,7 @@ def test_clicking_the_adapter_picture_selects_the_pin(app):
         view.resize(900, 560)
         QtTest.QTest.mouseClick(view, QtCore.Qt.LeftButton, pos=view.to_widget(597, 686))      # adf4351_dat
         assert tab.selected == "DATA3.5" and view.selected == "DATA3.5" and tab.canvas.selected == "DATA3.5"
-        QtTest.QTest.mouseClick(view, QtCore.Qt.LeftButton, pos=view.to_widget(412, 872))      # KEY1
+        QtTest.QTest.mouseClick(view, QtCore.Qt.LeftButton, pos=view.to_widget(412, 872))      # a spare ball
         assert tab.selected == "DATA3.18"
         QtTest.QTest.mouseClick(view, QtCore.Qt.LeftButton, pos=view.to_widget(1200, 800))     # nothing there
         assert tab.selected == "DATA3.18"

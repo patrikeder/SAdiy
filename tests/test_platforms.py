@@ -89,31 +89,26 @@ def _toml_signals():
     return {s["name"]: s for s in tomllib.loads(PINS_TOML.read_text())["signal"]}
 
 
-UNLISTED_BALLS = {("DATA2", 11)}                # K18: free, no port
-
-
 def test_ebaz_pin_map_agrees_with_pins_toml():
-    """pins.toml is the master list of the PCB and the XDC; pinmap_ebaz copies balls and port names."""
+    """pins.toml is the master list of the PCB and the XDC; pinmap_ebaz copies balls and port names. A ball that no
+    port uses (the old adapter's LCD, LEDs and keys are gone) has no role in the pin map either."""
     by_pin = {(s["connector"], s["pin"]): s for s in _toml_signals().values()}
+    roles = {"DATA1": pinmap_ebaz.DATA1_ROLES, "DATA2": pinmap_ebaz.DATA2_SIGNALS, "DATA3": pinmap_ebaz.DATA3_SIGNALS}
     for header, balls in pinmap_ebaz.BALLS.items():
         for number, ball in balls.items():
-            if (header, number) not in by_pin:          # a ball no port uses (K18 on the new adapter board's DATA2)
-                assert (header, number) in UNLISTED_BALLS, f"{header}.{number} is not in pins.toml"
+            if (header, number) not in by_pin:
+                assert number not in roles[header], f"{header}.{number} has a role but no port in pins.toml"
                 continue
             assert by_pin[(header, number)]["ball"] == ball, f"{header}.{number}"
-    for header, signals in (("DATA2", pinmap_ebaz.DATA2_SIGNALS), ("DATA3", pinmap_ebaz.DATA3_SIGNALS)):
+    for header, signals in roles.items():
         for number, signal in signals.items():
             sig = by_pin[(header, number)]
-            assert sig["name"] == signal and sig.get("active", True), f"{header}.{number}"
-    for number, role in pinmap_ebaz.DATA2_ADAPTER.items():          # LEDs and KEY5: ports of adapter_ui.xdc, not active
-        assert by_pin[("DATA2", number)]["name"] == role
-    for number, role in pinmap_ebaz.DATA1_ROLES.items():
-        assert by_pin[("DATA1", number)]["name"] == role
-    for number, role in pinmap_ebaz.DATA3_ADAPTER.items():
-        assert by_pin[("DATA3", number)]["name"] == role
-    assert {n for (h, n) in by_pin if h == "DATA3"} == set(pinmap_ebaz.DATA3_ADAPTER) | set(pinmap_ebaz.DATA3_SIGNALS)
-    assert {n for (h, n) in by_pin if h == "DATA2"} == (set(pinmap_ebaz.DATA2_SIGNALS) | set(pinmap_ebaz.DATA2_ADAPTER)
-                                                          | {6})                       # J18 spare_d2_6
+            assert sig["name"] == signal, f"{header}.{number}"
+            assert sig.get("active", True) or header == "DATA1", f"{header}.{number}"     # the AD9226 ports are ADC_PADS only
+    assert {n for (h, n) in by_pin if h == "DATA3"} == set(pinmap_ebaz.DATA3_SIGNALS)
+    assert {n for (h, n) in by_pin if h == "DATA2"} - set(pinmap_ebaz.DATA2_SIGNALS) <= {6}      # J18 spare_d2_6, inactive
+    names = " ".join(_toml_signals())
+    assert "lcd_" not in names and "led[" not in names and "keys[" not in names
 
 
 # ---------------------------------------------------------------- bench on the EBAZ map

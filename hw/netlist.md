@@ -49,7 +49,7 @@ BBB = BeagleBone Black headers P8 and P9. RPi = 40-pin header (physical pin numb
 
 - BBB: P9.11-P9.16, P8.7 to P8.19 and P8.26 (GPIO; the adapter board as drawn still routes P8.7-P8.12 to the PE4302 header), SPI1 (P9.28-31), AIN1-AIN6, UART1 (P9.24/26).
 - RPi: SPI0 CE1 (pin 26), GPIO 17/27/22/23/24/25, UART (pins 8/10).
-- EBAZ: DATA2.14 to 17, .13 and .19 are spare EMIO GPIO 0..5 (the former PE4302 lines); DATA2.6 (J18), DATA2.11 (K18) and every free pin of DATA3 are spare PL IOs (not in the bitstream); DATA1 is the AD9226 module (Phase 4).
+- EBAZ: DATA2.14 to 17, .13 and .19 are spare EMIO GPIO 0..5 (the former PE4302 lines); DATA2.5 to .9 and .11 and every free pin of DATA3 are spare PL IOs (not in the bitstream); DATA1 is the AD9226 module (Phase 4).
 
 ## Ground and supply pins
 
