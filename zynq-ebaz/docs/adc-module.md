@@ -15,7 +15,7 @@ automatically); nothing here is measured yet. Items marked **check** need the mo
 | Supply | 5 V DC, 4.75 to 5.25 V (screw terminal or header) | an on-board regulator (photo: 3V3 pads, U5) makes 3.3 V |
 | Logic level | 3.3 V | answers user task U2 (DRVDD = 3.3 V) as far as the listing goes. **check** with a DMM on the module's 3V3 net |
 | Clock | none mentioned, no oscillator visible on the photo | the FPGA supplies it (CLK pin of the header); the example is Verilog for a Cyclone board |
-| Header | 2.54 mm, GND, +5 V, data, CLK | the pin labels are not legible on the photo. **Need:** a close-up or the seller's pin table before the adapter v2 is drawn |
+| Header | 2.54 mm, GND, +5 V, data, CLK | the pin labels are not legible on the photo. **Need:** a close-up or the seller's pin table before the cable to the new adapter board is made |
 | Coupling | not stated | **check** (AC or DC coupled; decides whether a bias path is needed after a bandpass; a low-pass passes DC) |
 | Size, weight | 54 x 37 x 23 mm, 16 g | |
 
@@ -62,26 +62,51 @@ Consequences:
 - The IF path at 50 MS/s is simulated since the front end exists (`tb_if`: tone through the front end at `div` 2,
   bit-exact tie-off). The CIC ratio doubles for the same RBW (R = 64 at 50 MS/s about R = 32 at 25 MS/s).
 
-## 4. Adapter v2 requirements (from this module)
+## 4. The new adapter board and the pins (2026-12-01)
 
-- The 14 DATA1 signals as in `rtl/vivado/pins.toml` (`adc_d[0..11]`, `adc_otr`, `adc_clk`: A20 B19 B20 C20 D20
-  D18 D19 F20 E19 F19 H18 H17, H16, K17) go straight to the module header; no LEDs, buzzer, UART header or HDMI on
-  those balls. This makes the HDMI-port proposal of `pinmap.md` unnecessary.
-- 5 V and GND to the module (wide enough for a few hundred mA), module supply filtered; the 3.3 V logic comes from
-  the module itself.
-- Series resistors on the data lines near the FPGA of 33 to 100 ohm, 33 to 47 ohm on `adc_clk` at the FPGA. The
-  220 ohm of the control lines is too much at 50 MHz (RC with the input capacitance).
-- Since register map 2.0 (2026-11-25) the PE4302 hangs on a PCF8574 on the I2C bus, so the six former PE4302 balls
-  (DATA2-14..19: J20 L16 L19 M18 L20 M20) are free for the adapter v2. The I2C bus (L17 / K18) stays.
-- Keep the cable between adapter and module short; sample delay is adjustable in the `adc_ad9226` module
+The user's new adapter board (photo `docs/20261201_223227.heic`) replaces the HelloFPGA board and the "adapter v2" that
+this section used to ask for. Its long header carries DATA1, DATA2 and DATA3 (pins 5..20) one after the other; the AD9226
+block is DATA1, rows 1..8, bank 35. Everything about the board, the balls and the reasoning is in `pinmap.md`
+(section "The new adapter board") and `pinmap-adapter.svg`; the constraint file is `rtl/fpga/constraints/adc_pins.xdc`.
+
+| Header row | Left | Right |
+|---|---|---|
+| 1 | H16 D0 | A20 D1 |
+| 2 | B20 D2 | B19 D3 |
+| 3 | 3.3 V | C20 D4 |
+| 4 | GND | H17 D5 |
+| 5 | D18 D6 | D20 D7 |
+| 6 | D19 D8 | H18 D9 |
+| 7 | E19 D10 | F20 D11 |
+| 8 | K17 OTR | F19 CLK |
+
+- **Order and balance:** D0..D11, OTR, CLK in the order of the header, read row by row; one bank; nothing else is
+  constrained on these balls (the LEDs moved to G20 H20 G19, KEY5 to J19; the UART header, buzzer and HDMI of the former
+  adapter are not on the new board's constrained pads). Package delay of the data balls 51.2 to 79.8 ps (spread 28.6 ps,
+  0.14 % of the 20 ns period), OTR on the worst ball (K17, 87.9 ps). Board traces are not known and not matched;
+  `FE_CFG.phase` absorbs fixed offsets. Each data pad has its own register in the I/O cell (`adc_d_q`, `adc_otr_q` in
+  `ebaz_sadiy_top.sv`, ADC_PADS builds only): the same short pad-to-register path on every line, one clock more latency than
+  the tie-off and generator sources (the first register of `adc_ad9226` sits behind the source mux and cannot be packed
+  into the I/O cell).
+- **Open: the module's header order.** The pin table is still missing (point 1 below); if the module's data pins
+  are not in D0..D11 order, change only `adc_pins.xdc` and `pins.toml` (and `pinmap_ebaz.py` of session L).
+- **Check before wiring:** continuity of each DATA1 ball to the new board's HDMI socket (the board has one; on the former
+  adapter eight of these balls were its HDMI pairs). A wired HDMI path is only a stub, but nothing with a sink may be
+  plugged in. 5 V and GND for the module (wide enough for a few hundred mA, filtered) come from the adapter's 5 V
+  input or a separate supply, not from the 3.3 V of the header's row 3; the 3.3 V logic comes from the module itself.
+- Series resistors on the data lines near the FPGA of 33 to 100 ohm, 33 to 47 ohm on `adc_clk` at the FPGA, would be
+  better than the 22 ohm of the EBAZ board alone; the new adapter board has none on the long header as far as the photo
+  shows. Keep the cable between adapter and module short; sample delay is adjustable in the `adc_ad9226` module
   (constant latency of 7 clock periods is not corrected).
+- Since register map 2.0 (2026-11-25) the PE4302 hangs on a PCF8574 on the I2C bus; the control signals (ADF4351 SPI,
+  lock detect, CE, I2C) are on the new board's short connector, so the long header is free for the ADC and expansion.
 
 ## 5. Open points
 
 1. Pin table of the module's header (photo is not legible). **User**
 2. Coupling, real input attenuation, 3V3 net with a DMM, mixer IF output level with the scope. **User at the bench**
 3. What load the AD831 IF port wants (datasheet or module photo). **Open**
-4. ~~Register map 1.3~~ done 2026-11-23 (section 6). Left: the pins (ADC_PADS build) after the adapter v2, the
+4. ~~Register map 1.3~~ done 2026-11-23 (section 6). Left: the pins (ADC_PADS build, mapped to the new adapter board 2026-12-01, not tried on the board), the
    capture phase against the module on the bench, the real-ADC bring-up stage (`fe` with src 2).
 5. `ebaz4205-zynq-plan.md` appendix E still says "the module attenuates its input by about 8.4 dB" and
    "DRVDD = 3.3 V to check"; this file has the newer facts.
@@ -90,16 +115,16 @@ Consequences:
 
 The engine has an ADC front end (`rtl/src/adc_fe.sv`, `rtl-spec.md` section 8d, registers `FE_CFG`, `FE_TIE`,
 `FE_TG_INC`, `FE_STAT`; `VERSION` >= 0x00010003 tells software it exists). It runs without the module and without
-pins, so the whole path can be tested before the adapter v2 exists:
+pins, so the whole path can be tested before the module is wired:
 
 | `FE_CFG.src` | Data lines | Use |
 |---|---|---|
 | 0 | tie-off (`FE_TIE`) | constant stream: bit-exact IF path result, OTR path |
 | 1 | traffic generator: ramp / walking one / tone / constant | clock, capture, conversion, data-line order (walking one), IF path at 50 MS/s |
-| 2 | pins (`adc_d`, `adc_otr`) | the module; needs a build with `SADIY_ADC_PADS=1` and the adapter v2 |
+| 2 | pins (`adc_d`, `adc_otr`) | the module; needs a build with `SADIY_ADC_PADS=1` and the module wired to DATA1 (section 4) |
 
 Pins in the default build: none for the ADC (data lines tied to 0x800, no `adc_clk` pad). `adc_pins.xdc` has the
-14 DATA1 balls of pins.toml ready; it is not used until the adapter v2 and the module's header order are known.
+14 DATA1 balls of pins.toml in the bit order of the new adapter board's header (section 4); it is not used by the default build.
 
 Use on the board (after loading the 1.3 bitstream): `./run.sh fe` runs the checks above automatically (no module
 needed). To look at the generator in the GUI: the virtual spectrum of session L still uses the sample generator;

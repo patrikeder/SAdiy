@@ -24,6 +24,55 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 **2026-11-25: register map 2.0 built (not on the board): PE4302 through a PCF8574 on the I2C bus, ADS1115 reader and direct PE4302 pins removed; xsim, pytest (1007), lint pass; bitstream timing met. Map 1.3 ran on the board on 2026-11-24 (`fe` 19/19, `lock adc` with a real ADF4351 LD, virtual spectrum). Not tested: map 2.0 on the board, a real PCF8574, the AD9226 module and its pins, RF through the chain.**
 
+## 2026-12-01 pins for the new adapter board (user request, photo `docs/20261201_223227.heic`)
+
+User: map the ADC pins to the new board "in a timing and pinning nice way (balanced timing, still pins next to each other)",
+move SPI and I2C to the short connector, keep the long header for ADC data and expansion, update RTL, SVGs and documents,
+then tell L to update the software.
+
+- **The board** (from the photo): long header 2x24 = DATA1/2/3 pins 5..20 one after the other (row = even pin left, odd pin
+  right; pin 10 = 3.3 V, pin 12 = GND on the board), short connector 2x9 = the 14 DATA3 balls plus L20 and L17, pin 1 = 3.3 V.
+  Silk of column 3 reads P19, must be P18. The board also has an HDMI socket, 4 LEDs, 4 keys and a `LED_KEY` header; their
+  wiring to FPGA balls is not known (to check with a meter).
+- **New map** (`rtl/vivado/pins.toml`, L's file, edited by R at the user's request; `ebaz4205.xdc` regenerated, snapshot and
+  `adapter_ui.xdc` / `adc_pins.xdc` follow): AD9226 = DATA1 = long header rows 1..8, bit order along the header (D0 H16, D1 A20,
+  D2 B20, D3 B19, D4 C20, D5 H17, D6 D18, D7 D20, D8 D19, D9 H18, D10 E19, D11 F20, OTR K17, CLK F19); control on the short
+  connector (ADF4351 clk L20, dat M19, le N20, ld M17, ce V20; I2C scl L17 (unchanged), sda P18); spare GPIO 4 moved L20 -> K19;
+  LED1..3 H18 K17 E19 -> G20 H20 G19; KEY5 V20 -> J19. Display and KEY1..KEY4 unchanged. EMIO numbers, PS7 and boot image
+  unchanged: only the bitstream has to be loaded.
+- **Balance**: package delay per ball from Vivado (`MAX_DELAY` of the package pin, femtoseconds read as ps), now columns
+  `min_delay_ps,max_delay_ps` of `rtl/fpga/clg400_pins.csv` (`dump_package.tcl`). Data balls 51.2 .. 79.8 ps (28.6 ps, 0.14 % of
+  20 ns), OTR on the worst ball K17 (87.9 ps). Moving OTR/CLK to the extremes would save 3.6 ps and break the straight order: not done.
+  Board traces unknown, not matched.
+- **Found and fixed on the way**: the first ADC_PADS build ever run (it was only prepared) gave 13 critical warnings: the IOB property
+  on `u_fe/u_adc/p1_reg` is impossible because `adc_fe` puts the source mux between pad and register. The top now has one input
+  register per data pad (`adc_d_q`, `adc_otr_q`, `(* IOB = "TRUE" *)`, ADC_PADS only); all 13 are ILOGIC input flops in the routed
+  design; one clock more latency than sources 0 and 1 (absorbed by `FE_CFG.phase`). Not simulated (the board top has no
+  testbench); the default build does not contain it.
+- **Pictures and tables**: `gen_pinmap.py` now draws the new board (`pinmap-adapter.svg`: long header with package delays, short
+  connector, AD9226 table, moved signals), the HelloFPGA adapter drawing and the HDMI proposal are gone. The ball text keeps the
+  form "BALL . bank N" with the signal name above it: `src/sadiy/ui/bench_core.adapter_regions` (session L's GUI) reads the picture.
+  `pinmap.md` has the long header row by row, the short connector, what moved, the AD9226 table.
+- Verified: `gen_xdc --check`, `gen_pinmap --check`, `gen_blockdiagram --check`, `check_pins.sh` identical; default build WNS +0.54 ns,
+  WHS +0.04 ns, 2882 LUT (16.4 %), 3166 FF, 12.5 BRAM tiles, 4 DSP, 0 critical warnings, `ebaz_sadiy.bit.bin` md5 16f2c384ef41b5d406f33d7d3ba0506d
+  (built twice, bit-identical; the 20:14 bitstream of map 2.0 was 5e61bd8b..., so the pins really changed it), `check_ps7.sh` identical; ADC_PADS build (with the input registers) WNS +1.81 ns,
+  WHS +0.02 ns, 0 critical warnings; 5 tests of session L's files fail until L follows (listed below).
+- **For L**: `src/sadiy/pinmap_ebaz.py` (`DATA2_SIGNALS`, `DATA1_ROLES`, `DATA3_ADAPTER`, `SPARE_EMIO`, the `NETS` pin ids of SYN_*
+  and I2C_*, notes), `tests/test_platforms.py::test_ebaz_pin_map_agrees_with_pins_toml`, the four adapter-picture tests in
+  `tests/test_platform_gui_smoke.py` (picture is 1560 x 1140 now, new coordinates), `hw/netlist.md` and the diagrams, the repo-wide
+  documents that name the old balls or "adapter v2" (CLAUDE.md, `hw/`, `docs/`). R changed one L test: `zynq-ebaz/sw/tests/test_pins_xdc.py`
+  (pe4302_v[4] is DATA2-13 now).
+- Not done: nothing is tested on the board; the module's header order is still unknown; whether HDMI, LED or key parts load the DATA1 balls
+  is not known; the default bitstream has no ADC pads.
+
+## 2026-12-01 PCF8574 at 0x25, on 5 V behind a level shifter (user facts, relayed by L, on main as 99acb36)
+
+Text only, no RTL logic or reset value changed, no new bitstream: `ATT_I2C.addr` still resets to 0x27 and software
+writes the configured address. Updated: `rtl-spec.md` section 9, the `ATT_I2C.addr` doc string in `regmap.toml`,
+`gen_pinmap.py` / `pinmap*.{md,svg}`, `gen_blockdiagram.py` / `blockdiagram.svg`, the `data2_pins.xdc` snapshot (one
+comment), a comment in `make_bringup_pkg.sh`. `ebaz_pl_model.py` keeps 0x27. Open (L told the user): the PE4302
+module was reported on 5 V; per L's reading of datasheet 70/0056~02D the supply's absolute maximum is 4.0 V.
+
 ## 2026-11-25 register map 2.0: PE4302 through a PCF8574, ADS1115 removed (user decision)
 
 User: "Remove ADS1115 and the direct GPIO connection to PE4302 ... replaced with a PCF8574 on I2C (so keep the I2C

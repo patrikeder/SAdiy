@@ -2,6 +2,8 @@
 
 > **Changed 2026-11-25 (user decision):** the ADS1115 is removed and the PE4302 is driven by a PCF8574 on I2C instead of six lines on DATA2-14..19 (register map 2.0). Where this plan speaks of an ADS1115, of PE4302 pins or of `PE4302_MANUAL` / `PIN_STATE.pe_*`, it is history; the current state is in `rtl-spec.md`, `adc-module.md` and `STATUS-linux.md`.
 
+> **Changed 2026-12-01 (user, new adapter board):** the pins were remapped to the new board's long header and short connector: the AD9226 block is DATA1 in header order (D0 H16, D1 A20, D2 B20, D3 B19, D4 C20, D5 H17, D6 D18, D7 D20, D8 D19, D9 H18, D10 E19, D11 F20, OTR K17, CLK F19), the ADF4351 SPI, lock detect, CE and I2C are on the short connector (L20 M19 N20 M17 V20; L17 P18). Appendix D below is history; the current map is `pinmap.md` (section "The new adapter board") and `rtl/vivado/pins.toml`.
+
 Written 2026-11-14, replaces the 2026-11-13 plan. Audience: the Claude Code project that owns the SAdiy repo (`/media/patrik/Workspaces/uC/SAdiy`). Read this file first, then `repo-status.md` and `chain-review-supplies-sw-plan.md`. Where the repo has moved on since those notes (dated 2026-11-01), the repo is the source of truth. Items marked (verify) come from web research or general knowledge, not from a schematic or datasheet check.
 
 ## 0. Status and ground rules
@@ -262,7 +264,7 @@ FSM per point: LOAD -> ATT (set OR(old,new), wait T_ATT_GAP_CYC, set new) -> SYN
 ## Appendix C: resource budget (typical values, LUT / DSP / BRAM36)
 Stage A minimal: AXI glue 1.2k/0/0; engine incl. SPI and table 0.8k/0/4; detector path 0.5k/1/0; DMA (only if used) 1.5k/0/2. Stage B: AD9226 interface 0.3k; NCO + mixer 0.5k/3/1; CIC 1.5k; FIR sets 1k/6/3; power/log 0.5k/2/1; 4096-point FFT with window and buffers 3k/10/16; ILA 1k/0/8. F3 replaces these by measured numbers.
 
-## Appendix D: pin map proposal (adapter v2 defines the final map; S2 verifies against the schematic)
+## Appendix D: pin map proposal (history: replaced on 2026-12-01 by the map for the new adapter board, see `pinmap.md`)
 Balls from the community pinout table. All LVCMOS33.
 - DATA1 (AD9226): D0 1-5 A20, D1 1-7 B19, D2 1-8 B20, D3 1-9 C20, D4 1-13 D20, D5 1-14 D18, D6 1-16 D19, D7 1-17 F20, D8 1-18 E19, D9 1-19 F19, D10 1-15 H18, D11 1-11 H17, OTR 1-6 H16, ADC_CLK 1-20 K17
 - DATA2 (control): ADF4351 CLK 2-5 G20, DAT 2-7 G19, LE 2-8 H20, LD 2-9 J19, CE 2-13 K19; PE4302 V1..V6 2-14 J20, 2-15 L16, 2-16 L19, 2-17 M18, 2-18 L20, 2-19 M20; I2C SCL 2-20 L17, SDA 2-11 K18; spare 2-6 J18
