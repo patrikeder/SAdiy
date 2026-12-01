@@ -62,6 +62,34 @@ Consequences:
 - The IF path at 50 MS/s is simulated since the front end exists (`tb_if`: tone through the front end at `div` 2,
   bit-exact tie-off). The CIC ratio doubles for the same RBW (R = 64 at 50 MS/s about R = 32 at 25 MS/s).
 
+### 3a. A 10 MHz low-pass module in front of the ADC (user, 2026-12-01)
+
+The user added a 10 MHz low-pass module before the ADC and can add one more 30 MHz module if needed. The module's type is
+not recorded; the ideal numbers below assume the same class as the 30 MHz one (7th order Chebyshev, 1 dB ripple, cutoff =
+ripple edge; if the 10 MHz is the -3 dB point the values are about 2.5 dB worse at 10.7 MHz). Ideal attenuation, real modules
+stop at about 70 dB:
+
+| frequency | 10 MHz module | one 30 MHz module | meaning |
+|---|---|---|---|
+| 9.2 MHz (low edge of the DDC window at IF 10.7) | 0.9 dB | 0.7 dB | |
+| **10.7 MHz (the IF)** | **11 dB** | 0.3 dB | the IF sits above the cutoff |
+| 12.2 MHz (high edge of the window) | 28 dB | 0 dB | 27 dB tilt across the +-1.5 MHz window |
+| 11.8 .. 14.8 MHz (fold band at 25 MS/s) | 24 .. 46 dB | 0 dB | |
+| 27.8 .. 30.8 MHz (fold band at 40 MS/s) | 70 dB (real) | 1 .. 4 dB | |
+| 37.8 .. 40.8 MHz (fold band at 50 MS/s) | 70 dB (real) | 31 .. 38 dB | |
+
+- **Alias protection is no longer the problem:** the 10 MHz module alone gives about 70 dB at the 50 MS/s fold band, more
+  than the two 30 MHz modules (about 62 dB). An additional 30 MHz module would add nothing there.
+- **The IF is.** The IF is 10.7 MHz because of the ceramic filter that is no longer in the design, and the DDC window
+  (+-1.5 MHz) would sit on the steep edge of the 10 MHz module: about 11 dB loss at the IF and a 27 dB slope across
+  the window, which flatness calibration can only partly take out and which costs dynamic range at the high edge.
+  Options: (1) lower the IF to about 5..7 MHz (`[rf] if_hz`, the LO presets and `IF_NCO` follow; the window then
+  stays in the flat part: 4 MHz +-1.5 MHz is below the cutoff, and the fold band at 50 MS/s stays far away); the
+  image of the low-IF mixer is then 2 x IF = 10..14 MHz from the wanted signal instead of 21.4 MHz, which only matters
+  for `image_reject` and strong signals close to the tuned frequency; (2) keep 10.7 MHz and use the 30 MHz modules only
+  (the 10 MHz module out); (3) measure the module's real response at 9..13 MHz first (signal generator or the
+  ADF4351 into the module, scope on the output). Nothing is decided; no software or RTL setting was changed.
+
 ## 4. The new adapter board and the pins (2026-12-01)
 
 The user's new adapter board (photo `docs/20261201_223227.heic`) replaces the HelloFPGA board and the "adapter v2" that
