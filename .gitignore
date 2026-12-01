@@ -13,5 +13,6 @@ cal/*.json
 captures/
 *.sr
 *.csv
+!zynq-ebaz/rtl/fpga/clg400_pins.csv
 # personal Claude Code overrides (a shared .claude/settings.json, if any, is committed)
 .claude/settings.local.json
