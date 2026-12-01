@@ -90,7 +90,7 @@ stop at about 70 dB:
   (the 10 MHz module out); (3) measure the module's real response at 9..13 MHz first (signal generator or the
   ADF4351 into the module, scope on the output). Nothing is decided; no software or RTL setting was changed.
 
-## 4. The new adapter board and the pins (2026-12-01)
+## 4. The new adapter board and the pins (2026-12-01, order changed 2026-12-02)
 
 The user's new adapter board (photo `docs/20261201_223227.heic`) replaces the HelloFPGA board and the "adapter v2" that
 this section used to ask for. Its long header carries DATA1, DATA2 and DATA3 (pins 5..20) one after the other; the AD9226
@@ -99,25 +99,32 @@ block is DATA1, rows 1..8, bank 35. Everything about the board, the balls and th
 
 | Header row | Left | Right |
 |---|---|---|
-| 1 | H16 D0 | A20 D1 |
-| 2 | B20 D2 | B19 D3 |
-| 3 | 3.3 V | C20 D4 |
-| 4 | GND | H17 D5 |
-| 5 | D18 D6 | D20 D7 |
-| 6 | D19 D8 | H18 D9 |
-| 7 | E19 D10 | F20 D11 |
-| 8 | K17 OTR | F19 CLK |
+| 1 | H16 D0 | A20 CLK |
+| 2 | B20 D2 | B19 D1 |
+| 3 | 3.3 V | C20 D3 |
+| 4 | GND | H17 D4 |
+| 5 | D18 D6 | D20 D5 |
+| 6 | D19 D8 | H18 D7 |
+| 7 | E19 D10 | F20 D9 |
+| 8 | K17 OTR | F19 D11 |
 
-- **Order and balance:** D0..D11, OTR, CLK in the order of the header, read row by row; one bank; nothing else is
+The rows are the pairs of the module's own header P2 (photo `docs/20261202_000500.heic`, read from the silk): P2 is
+2 x 10 with +5V, GND on one end and GND on the other, and between them the pairs D0 | CLK, D2 | D1, D4 | D3, D6 | D5,
+D8 | D7, D10 | D9, OTR | D11 (first signal on the row that also carries the even bits). The first version of the map ran D0..D11,
+OTR, CLK through the rows, which put CLK at the far end, away from D0 / D1 where the module has it (user, 2026-12-02).
+- **Order and balance:** the module's pairs row by row (CLK next to D0 and D1, as on the module); the left column carries
+  D0 D2 D6 D8 D10 OTR, the right one CLK D1 D3 D4 D5 D7 D9 D11 (D4 is the one even bit on the right: the left column has only
+  six free balls, and the pair D4 | D3 is split by the 3.3 V / GND rows); one bank; nothing else is
   constrained on these balls (the former adapter's LEDs, keys and display are gone from the pin map; its UART header, buzzer and HDMI are not on
-  the new board's constrained pads). Package delay of the data balls 51.2 to 79.8 ps (spread 28.6 ps,
-  0.14 % of the 20 ns period), OTR on the worst ball (K17, 87.9 ps). Board traces are not known and not matched;
+  the new board's constrained pads). Package delay of the data balls 51.2 to 76.2 ps (spread 25.0 ps,
+  0.12 % of the 20 ns period), OTR on the worst ball (K17, 87.9 ps), CLK on A20 (79.8 ps). Board traces are not known and not matched;
   `FE_CFG.phase` absorbs fixed offsets. Each data pad has its own register in the I/O cell (`adc_d_q`, `adc_otr_q` in
   `ebaz_sadiy_top.sv`, ADC_PADS builds only): the same short pad-to-register path on every line, one clock more latency than
   the tie-off and generator sources (the first register of `adc_ad9226` sits behind the source mux and cannot be packed
   into the I/O cell).
-- **Open: the module's header order.** The pin table is still missing (point 1 below); if the module's data pins
-  are not in D0..D11 order, change only `adc_pins.xdc` and `pins.toml` (and `pinmap_ebaz.py` of session L).
+- **Module header:** read from the photo's silk (2026-12-02); if a wire turns out to be on another pin, change only
+  `adc_pins.xdc` and `pins.toml` (and `pinmap_ebaz.py` of session L). With a mirrored plug the pairs stay in their rows and only
+  swap sides. Check D0 / CLK with a meter before the first power-up.
 - **Check before wiring:** continuity of each DATA1 ball to the new board's HDMI socket (the board has one; on the former
   adapter eight of these balls were its HDMI pairs). A wired HDMI path is only a stub, but nothing with a sink may be
   plugged in. 5 V and GND for the module (wide enough for a few hundred mA, filtered) come from the adapter's 5 V
@@ -152,7 +159,7 @@ pins, so the whole path can be tested before the module is wired:
 | 2 | pins (`adc_d`, `adc_otr`) | the module; needs a build with `SADIY_ADC_PADS=1` and the module wired to DATA1 (section 4) |
 
 Pins in the default build: none for the ADC (data lines tied to 0x800, no `adc_clk` pad). `adc_pins.xdc` has the
-14 DATA1 balls of pins.toml in the bit order of the new adapter board's header (section 4); it is not used by the default build.
+14 DATA1 balls of pins.toml in the pairs of the module's header (section 4); it is not used by the default build.
 
 Use on the board (after loading the 1.3 bitstream): `./run.sh fe` runs the checks above automatically (no module
 needed). To look at the generator in the GUI: the virtual spectrum of session L still uses the sample generator;

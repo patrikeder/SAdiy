@@ -6,19 +6,19 @@ Reference: EBAZ4205 (XC7Z010-CLG400), expansion connectors DATA1..3 (2.0 mm, 2x1
 
 | Connector pin | FPGA ball | Bank | I/O name | Signal | Dir | Function | Status | EMIO / note |
 |---|---|---|---|---|---|---|---|---|
-| DATA1-5 | A20 | 35 | IO_L2N_T0_AD8N_35 | `adc_d[1]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 1 |
+| DATA1-5 | A20 | 35 | IO_L2N_T0_AD8N_35 | `adc_clk` | out | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 clock out (module P2 row 1, next to D0 and D1): fabric register driven as data, no fixed clock relation (timing.xdc style) |
 | DATA1-6 | H16 | 35 | IO_L13P_T2_MRCC_35 | `adc_d[0]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 0 |
-| DATA1-7 | B19 | 35 | IO_L2P_T0_AD8P_35 | `adc_d[3]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 3 |
+| DATA1-7 | B19 | 35 | IO_L2P_T0_AD8P_35 | `adc_d[1]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 1 |
 | DATA1-8 | B20 | 35 | IO_L1N_T0_AD0N_35 | `adc_d[2]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 2 |
-| DATA1-9 | C20 | 35 | IO_L1P_T0_AD0P_35 | `adc_d[4]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 4 |
-| DATA1-11 | H17 | 35 | IO_L13N_T2_MRCC_35 | `adc_d[5]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 5 |
-| DATA1-13 | D20 | 35 | IO_L4N_T0_35 | `adc_d[7]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 7 |
+| DATA1-9 | C20 | 35 | IO_L1P_T0_AD0P_35 | `adc_d[3]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 3 |
+| DATA1-11 | H17 | 35 | IO_L13N_T2_MRCC_35 | `adc_d[4]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 4 |
+| DATA1-13 | D20 | 35 | IO_L4N_T0_35 | `adc_d[5]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 5 |
 | DATA1-14 | D18 | 35 | IO_L3N_T0_DQS_AD1N_35 | `adc_d[6]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 6 |
-| DATA1-15 | H18 | 35 | IO_L14N_T2_AD4N_SRCC_35 | `adc_d[9]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 9 |
+| DATA1-15 | H18 | 35 | IO_L14N_T2_AD4N_SRCC_35 | `adc_d[7]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 7 |
 | DATA1-16 | D19 | 35 | IO_L4P_T0_35 | `adc_d[8]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 8 |
-| DATA1-17 | F20 | 35 | IO_L15N_T2_DQS_AD12N_35 | `adc_d[11]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 11 |
+| DATA1-17 | F20 | 35 | IO_L15N_T2_DQS_AD12N_35 | `adc_d[9]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 9 |
 | DATA1-18 | E19 | 35 | IO_L5N_T0_AD9N_35 | `adc_d[10]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 10 |
-| DATA1-19 | F19 | 35 | IO_L15P_T2_DQS_AD12P_35 | `adc_clk` | out | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 clock out: fabric register driven as data, no fixed clock relation (timing.xdc style) |
+| DATA1-19 | F19 | 35 | IO_L15P_T2_DQS_AD12P_35 | `adc_d[11]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 11 |
 | DATA1-20 | K17 | 35 | IO_L12P_T1_MRCC_35 | `adc_otr` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 OTR (over-range); worst package delay of the block on purpose |
 | DATA2-6 | J18 | 35 | IO_L14P_T2_AD4P_SRCC_35 | `spare_d2_6` | inout | spare | planned | spare |
 | DATA2-13 | K19 | 35 | IO_L10P_T1_AD11P_35 | `pe4302_v[4]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 4 (was PE4302 V5 until 2026-11-25; moved from L20 on 2026-12-01) |
@@ -75,7 +75,7 @@ The user's new adapter board (photo `docs/20261201_223227.heic`, 2026-12-01) rep
 
 Allocation (user wish 2026-12-01: ADC data together and straight on the long header, SPI and I2C on the short connector, the rest of the long header for expansion):
 
-- **DATA1 block (rows 1..8, bank 35) = the AD9226**: 14 signals in one block, in bit order, nothing else constrained on those balls.
+- **DATA1 block (rows 1..8, bank 35) = the AD9226**: 14 signals in one block, row by row as the module's header pairs, nothing else constrained on those balls.
 - **Short connector = control**: ADF4351 SPI and lock detect, I2C, CE; the balls of it that carry nothing are free.
 - **DATA2 block = spare GPIO** (names `pe4302_v[n]`); every ball that has no signal in the tables is unconstrained and free for expansion.
 - Only functions that exist on the new board are mapped (user, 2026-12-01): the former adapter's display, LEDs and keys are gone from the pin map (table "Dropped" below).
@@ -84,14 +84,14 @@ Allocation (user wish 2026-12-01: ADC data together and straight on the long hea
 
 | Row | Connector | Left pin | Ball | Signal | Right pin | Ball | Signal | Bank (left / right) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | DATA1 | 6 | H16 | `adc_d[0]` | 5 | A20 | `adc_d[1]` | 35 / 35 |
-| 2 | DATA1 | 8 | B20 | `adc_d[2]` | 7 | B19 | `adc_d[3]` | 35 / 35 |
-| 3 | DATA1 | 10 | 3V3 | 3V3 | 9 | C20 | `adc_d[4]` |  / 35 |
-| 4 | DATA1 | 12 | GND | GND | 11 | H17 | `adc_d[5]` |  / 35 |
-| 5 | DATA1 | 14 | D18 | `adc_d[6]` | 13 | D20 | `adc_d[7]` | 35 / 35 |
-| 6 | DATA1 | 16 | D19 | `adc_d[8]` | 15 | H18 | `adc_d[9]` | 35 / 35 |
-| 7 | DATA1 | 18 | E19 | `adc_d[10]` | 17 | F20 | `adc_d[11]` | 35 / 35 |
-| 8 | DATA1 | 20 | K17 | `adc_otr` | 19 | F19 | `adc_clk` | 35 / 35 |
+| 1 | DATA1 | 6 | H16 | `adc_d[0]` | 5 | A20 | `adc_clk` | 35 / 35 |
+| 2 | DATA1 | 8 | B20 | `adc_d[2]` | 7 | B19 | `adc_d[1]` | 35 / 35 |
+| 3 | DATA1 | 10 | 3V3 | 3V3 | 9 | C20 | `adc_d[3]` |  / 35 |
+| 4 | DATA1 | 12 | GND | GND | 11 | H17 | `adc_d[4]` |  / 35 |
+| 5 | DATA1 | 14 | D18 | `adc_d[6]` | 13 | D20 | `adc_d[5]` | 35 / 35 |
+| 6 | DATA1 | 16 | D19 | `adc_d[8]` | 15 | H18 | `adc_d[7]` | 35 / 35 |
+| 7 | DATA1 | 18 | E19 | `adc_d[10]` | 17 | F20 | `adc_d[9]` | 35 / 35 |
+| 8 | DATA1 | 20 | K17 | `adc_otr` | 19 | F19 | `adc_d[11]` | 35 / 35 |
 | 9 | DATA2 | 6 | J18 | `spare_d2_6` | 5 | G20 | free | 35 / 35 |
 | 10 | DATA2 | 8 | H20 | free | 7 | G19 | free | 35 / 35 |
 | 11 | DATA2 | 10 | 3V3 | 3V3 | 9 | J19 | free |  / 35 |
@@ -145,28 +145,28 @@ The AD9226 pins (`adc_d[0..11]`, `adc_otr`, `adc_clk`) moved to DATA1 as the nex
 
 Built only with `SADIY_ADC_PADS=1` (constraints `rtl/fpga/constraints/adc_pins.xdc`); the default bitstream has no ADC pins and its front end runs on the tie-off or the traffic generator. Package delay = Vivado's `MAX_DELAY` of the package pin (femtoseconds in the 7 series database, read as ps); it is the flight time inside the chip package, not the board.
 
-| Signal | Ball | Header row, side | Connector pin | Bank | I/O name | Package delay (ps, max) |
-|---|---|---|---|---|---|---|
-| `adc_d[0]` | H16 | 1 left | DATA1-6 | 35 | IO_L13P_T2_MRCC_35 | 53.3 |
-| `adc_d[1]` | A20 | 1 right | DATA1-5 | 35 | IO_L2N_T0_AD8N_35 | 79.8 |
-| `adc_d[2]` | B20 | 2 left | DATA1-8 | 35 | IO_L1N_T0_AD0N_35 | 73.2 |
-| `adc_d[3]` | B19 | 2 right | DATA1-7 | 35 | IO_L2P_T0_AD8P_35 | 76.2 |
-| `adc_d[4]` | C20 | 3 right | DATA1-9 | 35 | IO_L1P_T0_AD0P_35 | 71.3 |
-| `adc_d[5]` | H17 | 4 right | DATA1-11 | 35 | IO_L13N_T2_MRCC_35 | 54.7 |
-| `adc_d[6]` | D18 | 5 left | DATA1-14 | 35 | IO_L3N_T0_DQS_AD1N_35 | 51.2 |
-| `adc_d[7]` | D20 | 5 right | DATA1-13 | 35 | IO_L4N_T0_35 | 71.2 |
-| `adc_d[8]` | D19 | 6 left | DATA1-16 | 35 | IO_L4P_T0_35 | 73.2 |
-| `adc_d[9]` | H18 | 6 right | DATA1-15 | 35 | IO_L14N_T2_AD4N_SRCC_35 | 71.4 |
-| `adc_d[10]` | E19 | 7 left | DATA1-18 | 35 | IO_L5N_T0_AD9N_35 | 71.6 |
-| `adc_d[11]` | F20 | 7 right | DATA1-17 | 35 | IO_L15N_T2_DQS_AD12N_35 | 63.1 |
-| `adc_otr` | K17 | 8 left | DATA1-20 | 35 | IO_L12P_T1_MRCC_35 | 87.9 |
-| `adc_clk` | F19 | 8 right | DATA1-19 | 35 | IO_L15P_T2_DQS_AD12P_35 | 63.4 |
+| Signal | Module P2 row | Ball | Header row, side | Connector pin | Bank | I/O name | Package delay (ps, max) |
+|---|---|---|---|---|---|---|---|
+| `adc_d[0]` | D0 / CLK | H16 | 1 left | DATA1-6 | 35 | IO_L13P_T2_MRCC_35 | 53.3 |
+| `adc_clk` | D0 / CLK | A20 | 1 right | DATA1-5 | 35 | IO_L2N_T0_AD8N_35 | 79.8 |
+| `adc_d[2]` | D2 / D1 | B20 | 2 left | DATA1-8 | 35 | IO_L1N_T0_AD0N_35 | 73.2 |
+| `adc_d[1]` | D2 / D1 | B19 | 2 right | DATA1-7 | 35 | IO_L2P_T0_AD8P_35 | 76.2 |
+| `adc_d[3]` | D4 / D3 | C20 | 3 right | DATA1-9 | 35 | IO_L1P_T0_AD0P_35 | 71.3 |
+| `adc_d[4]` | D4 / D3 | H17 | 4 right | DATA1-11 | 35 | IO_L13N_T2_MRCC_35 | 54.7 |
+| `adc_d[6]` | D6 / D5 | D18 | 5 left | DATA1-14 | 35 | IO_L3N_T0_DQS_AD1N_35 | 51.2 |
+| `adc_d[5]` | D6 / D5 | D20 | 5 right | DATA1-13 | 35 | IO_L4N_T0_35 | 71.2 |
+| `adc_d[8]` | D8 / D7 | D19 | 6 left | DATA1-16 | 35 | IO_L4P_T0_35 | 73.2 |
+| `adc_d[7]` | D8 / D7 | H18 | 6 right | DATA1-15 | 35 | IO_L14N_T2_AD4N_SRCC_35 | 71.4 |
+| `adc_d[10]` | D10 / D9 | E19 | 7 left | DATA1-18 | 35 | IO_L5N_T0_AD9N_35 | 71.6 |
+| `adc_d[9]` | D10 / D9 | F20 | 7 right | DATA1-17 | 35 | IO_L15N_T2_DQS_AD12N_35 | 63.1 |
+| `adc_otr` | OTR / D11 | K17 | 8 left | DATA1-20 | 35 | IO_L12P_T1_MRCC_35 | 87.9 |
+| `adc_d[11]` | OTR / D11 | F19 | 8 right | DATA1-19 | 35 | IO_L15P_T2_DQS_AD12P_35 | 63.4 |
 
-Reading the 14 balls in the order of the header (row 1 left, row 1 right, row 2 left, ... , skipping the 3.3 V and GND positions) gives D0, D1, ... D11, OTR, CLK, so a cable that follows the module's header follows this order as long as the module does (its pin table is still open, `adc-module.md`). The balance: the twelve data balls have a package delay of 51.2 to 79.8 ps, a spread of 28.6 ps (the whole block 51.2 to 87.9 ps). The worst ball, K17, carries OTR, which is only a flag. The sample period is 20 ns, so the spread is 0.14 % of it, and `FE_CFG.phase` absorbs any fixed offset. Each data pad has its own register in the I/O cell (`adc_d_q`, `adc_otr_q` in `ebaz_sadiy_top.sv`, IOB), so the pad-to-register path is the same short one on every line whatever the routing; the register behind the source mux of `adc_fe` could not be packed that way (Vivado refused it with 13 critical warnings in the first ADC_PADS build). It costs one clock of latency against sources 0 and 1, which `FE_CFG.phase` absorbs. Putting OTR and the clock on the two worst balls of the block and the data on the rest would save about 3.6 ps more and break the straight order, which was judged the worse trade. What the traces of the EBAZ and the adapter add is not known and is not matched.
+Reading the 14 balls in the order of the header (row 1 left, row 1 right, row 2 left, ... , skipping the 3.3 V and GND positions) gives D0, CLK, D2, D1, D3, D4, D6, D5, D8, D7, D10, D9, OTR, D11: the rows are the pairs of the module's own header P2 (photo `docs/20261202_000500.heic`: D0 | CLK, D2 | D1, D4 | D3, D6 | D5, D8 | D7, D10 | D9, OTR | D11), so CLK sits next to D0 and D1 as on the module. The left (even pin) column carries D0 D2 D6 D8 D10 OTR, the right one CLK D1 D3 D4 D5 D7 D9 D11; D4 is the one even bit in the right column, because the left column has only six free balls and its pair D4 | D3 is split by the 3.3 V / GND rows (row 3 and 4). The balance: the twelve data balls have a package delay of 51.2 to 76.2 ps, a spread of 25.0 ps (the whole block 51.2 to 87.9 ps). The worst ball, K17, carries OTR, which is only a flag. The sample period is 20 ns, so the spread is 0.12 % of it, and `FE_CFG.phase` absorbs any fixed offset. Each data pad has its own register in the I/O cell (`adc_d_q`, `adc_otr_q` in `ebaz_sadiy_top.sv`, IOB), so the pad-to-register path is the same short one on every line whatever the routing; the register behind the source mux of `adc_fe` could not be packed that way (Vivado refused it with 13 critical warnings in the first ADC_PADS build). It costs one clock of latency against sources 0 and 1, which `FE_CFG.phase` absorbs. The clock output is on A20 (79.8 ps), its fixed offset is covered by `FE_CFG.phase` like all others. What the traces of the EBAZ and the adapter add is not known and is not matched. The module's power pins (+5V, GND) are not on this header: 5 V from its terminal block, GND from a GND pin of the adapter, never the 3.3 V pin.
 
 Why DATA1: it is the only block of the long header with 14 signals in one bank and eight consecutive rows that holds nothing else; DATA2 has L20 and L17 on the short connector (control signals), DATA3 is the short connector. Package delay per ball of the whole header: see the ball map `pinmap-fpga.svg` and `rtl/fpga/clg400_pins.csv`.
 
-**To check before wiring the module:** (1) continuity of each DATA1 ball on the long header to the adapter's HDMI socket (on the former adapter eight of these balls were the HDMI pairs; this board has an HDMI socket, too, with eight SMD resistors beside it); a wired HDMI path only adds a stub, but it must not reach a plug with a sink behind it; (2) the module's own header order; (3) 5 V and GND for the module from the adapter or a separate supply, never from the 3.3 V pin of the header (row 3).
+**To check before wiring the module:** (1) continuity of each DATA1 ball on the long header to the adapter's HDMI socket (on the former adapter eight of these balls were the HDMI pairs; this board has an HDMI socket, too, with eight SMD resistors beside it); a wired HDMI path only adds a stub, but it must not reach a plug with a sink behind it; (2) the module's header P2 is read from the photo of 2026-12-02 (silk only; check D0 / CLK with a meter before the first power-up); (3) 5 V for the module from its terminal block or a separate supply, GND from an adapter GND pin (row 4 left), never from the 3.3 V pin of the header (row 3).
 
 ### Dropped: display, keys, LEDs of the former HelloFPGA adapter
 

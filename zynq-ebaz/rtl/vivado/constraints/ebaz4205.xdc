@@ -2,19 +2,19 @@
 # Board-fixed pins (Ethernet PHY on EMIO) are in ebaz4205_board.xdc.
 
 ## DATA1
-#set_property -dict {PACKAGE_PIN A20 IOSTANDARD LVCMOS33} [get_ports {adc_d[1]}]  ; # DATA1-5 in, AD9226 data bit 1
+#set_property -dict {PACKAGE_PIN A20 IOSTANDARD LVCMOS33} [get_ports adc_clk]  ; # DATA1-5 out, AD9226 clock out (module P2 row 1, next to D0 and D1): fabric register driven as data, no fixed clock relation (timing.xdc style)
 #set_property -dict {PACKAGE_PIN H16 IOSTANDARD LVCMOS33} [get_ports {adc_d[0]}]  ; # DATA1-6 in, AD9226 data bit 0
-#set_property -dict {PACKAGE_PIN B19 IOSTANDARD LVCMOS33} [get_ports {adc_d[3]}]  ; # DATA1-7 in, AD9226 data bit 3
+#set_property -dict {PACKAGE_PIN B19 IOSTANDARD LVCMOS33} [get_ports {adc_d[1]}]  ; # DATA1-7 in, AD9226 data bit 1
 #set_property -dict {PACKAGE_PIN B20 IOSTANDARD LVCMOS33} [get_ports {adc_d[2]}]  ; # DATA1-8 in, AD9226 data bit 2
-#set_property -dict {PACKAGE_PIN C20 IOSTANDARD LVCMOS33} [get_ports {adc_d[4]}]  ; # DATA1-9 in, AD9226 data bit 4
-#set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports {adc_d[5]}]  ; # DATA1-11 in, AD9226 data bit 5
-#set_property -dict {PACKAGE_PIN D20 IOSTANDARD LVCMOS33} [get_ports {adc_d[7]}]  ; # DATA1-13 in, AD9226 data bit 7
+#set_property -dict {PACKAGE_PIN C20 IOSTANDARD LVCMOS33} [get_ports {adc_d[3]}]  ; # DATA1-9 in, AD9226 data bit 3
+#set_property -dict {PACKAGE_PIN H17 IOSTANDARD LVCMOS33} [get_ports {adc_d[4]}]  ; # DATA1-11 in, AD9226 data bit 4
+#set_property -dict {PACKAGE_PIN D20 IOSTANDARD LVCMOS33} [get_ports {adc_d[5]}]  ; # DATA1-13 in, AD9226 data bit 5
 #set_property -dict {PACKAGE_PIN D18 IOSTANDARD LVCMOS33} [get_ports {adc_d[6]}]  ; # DATA1-14 in, AD9226 data bit 6
-#set_property -dict {PACKAGE_PIN H18 IOSTANDARD LVCMOS33} [get_ports {adc_d[9]}]  ; # DATA1-15 in, AD9226 data bit 9
+#set_property -dict {PACKAGE_PIN H18 IOSTANDARD LVCMOS33} [get_ports {adc_d[7]}]  ; # DATA1-15 in, AD9226 data bit 7
 #set_property -dict {PACKAGE_PIN D19 IOSTANDARD LVCMOS33} [get_ports {adc_d[8]}]  ; # DATA1-16 in, AD9226 data bit 8
-#set_property -dict {PACKAGE_PIN F20 IOSTANDARD LVCMOS33} [get_ports {adc_d[11]}]  ; # DATA1-17 in, AD9226 data bit 11
+#set_property -dict {PACKAGE_PIN F20 IOSTANDARD LVCMOS33} [get_ports {adc_d[9]}]  ; # DATA1-17 in, AD9226 data bit 9
 #set_property -dict {PACKAGE_PIN E19 IOSTANDARD LVCMOS33} [get_ports {adc_d[10]}]  ; # DATA1-18 in, AD9226 data bit 10
-#set_property -dict {PACKAGE_PIN F19 IOSTANDARD LVCMOS33} [get_ports adc_clk]  ; # DATA1-19 out, AD9226 clock out: fabric register driven as data, no fixed clock relation (timing.xdc style)
+#set_property -dict {PACKAGE_PIN F19 IOSTANDARD LVCMOS33} [get_ports {adc_d[11]}]  ; # DATA1-19 in, AD9226 data bit 11
 #set_property -dict {PACKAGE_PIN K17 IOSTANDARD LVCMOS33} [get_ports adc_otr]  ; # DATA1-20 in, AD9226 OTR (over-range); worst package delay of the block on purpose
 
 ## DATA2

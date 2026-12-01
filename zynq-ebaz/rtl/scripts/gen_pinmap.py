@@ -120,7 +120,18 @@ LONG_POWER = {10: "3V3", 12: "GND"}
 # long header says P18 next to M17.
 SHORT = [("3V3", "GND"), ("L20", "M19"), ("L17", "P18"), ("N20", "N17"), ("M17", "P20"), ("R19", "R18"),
          ("T20", "P19"), ("T19", "U20"), ("U19", "V20")]
-ADC_ORDER = [f"adc_d[{i}]" for i in range(12)] + ["adc_otr", "adc_clk"]
+# The AD9226 module's own header P2 (photo docs/20261202_000500.heic) is 2 x 10: +5V, GND, then the pairs below, GND. The
+# adapter rows follow those pairs (CLK next to D0 and D1 as on the module). ADC_ORDER = the 14 signals in header order
+# (row 1 left, row 1 right, row 2 left, ..., skipping the power positions).
+def label_of_adc(n):
+    return {"adc_clk": "CLK", "adc_otr": "OTR"}.get(n) or "D" + n[6:-1]
+
+
+MODULE_ROWS = [("adc_d[0]", "adc_clk"), ("adc_d[2]", "adc_d[1]"), ("adc_d[4]", "adc_d[3]"), ("adc_d[6]", "adc_d[5]"),
+               ("adc_d[8]", "adc_d[7]"), ("adc_d[10]", "adc_d[9]"), ("adc_otr", "adc_d[11]")]
+ADC_ORDER = ["adc_d[0]", "adc_clk", "adc_d[2]", "adc_d[1]", "adc_d[3]", "adc_d[4]", "adc_d[6]", "adc_d[5]", "adc_d[8]",
+             "adc_d[7]", "adc_d[10]", "adc_d[9]", "adc_otr", "adc_d[11]"]
+MODULE_PAIR = {n: f"{label_of_adc(a)} / {label_of_adc(b)}" for a, b in MODULE_ROWS for n in (a, b)}
 # What moved on 2026-12-01 (old ball -> new ball), for the "what changed" table.
 MOVED = [("adf4351_clk", "G20", "L20"), ("adf4351_dat", "G19", "M19"), ("adf4351_le", "H20", "N20"),
          ("adf4351_ld", "J19", "M17"), ("adf4351_ce", "K19", "V20"), ("i2c_sda", "K18", "P18"),
@@ -190,7 +201,7 @@ def new_board_md(rows, pk):
          "is not known from the photo (check with a meter before trusting any ball of the long header).", "",
          "Allocation (user wish 2026-12-01: ADC data together and straight on the long header, SPI and I2C on the "
          "short connector, the rest of the long header for expansion):", "",
-         "- **DATA1 block (rows 1..8, bank 35) = the AD9226**: 14 signals in one block, in bit order, nothing else "
+         "- **DATA1 block (rows 1..8, bank 35) = the AD9226**: 14 signals in one block, row by row as the module's header pairs, nothing else "
          "constrained on those balls.",
          "- **Short connector = control**: ADF4351 SPI and lock detect, I2C, CE; the balls of it that carry nothing "
          "are free.",
@@ -238,8 +249,8 @@ def new_board_md(rows, pk):
           "has no ADC pins and its front end runs on the tie-off or the traffic generator. Package delay = Vivado's "
           "`MAX_DELAY` of the package pin (femtoseconds in the 7 series database, read as ps); it is the flight time "
           "inside the chip package, not the board.", "",
-          "| Signal | Ball | Header row, side | Connector pin | Bank | I/O name | Package delay (ps, max) |",
-          "|---|---|---|---|---|---|---|"]
+          "| Signal | Module P2 row | Ball | Header row, side | Connector pin | Bank | I/O name | Package delay (ps, max) |",
+          "|---|---|---|---|---|---|---|---|"]
     side = {}
     row = 0
     for left, right in ROW_PINS:
@@ -252,14 +263,17 @@ def new_board_md(rows, pk):
     for n in ADC_ORDER:
         b = rb_[n]["ball"]
         r_, sd, pin = side[b]
-        L.append(f"| `{n}` | {b} | {r_} {sd} | DATA1-{pin} | {pk[b][0]} | {pk[b][1]} | {dly(b)} |")
+        L.append(f"| `{n}` | {MODULE_PAIR[n]} | {b} | {r_} {sd} | DATA1-{pin} | {pk[b][0]} | {pk[b][1]} | {dly(b)} |")
         if n.startswith("adc_d["):
             data_delays.append(dl[b][1])
     allb = [dl[rb_[n]["ball"]][1] for n in ADC_ORDER]
     L += ["",
           f"Reading the 14 balls in the order of the header (row 1 left, row 1 right, row 2 left, ... , skipping the "
-          f"3.3 V and GND positions) gives D0, D1, ... D11, OTR, CLK, so a cable that follows the module's header follows "
-          f"this order as long as the module does (its pin table is still open, `adc-module.md`). "
+          f"3.3 V and GND positions) gives D0, CLK, D2, D1, D3, D4, D6, D5, D8, D7, D10, D9, OTR, D11: the rows are the pairs "
+          f"of the module's own header P2 (photo `docs/20261202_000500.heic`: D0 | CLK, D2 | D1, D4 | D3, D6 | D5, D8 | D7, "
+          f"D10 | D9, OTR | D11), so CLK sits next to D0 and D1 as on the module. The left (even pin) column carries D0 D2 D6 D8 "
+          f"D10 OTR, the right one CLK D1 D3 D4 D5 D7 D9 D11; D4 is the one even bit in the right column, because the left "
+          f"column has only six free balls and its pair D4 | D3 is split by the 3.3 V / GND rows (row 3 and 4). "
           f"The balance: the twelve data balls have a package delay of {min(data_delays):.1f} to {max(data_delays):.1f} ps, "
           f"a spread of {max(data_delays) - min(data_delays):.1f} ps (the whole block {min(allb):.1f} to {max(allb):.1f} ps). "
           f"The worst ball, K17, carries OTR, which is only a flag. The sample period is 20 ns, so the spread is "
@@ -268,9 +282,9 @@ def new_board_md(rows, pk):
           "pad-to-register path is the same short one on every line whatever the routing; the register behind the source "
           "mux of `adc_fe` could not be packed that way (Vivado refused it with 13 critical warnings in the first "
           "ADC_PADS build). It costs one clock of latency against sources 0 and 1, which `FE_CFG.phase` absorbs. "
-          "Putting OTR and the clock on the two worst balls of the block and the data on the rest would save "
-          "about 3.6 ps more and break the straight order, which was judged the worse trade. What the traces of the "
-          "EBAZ and the adapter add is not known and is not matched.", "",
+          "The clock output is on A20 (79.8 ps), its fixed offset is covered by `FE_CFG.phase` like all others. What the "
+          "traces of the EBAZ and the adapter add is not known and is not matched. The module's power pins (+5V, GND) are not "
+          "on this header: 5 V from its terminal block, GND from a GND pin of the adapter, never the 3.3 V pin.", "",
           "Why DATA1: it is the only block of the long header with 14 signals in one bank and eight consecutive rows "
           "that holds nothing else; DATA2 has L20 and L17 on the short connector (control signals), DATA3 is the short "
           "connector. Package delay per ball of the whole header: see the ball map `pinmap-fpga.svg` and "
@@ -278,8 +292,9 @@ def new_board_md(rows, pk):
           "**To check before wiring the module:** (1) continuity of each DATA1 ball on the long header to the "
           "adapter's HDMI socket (on the former adapter eight of these balls were the HDMI pairs; this board has an "
           "HDMI socket, too, with eight SMD resistors beside it); a wired HDMI path only adds a stub, but it must not "
-          "reach a plug with a sink behind it; (2) the module's own header order; (3) 5 V and GND for the module from "
-          "the adapter or a separate supply, never from the 3.3 V pin of the header (row 3).", ""]
+          "reach a plug with a sink behind it; (2) the module's header P2 is read from the photo of 2026-12-02 (silk "
+          "only; check D0 / CLK with a meter before the first power-up); (3) 5 V for the module from its terminal block or a "
+          "separate supply, GND from an adapter GND pin (row 4 left), never from the 3.3 V pin of the header (row 3).", ""]
 
     # dropped functions of the former adapter
     L += ["### Dropped: display, keys, LEDs of the former HelloFPGA adapter", "",
@@ -651,11 +666,11 @@ def adapter_svg(rows):
     yy = y + 7 * 19 + 14
     dd_ = [dl[rbn[n]["ball"]][1] for n in ADC_ORDER if n.startswith("adc_d[")]
     for ln in (f"Data balls: {min(dd_):.1f} .. {max(dd_):.1f} ps package delay, spread {max(dd_) - min(dd_):.1f} ps "
-               f"(0.14 % of 20 ns).",
-               "Read the header row by row (left, right, skipping 3.3 V / GND): D0 .. D11, OTR, CLK.",
+               f"({(max(dd_) - min(dd_)) / 200:.2f} % of 20 ns).",
+               "Rows = pairs of the module's header P2 (photo of 2026-12-02):",
+               "D0|CLK  D2|D1  D4|D3 (split by 3.3 V / GND)  D6|D5  D8|D7  D10|D9  OTR|D11",
                "OTR sits on the worst ball of the block (K17, 87.9 ps).",
-               "Check first: continuity from these balls to the board's HDMI socket,",
-               "and the module's own header order (open, docs/adc-module.md)."):
+               "Check first: HDMI socket continuity; module 5 V from its own terminal, GND to an adapter GND pin."):
         o.append(f'<text x="{px}" y="{yy}" font-size="11" fill="#555">{ln}</text>')
         yy += 16
     # what moved

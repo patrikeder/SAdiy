@@ -24,6 +24,21 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 **2026-11-25: register map 2.0 built (not on the board): PE4302 through a PCF8574 on the I2C bus, ADS1115 reader and direct PE4302 pins removed; xsim, pytest (1007), lint pass; bitstream timing met. Map 1.3 ran on the board on 2026-11-24 (`fe` 19/19, `lock adc` with a real ADF4351 LD, virtual spectrum). Not tested: map 2.0 on the board, a real PCF8574, the AD9226 module and its pins, RF through the chain.**
 
+## 2026-12-02 AD9226 pins follow the module's own header (CLK next to D0 / D1)
+
+User: the CLK position was bad; photo of the ADC board `docs/20261202_000500.heic` shows its header P2 (2 x 10: +5V, GND, pairs
+D0|CLK, D2|D1, D4|D3, D6|D5, D8|D7, D10|D9, OTR|D11, GND) with CLK next to D0 / D1, while my map had CLK at the far end.
+- New DATA1 balls (pin): CLK A20 (5), D0 H16 (6), D1 B19 (7), D2 B20 (8), D3 C20 (9), D4 H17 (11), D5 D20 (13), D6 D18 (14),
+  D7 H18 (15), D8 D19 (16), D9 F20 (17), D10 E19 (18), D11 F19 (19), OTR K17 (20). Same 14 balls as before, only permuted.
+  Rows follow the module's pairs; D4 | D3 is split by the adapter's 3.3 V / GND rows (rows 3, 4); left column D0 D2 D6 D8 D10 OTR,
+  right column CLK D1 D3 D4 D5 D7 D9 D11.
+- Balance: data balls 51.2 .. 76.2 ps (25.0 ps, was 28.6), CLK on A20 (79.8 ps), OTR K17 (87.9 ps).
+- `pins.toml`, `ebaz4205.xdc`, snapshot, `adc_pins.xdc`, `gen_pinmap.py` (ADC_ORDER, MODULE_ROWS, new table column "Module P2 row"),
+  `pinmap.md`, `pinmap-adapter.svg`, `adc-module.md` section 4, `rtl-spec.md`. The default bitstream is unchanged (no ADC pads in it).
+- For L: `pinmap_ebaz.py` (DATA1 balls of the adc signals), `tests/test_platforms.py` follows pins.toml, `hw/boards/ad9226-module.md`
+  ("the module's header order is still open": it is read from the photo now), `hw/` figures if they show DATA1 names.
+- Assumption: the silk read from the photo, not checked with a meter; a mirrored plug swaps the sides but keeps the rows.
+
 ## 2026-12-01 display, LEDs and keys dropped from the pin map (PL / pin side; for L: software side)
 
 User: "Keeping LED, KEYs and display didn't make sense, only map the functions on the new adapter" (answer to my question:

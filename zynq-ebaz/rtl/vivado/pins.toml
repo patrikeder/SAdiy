@@ -195,15 +195,17 @@ note = "spare EMIO GPIO 5 (was PE4302 V6 until 2026-11-25)"
 
 
 # ---- AD9226 block: DATA1 on the long header, rows 1..8, bank 35 (build with SADIY_ADC_PADS=1; constraints in rtl/fpga/constraints/adc_pins.xdc) ----
+# The pairs follow the module's own header P2 (photo docs/20261202_000500.heic): its rows are D0|CLK, D2|D1, D4|D3, D6|D5, D8|D7,
+# D10|D9, OTR|D11; here the left (even pin) column carries D0 D2 D6 D8 D10 OTR and the right (odd pin) column CLK D1 D3 D4 D5 D7 D9 D11.
 [[signal]]
-name = "adc_d[1]"
+name = "adc_clk"
 connector = "DATA1"
 pin = 5
 ball = "A20"
-dir = "in"
+dir = "out"
 phase = 4
 active = false
-note = "AD9226 data bit 1"
+note = "AD9226 clock out (module P2 row 1, next to D0 and D1): fabric register driven as data, no fixed clock relation (timing.xdc style)"
 
 [[signal]]
 name = "adc_d[0]"
@@ -216,14 +218,14 @@ active = false
 note = "AD9226 data bit 0"
 
 [[signal]]
-name = "adc_d[3]"
+name = "adc_d[1]"
 connector = "DATA1"
 pin = 7
 ball = "B19"
 dir = "in"
 phase = 4
 active = false
-note = "AD9226 data bit 3"
+note = "AD9226 data bit 1"
 
 [[signal]]
 name = "adc_d[2]"
@@ -236,10 +238,20 @@ active = false
 note = "AD9226 data bit 2"
 
 [[signal]]
-name = "adc_d[4]"
+name = "adc_d[3]"
 connector = "DATA1"
 pin = 9
 ball = "C20"
+dir = "in"
+phase = 4
+active = false
+note = "AD9226 data bit 3"
+
+[[signal]]
+name = "adc_d[4]"
+connector = "DATA1"
+pin = 11
+ball = "H17"
 dir = "in"
 phase = 4
 active = false
@@ -248,22 +260,12 @@ note = "AD9226 data bit 4"
 [[signal]]
 name = "adc_d[5]"
 connector = "DATA1"
-pin = 11
-ball = "H17"
-dir = "in"
-phase = 4
-active = false
-note = "AD9226 data bit 5"
-
-[[signal]]
-name = "adc_d[7]"
-connector = "DATA1"
 pin = 13
 ball = "D20"
 dir = "in"
 phase = 4
 active = false
-note = "AD9226 data bit 7"
+note = "AD9226 data bit 5"
 
 [[signal]]
 name = "adc_d[6]"
@@ -276,14 +278,14 @@ active = false
 note = "AD9226 data bit 6"
 
 [[signal]]
-name = "adc_d[9]"
+name = "adc_d[7]"
 connector = "DATA1"
 pin = 15
 ball = "H18"
 dir = "in"
 phase = 4
 active = false
-note = "AD9226 data bit 9"
+note = "AD9226 data bit 7"
 
 [[signal]]
 name = "adc_d[8]"
@@ -296,14 +298,14 @@ active = false
 note = "AD9226 data bit 8"
 
 [[signal]]
-name = "adc_d[11]"
+name = "adc_d[9]"
 connector = "DATA1"
 pin = 17
 ball = "F20"
 dir = "in"
 phase = 4
 active = false
-note = "AD9226 data bit 11"
+note = "AD9226 data bit 9"
 
 [[signal]]
 name = "adc_d[10]"
@@ -316,14 +318,14 @@ active = false
 note = "AD9226 data bit 10"
 
 [[signal]]
-name = "adc_clk"
+name = "adc_d[11]"
 connector = "DATA1"
 pin = 19
 ball = "F19"
-dir = "out"
+dir = "in"
 phase = 4
 active = false
-note = "AD9226 clock out: fabric register driven as data, no fixed clock relation (timing.xdc style)"
+note = "AD9226 data bit 11"
 
 [[signal]]
 name = "adc_otr"
