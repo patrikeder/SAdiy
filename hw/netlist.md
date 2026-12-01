@@ -8,14 +8,14 @@ BBB = BeagleBone Black headers P8 and P9. RPi = 40-pin header (physical pin numb
 
 | Net | Board | Board pin | Direction | BBB | RPi | EBAZ | Notes |
 |---|---|---|---|---|---|---|---|
-| SYN_CLK | ADF4351 | CLK | SBC to board | P9.22 SPI0_SCLK / GPIO0_2 | pin 23 GPIO11 / SPI0 SCLK | DATA2.5 G20  adf4351_clk | SPI mode 0, MSB first |
-| SYN_DATA | ADF4351 | DAT | SBC to board | P9.18 SPI0_D1 (MOSI) / GPIO0_4 | pin 19 GPIO10 / SPI0 MOSI | DATA2.7 G19  adf4351_dat | 32-bit words |
-| SYN_LE | ADF4351 | LE | SBC to board | P9.17 SPI0_CS0 / GPIO0_5 | pin 24 GPIO8 / SPI0 CE0 | DATA2.8 H20  adf4351_le | SPI0 CS0, which is /dev/spidevN.0 (N = bus number, spi_device = 0); used as SPI chip select; data latches on the rising edge at the end of a transfer |
-| SYN_LD | ADF4351 | LD | board to SBC | P9.23 GPIO1_17 | pin 35 GPIO19 / PCM_FS | DATA2.9 J19  adf4351_ld | digital lock detect output (Lock_Flag LED on the board), GPIO input; the MUX pin stays unused |
-| SYN_CE | ADF4351 | CE | SBC to board | P9.27 GPIO3_19 | pin 36 GPIO16 | DATA2.13 K19  adf4351_ce | optional; tie the CE header pin to 3V3 until needed |
+| SYN_CLK | ADF4351 | CLK | SBC to board | P9.22 SPI0_SCLK / GPIO0_2 | pin 23 GPIO11 / SPI0 SCLK | DATA2.18 L20  adf4351_clk | SPI mode 0, MSB first |
+| SYN_DATA | ADF4351 | DAT | SBC to board | P9.18 SPI0_D1 (MOSI) / GPIO0_4 | pin 19 GPIO10 / SPI0 MOSI | DATA3.5 M19  adf4351_dat | 32-bit words |
+| SYN_LE | ADF4351 | LE | SBC to board | P9.17 SPI0_CS0 / GPIO0_5 | pin 24 GPIO8 / SPI0 CE0 | DATA3.6 N20  adf4351_le | SPI0 CS0, which is /dev/spidevN.0 (N = bus number, spi_device = 0); used as SPI chip select; data latches on the rising edge at the end of a transfer |
+| SYN_LD | ADF4351 | LD | board to SBC | P9.23 GPIO1_17 | pin 35 GPIO19 / PCM_FS | DATA3.8 M17  adf4351_ld | digital lock detect output (Lock_Flag LED on the board), GPIO input; the MUX pin stays unused |
+| SYN_CE | ADF4351 | CE | SBC to board | P9.27 GPIO3_19 | pin 36 GPIO16 | DATA3.19 V20  adf4351_ce | optional; tie the CE header pin to 3V3 until needed |
 | DET_ADC | Detector | VOUT via divider | board to SBC | P9.39 AIN0 | n/a | n/a | BBB: AIN0 through the divider, the only detector ADC left (the ADS1115 was removed); 0 to 1.8 V absolute maximum. RPi: no analog input |
 | ADC_GND | Detector | GND | return | P9.34 GNDA_ADC | n/a | n/a | analog return of AIN0 |
-| I2C_SDA | PCF8574 | SDA | bidirectional | P9.20 I2C2_SDA / GPIO0_12 | pin 3 GPIO2 / SDA1 | DATA2.11 K18  i2c_sda | attenuator port expander (PE4302 behind it). BBB: I2C2 on the adapter board, which already has pull-ups (4.7k on the adapter not fitted) |
+| I2C_SDA | PCF8574 | SDA | bidirectional | P9.20 I2C2_SDA / GPIO0_12 | pin 3 GPIO2 / SDA1 | DATA3.7 P18  i2c_sda | attenuator port expander (PE4302 behind it). BBB: I2C2 on the adapter board, which already has pull-ups (4.7k on the adapter not fitted) |
 | I2C_SCL | PCF8574 | SCL | SBC to board | P9.19 I2C2_SCL / GPIO0_13 | pin 5 GPIO3 / SCL1 | DATA2.20 L17  i2c_scl | attenuator port expander. BBB: I2C2 on the adapter board; 100 kHz maximum |
 
 ## PCF8574 to PE4302 (no SBC pin)
@@ -49,11 +49,11 @@ BBB = BeagleBone Black headers P8 and P9. RPi = 40-pin header (physical pin numb
 
 - BBB: P9.11-P9.16, P8.7 to P8.19 and P8.26 (GPIO; the adapter board as drawn still routes P8.7-P8.12 to the PE4302 header), SPI1 (P9.28-31), AIN1-AIN6, UART1 (P9.24/26).
 - RPi: SPI0 CE1 (pin 26), GPIO 17/27/22/23/24/25, UART (pins 8/10).
-- EBAZ: DATA2.14 to 19 are spare EMIO GPIO 0..5 (the former PE4302 lines); DATA2.6 (J18) and every free pin of DATA3 are spare PL IOs (not in the bitstream); DATA1 is reserved for the AD9226 module.
+- EBAZ: DATA2.14 to 17, .13 and .19 are spare EMIO GPIO 0..5 (the former PE4302 lines); DATA2.6 (J18), DATA2.11 (K18) and every free pin of DATA3 are spare PL IOs (not in the bitstream); DATA1 is the AD9226 module (Phase 4).
 
 ## Ground and supply pins
 
 - BBB: GND P9.1, P9.2, P9.43-46 and P8.1, P8.2; GNDA_ADC P9.34 (analog return of AIN0); ADC reference VDD_ADC P9.32 (1.8 V, do not load).
 - RPi: GND pins 6, 9, 14, 20, 25, 30, 34, 39.
-- EBAZ: GND pins 3, 4 and 12 of each DATA connector; pins 1 and 2 are the board supply input (5 to 12 V), pin 10 is not connected.
+- EBAZ: GND pins 3, 4 and 12 of each DATA connector; pins 1 and 2 are the board supply input (5 to 12 V), pin 10 is not connected on the EBAZ (the new adapter board puts 3.3 V there).
 - Board supplies come from the power tree, not from SBC pins (`power-tree.svg`).

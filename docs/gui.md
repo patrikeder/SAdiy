@@ -43,7 +43,7 @@ The status bar warns when the step is larger than RBW/2 (narrow signals read low
 
 ## Pins tab
 
-**Platform.** The tab draws the board `sweepd` runs on: the BeagleBone Black (headers P8 and P9) or the EBAZ4205 (connectors DATA2, DATA1, DATA3; pin ids like `DATA2.14`). Two ways to choose:
+**Platform.** The tab draws the board `sweepd` runs on: the BeagleBone Black (headers P8 and P9) or the EBAZ4205 (connectors DATA3, DATA2, DATA1; pin ids like `DATA2.14`). Two ways to choose:
 
 - Without `--platform` the tab has a **Platform** selector. It follows `sweepd` as soon as the GUI connects (`status` and `bench_open` name the platform, `sweepd --platform bbb|ebaz` or `[platform] name` in its config) and can be changed by hand while bench mode is off. A simulator started from the Advanced tab runs the platform that is shown.
 - With `--platform bbb` or `--platform ebaz` the selector is hidden and the other board does not appear anywhere (drawing, pin list, text). If that `sweepd` runs on the other platform, bench mode is refused with a message that says so.
@@ -82,10 +82,10 @@ Other scripts that run on the board: `zynq-ebaz/sw/tools/ebaz_s4_readonly.sh` an
 Differences from the BBB, all visible in the tab:
 
 - A **View** selector (EBAZ4205 only) switches the left part between the **Adapter board** (default: the picture `zynq-ebaz/docs/pinmap-adapter.svg` made by `rtl/scripts/gen_pinmap.py`: UART header, USB-C, HDMI, LEDs, buzzer, LCD, keys and the right connector with its signals, FPGA ball and bank for each; re-read from the file at each start of the GUI; drawn on the window's own colours, not on a white page: the file's white background is left out and its plain text takes the window's text colour; pins are clickable here too: a click on a circle, key, LED or label selects the pin, as in the connectors view, the selected one gets a red frame, and the regions are read from the picture itself, so a regenerated picture keeps working) and the **Connectors** drawing described next, where pins are clicked. Power and ground pins and NC have no region there; choose those in the connectors view. Without the file (a GUI started away from the checkout) the connectors drawing is shown and the selector is hidden. Qt's SVG module is not needed: without it (a PyQt6 on Raspberry Pi OS has none unless `python3-pyqt6.qtsvg` is installed) the same picture is painted by hand from the shapes in the file (`bench_core.adapter_shapes`), looking almost the same. The BeagleBone has no such picture.
-- The drawing shows DATA2 (the adapter's signals), DATA1 and DATA3 (display, keys and LEDs: shown only, they can not be driven here) with lines to the PCF8574 and the ADF4351. There is no AIN0 and no on-chip ADC, so the Raw access page has no ADC box.
-- No pin mux: SPI (DATA2.5, .7, .8) and I2C (DATA2.20, .11) are wired to the PS in the bitstream, so they can not be driven as GPIO and **Back to bus** is not needed. SYN_CE (DATA2.13) and lock detect (DATA2.9, read only) are EMIO GPIO and work as on the BBB. The former PE4302 pins DATA2.14 to .19 are spare EMIO GPIO.
+- The drawing shows DATA3 and DATA2 (the signals of the adapter's short connector, spare GPIO, LEDs, display and keys; the last ones are shown only, they can not be driven here) and DATA1 (AD9226, shown only) with lines to the PCF8574 and the ADF4351. There is no AIN0 and no on-chip ADC, so the Raw access page has no ADC box.
+- No pin mux: SPI (DATA2.18, DATA3.5, .6) and I2C (DATA2.20, DATA3.7) are wired to the PS in the bitstream, so they can not be driven as GPIO and **Back to bus** is not needed. SYN_CE (DATA3.19) and lock detect (DATA3.8, read only) are EMIO GPIO and work as on the BBB. The former PE4302 pins DATA2.14 to .17, .13 and .19 are spare EMIO GPIO.
 - Pin ids are `DATA<n>.<pin>`; the pin page shows the FPGA ball in the name, `GPIO: EMIO n (Linux line 54 + n)` and the adapter pin it goes to.
-- **Expert** unlocks only the six spare EMIO pins DATA2.14 to .19 (do not drive them while old attenuator wires are still connected). Every other connector pin without a net is display-only.
+- **Expert** unlocks only the six spare EMIO pins DATA2.14 to .17, .13 and .19 (do not drive them while old attenuator wires are still connected). Every other connector pin without a net is display-only.
 
 **Enter bench mode** takes over the pins, after asking to stop a running sweep. All lines start safe: PE4302 at 31.5 dB, RF outputs off. **Leave bench mode** returns to the safe state, and so do disconnecting, closing the window, a hardware error, or 5 s without contact with the GUI. Press Run afterwards to sweep again; Run is refused while bench mode is on.
 
@@ -97,7 +97,7 @@ Differences from the BBB, all visible in the tab:
 |---|---|
 | Wired to a board input | drive, after a confirm the first time per pin |
 | Lock detect, ADC inputs | read only |
-| Free GPIO (EBAZ: the spare EMIO pins DATA2.14 to .19) | locked until **Expert** is ticked |
+| Free GPIO (EBAZ: the six spare EMIO pins DATA2.13 to .17 and .19) | locked until **Expert** is ticked |
 | Power, ground, eMMC, HDMI (BBB); display, keys, LEDs, power, ground (EBAZ) | nothing, display only |
 
 On the BBB, SPI and I2C pins can be driven as GPIO for a wiring check where the image has `config-pin`; otherwise (and always on the EBAZ4205) they stay on their bus and the request is refused (check them with hardware SPI frames and an I2C read instead). This switches their mux with `config-pin`, and they return to the bus when a raw command needs them or with **Back to bus**.

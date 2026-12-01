@@ -40,7 +40,7 @@ sh zynq-ebaz/sw/pc/gui.sh <ebaz-ip>                 # PC, from the checkout
 
 ## 1. PCF8574 (the attenuator's port expander)
 
-Wiring: `hw/boards/pe4302.md` (SCL = DATA2.20, SDA = DATA2.11, expander board on **3.3 V**, P0..P2 = V1..V3, P4..P6 = V4..V6, 2.2 kohm pull-ups from each V line to 3.3 V). Take the old attenuator wires off DATA2.14 to .19.
+Wiring: `hw/boards/pe4302.md` (SCL = DATA2.20, SDA = DATA3.7, short connector pins 5 and 6, expander board on **3.3 V**, P0..P2 = V1..V3, P4..P6 = V4..V6, 2.2 kohm pull-ups from each V line to 3.3 V). Take the old attenuator wires off DATA2.13 to .17 and .19.
 
 - On the board, `sweepd` stopped: `sudo i2cdetect -y -r 0`. Expect the PCF8574 at 0x25 (A1 jumper closed; a PCF8574A: 0x38..0x3F; set `[attenuator] pcf8574_address` if it differs).
 - Enter bench mode. Expect no warning. "PE4302 not available: no answer from the PCF8574 ..." means wiring, supply or address. "the PCF8574 pins do not follow what was written (V...)" means that these lines have no working pull-up, or a short.

@@ -16,26 +16,26 @@ from typing import Dict, Optional, Tuple
 from .drivers import pcf8574
 
 # One entry per SBC-to-board signal (what the PCF8574 drives is not one: see EXPANDER_LINKS). bbb is a P9 pin number or a string like "P8.7"; rpi is the physical
-# pin (None = not used there); ebaz is a pin id on the EBAZ4205 DATA connectors, "DATA2.5" (None = not used there;
+# pin (None = not used there); ebaz is a pin id on the EBAZ4205 DATA connectors, "DATA2.18" (None = not used there;
 # the balls are in zynq-ebaz/rtl/vivado/pins.toml, see pinmap_ebaz.py). mux is the `config-pin` mode of a bus pin, restored when it stops being a GPIO.
 NETS = [
-    dict(id="SYN_CLK", dev="ADF4351", dpin="CLK", kind="spi", dir="SBC to board", bbb=22, rpi=23, mux="spi_sclk", ebaz="DATA2.5",
+    dict(id="SYN_CLK", dev="ADF4351", dpin="CLK", kind="spi", dir="SBC to board", bbb=22, rpi=23, mux="spi_sclk", ebaz="DATA2.18",
          note="SPI mode 0, MSB first"),
-    dict(id="SYN_DATA", dev="ADF4351", dpin="DAT", kind="spi", dir="SBC to board", bbb=18, rpi=19, mux="spi", ebaz="DATA2.7",
+    dict(id="SYN_DATA", dev="ADF4351", dpin="DAT", kind="spi", dir="SBC to board", bbb=18, rpi=19, mux="spi", ebaz="DATA3.5",
          note="32-bit words"),
-    dict(id="SYN_LE", dev="ADF4351", dpin="LE", kind="spi", dir="SBC to board", bbb=17, rpi=24, mux="spi_cs", ebaz="DATA2.8",
+    dict(id="SYN_LE", dev="ADF4351", dpin="LE", kind="spi", dir="SBC to board", bbb=17, rpi=24, mux="spi_cs", ebaz="DATA3.6",
          note="SPI0 CS0, which is /dev/spidevN.0 (N = bus number, spi_device = 0); used as SPI chip select; data latches on the rising edge at the end of a transfer",
          note_ebaz="PS SPI0 chip select 0 through EMIO, /dev/spidev0.0; used as SPI chip select; data latches on the rising edge at the end of a transfer"),
-    dict(id="SYN_LD", dev="ADF4351", dpin="LD", kind="gpio", dir="board to SBC", bbb=23, rpi=35, ebaz="DATA2.9",
+    dict(id="SYN_LD", dev="ADF4351", dpin="LD", kind="gpio", dir="board to SBC", bbb=23, rpi=35, ebaz="DATA3.8",
          note="digital lock detect output (Lock_Flag LED on the board), GPIO input; the MUX pin stays unused"),
-    dict(id="SYN_CE", dev="ADF4351", dpin="CE", kind="reserved", dir="SBC to board", bbb=27, rpi=36, ebaz="DATA2.13",
+    dict(id="SYN_CE", dev="ADF4351", dpin="CE", kind="reserved", dir="SBC to board", bbb=27, rpi=36, ebaz="DATA3.19",
          note="optional; tie the CE header pin to 3V3 until needed"),
     dict(id="DET_ADC", dev="Detector", dpin="VOUT via divider", kind="analog", dir="board to SBC", bbb=39,
          rpi=None, ebaz=None, note="BBB: AIN0 through the divider, the only detector ADC left (the ADS1115 was removed); 0 to 1.8 V absolute maximum. RPi: no analog input",
          note_bbb="AIN0 through the divider, the only detector ADC left (the ADS1115 was removed); 0 to 1.8 V absolute maximum"),
     dict(id="ADC_GND", dev="Detector", dpin="GND", kind="gnd", dir="return", bbb=34, rpi=None, ebaz=None,
          note="analog return of AIN0"),
-    dict(id="I2C_SDA", dev="PCF8574", dpin="SDA", kind="i2c", dir="bidirectional", bbb=20, rpi=3, mux="i2c", ebaz="DATA2.11",
+    dict(id="I2C_SDA", dev="PCF8574", dpin="SDA", kind="i2c", dir="bidirectional", bbb=20, rpi=3, mux="i2c", ebaz="DATA3.7",
          note="attenuator port expander (PE4302 behind it). BBB: I2C2 on the adapter board, which already has pull-ups (4.7k on the adapter not fitted)",
          note_bbb="attenuator port expander (PE4302 behind it). I2C2 on the adapter board, which already has pull-ups (4.7k on the adapter not fitted)",
          note_ebaz="attenuator port expander (PE4302 behind it). PS I2C0 through EMIO (/dev/i2c-0), pulled up inside the FPGA; the PL engine takes the bus while it owns the pins"),

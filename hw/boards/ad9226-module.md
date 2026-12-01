@@ -18,7 +18,7 @@ Facts from the seller's listing ("AD9226_01"); nothing is measured yet. **check*
 
 ## Connection to the EBAZ4205
 
-14 signals on DATA1 (`adc_d[0..11]`, `adc_otr`, `adc_clk`; balls in `zynq-ebaz/rtl/vivado/pins.toml`), through the **adapter v2** (adapter v1 uses three of those balls for LEDs and other parts). The default bitstream has no ADC pins: the data lines are tied off inside the engine and a traffic generator tests the whole path; a build with `SADIY_ADC_PADS=1` adds the pins. The module is not on the BBB's pin map and is not in `netlist.md` yet.
+14 signals on DATA1 (`adc_d[0..11]`, `adc_otr`, `adc_clk`; balls in `zynq-ebaz/rtl/vivado/pins.toml`), on the long header of the **new adapter board** (2026-12-01; the former HelloFPGA adapter used some of those balls for LEDs and other parts; the module's header order is still open, see `../../zynq-ebaz/docs/pinmap.md`). The default bitstream has no ADC pins: the data lines are tied off inside the engine and a traffic generator tests the whole path; a build with `SADIY_ADC_PADS=1` adds the pins. The module is not on the BBB's pin map and is not in `netlist.md` yet.
 
 ## IF low-pass modules
 

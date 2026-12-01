@@ -22,7 +22,7 @@ Do each step with the PE4302 at 31.5 dB (the PCF8574 just powered, V lines pulle
 4. DSLogic on CLK, DAT, LE: `adf4351-pattern` frames decode as in `patterns.py`.
 5. ADF4351 at 100 MHz on the MSO5354 (outputs off until enabled after lock).
 6. The PCF8574 answers at 0x25 (`sudo i2cdetect -y -r 0`).
-7. CE from software: `python3 tools/bringup.py --platform ebaz synth-ce read` (then `off` / `on` / `release`, with sudo -E; DMM on DATA2.13 / the CE header pin, J12 1-2 holds it high). After `off` then `on` the ADF4351 needs its registers again. Deploy the tools first with `sw/deploy/deploy_to_board.sh`.
+7. CE from software: `python3 tools/bringup.py --platform ebaz synth-ce read` (then `off` / `on` / `release`, with sudo -E; DMM on DATA3.19 / the CE header pin, J12 1-2 holds it high). After `off` then `on` the ADF4351 needs its registers again. Deploy the tools first with `sw/deploy/deploy_to_board.sh`.
 
 Results go below (what was measured, instrument, date).
 
@@ -45,7 +45,7 @@ What this proves: line numbering 54 + n and the PL IOBUF path. What it does not 
 (needs a DMM or the DSLogic at the connector) and anything about the PE4302, ADF4351 or ADS1115.
 
 ## Still open (needs the user at the bench)
-- Pin location: drive each line and probe the DATA2 pins (G20 CLK, G19 DAT, H20 LE, J19 LD in, K19 CE, K18 L17 I2C; the spare EMIO balls J20 L16 L19 M18 L20 M20 only with nothing wired to them).
+- Pin location: drive each line and probe the DATA2 pins (since 2026-12-01: L20 CLK = DATA2-18, M19 DAT = DATA3-5, N20 LE = DATA3-6, M17 LD in = DATA3-8, V20 CE = DATA3-19, L17 SCL = DATA2-20, P18 SDA = DATA3-7, all on the adapter's short connector; the spare EMIO balls J20 L16 L19 M18 K19 M20 only with nothing wired to them).
 - SPI frames from `/dev/spidev0.0` on the DSLogic (needs `adf4351-pattern`-style words; mode 0, 10 MHz, LE low for the whole word).
 - With the adapter connected: CE pad level with its pull-up (expect 1), PCF8574 and PE4302 walk, ADF4351 at 100 MHz.
 
