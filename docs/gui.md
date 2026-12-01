@@ -53,7 +53,7 @@ For wiring tests on the BBB or the EBAZ4205. Everything goes through `sweepd`, s
 ### Using it on the BeagleBone Black
 
 ```
-cd /opt/sadiy && sudo PYTHONPATH=src python3 -m sadiy.server.sweepd --bench-only --config /etc/sadiy/local.toml   # on the BBB, or the service, see deploy/bbb-setup.md
+cd /opt/sadiy && sudo PYTHONPATH=src python3 -m sadiy.server.sweepd --bench-only --config /etc/sadiy/local.toml   # on the BBB (code copied there by hand; no package or service any more)
 python -m sadiy.ui.sa_gui --platform bbb --host <bbb-ip> --connect       # on the PC (--platform optional)
 ```
 

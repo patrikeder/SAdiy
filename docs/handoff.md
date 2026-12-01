@@ -1,6 +1,6 @@
 # Working from another PC (session handoff)
 
-**One machine works on the project at a time.** The GitHub repository (`origin`, `https://github.com/patrikeder/SAdiy.git`) is the single source of truth. Nothing that matters may live only on one PC: not in the working tree, not in `dist/`, `captures/` or `cal/*.json`, and not in Claude Code's local memory.
+**One machine works on the project at a time.** The GitHub repository (`origin`, `https://github.com/patrikeder/SAdiy.git`) is the single source of truth. Nothing that matters may live only on one PC: not in the working tree, not in `captures/` or `cal/*.json`, and not in Claude Code's local memory.
 
 ## Leaving a machine
 
@@ -17,10 +17,10 @@
    python3 -m venv .venv && . .venv/bin/activate
    pip install -e .[dev,ui]
    ```
-   On aarch64 (Raspberry Pi) or when the distribution packages are preferred, use the Debian packages and a venv that can see them: see the README quick start. On the BBB the daemon needs only numpy, pyzmq, spidev and i2c-tools (`deploy/bbb-setup.md`); the GUI runs on a PC.
+   On aarch64 (Raspberry Pi) or when the distribution packages are preferred, use the Debian packages and a venv that can see them: see the README quick start. On the BBB the daemon needs only numpy, pyzmq, spidev and i2c-tools; the GUI runs on a PC.
 3. `QT_QPA_PLATFORM=offscreen pytest -q`. GUI tests are skipped when PyQt5 or pyqtgraph are missing.
 4. Start Claude Code in the repository root. It reads `CLAUDE.md` by itself. A good first message: "Read docs/handoff.md and the README status table, then continue with <task>."
-5. To talk to the BBB from this PC: `python -m sadiy.ui.sa_gui --host <bbb-ip> --connect`. The BBB's address and user are not in the repository. The BBB keeps its own `/etc/sadiy/local.toml` (bus numbers and so on, example in `deploy/local.toml.example`). To put new code on it, rebuild the package on whichever PC has the change: `python tools/make_bbb_package.py`, then the update steps in `deploy/bbb-setup.md`. Packages in `dist/` are build outputs, never copy them between PCs.
+5. To talk to the BBB from this PC: `python -m sadiy.ui.sa_gui --host <bbb-ip> --connect`. The BBB's address and user are not in the repository. The BBB keeps its own `/etc/sadiy/local.toml` (bus numbers and so on). There is no package or installer for the BBB any more (removed 2026-12-01, user decision); new code is copied to it by hand.
 
 The scripts and notes assume Linux. `.gitattributes` keeps the shell scripts and units on LF line endings, so a clone on another OS still works for editing and tests; the BBB side has not been tried from Windows or macOS.
 
@@ -28,7 +28,7 @@ The scripts and notes assume Linux. `.gitattributes` keeps the shell scripts and
 
 - **Claude Code's memory** (`~/.claude/projects/<folder>/memory/`) is per machine, and was empty. Durable facts and decisions belong in `CLAUDE.md` or `docs/`, not only in memory.
 - **The design review and the claude.ai Project "DIY Spectrum analyzer"** are not in the repo; the facts that matter are summarised in `CLAUDE.md`. Open the Project on claude.ai from the same account if more is needed.
-- **Git-ignored local files:** `.venv/`, `dist/`, `captures/`, `cal/*.json`, `*.csv`, `*.sr`, KiCad's local state (`*.kicad_prl`, backups), `.claude/settings.local.json`. Hardware, instruments, the BBB image and the board photos (`hw/photos`, which are tracked) are the only physical context; the bench itself is where it is.
+- **Git-ignored local files:** `.venv/`, `captures/`, `cal/*.json`, `*.csv`, `*.sr`, KiCad's local state (`*.kicad_prl`, backups), `.claude/settings.local.json`. Hardware, instruments, the BBB image and the board photos (`hw/photos`, which are tracked) are the only physical context; the bench itself is where it is.
 - **No credentials** are needed or stored anywhere in the project.
 
 ## Optional: shared Claude Code permissions

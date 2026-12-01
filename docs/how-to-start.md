@@ -69,13 +69,13 @@ Press **Run** on the Spectrum tab (sweeping server), or open the **Pins** tab an
 
 Sweeping on the BBB is not written yet, so the server runs in bench mode (Pins tab) only.
 
-**1. Server** (on the BBB; installed per [../deploy/bbb-setup.md](../deploy/bbb-setup.md)):
+**1. Server** (on the BBB, code copied there by hand: the package and installer were removed 2026-12-01):
 
 ```bash
 cd /opt/sadiy && sudo PYTHONPATH=src python3 -m sadiy.server.sweepd --bench-only --config /etc/sadiy/local.toml
 ```
 
-Or as a service: `sudo systemctl start sweepd` (log: `journalctl -u sweepd -f`).
+There is no systemd service any more (removed 2026-12-01 with the BBB package); start it by hand.
 
 **2. GUI** (PC):
 

@@ -8,7 +8,7 @@ Diagrams: [wiring](diagrams/bbb-wiring.png) ([svg](diagrams/bbb-wiring.svg)), [P
 
 ![BBB P8 pinout](diagrams/bbb-p8-pinout.png)
 
-The pin map is a proposal. Pin and mux names come from the BBB system reference, so confirm each one on your image before wiring. On older images that is `config-pin -l P9_xx` and `show-pins`; the Debian Trixie image (kernel 6.18) has no `config-pin`, so read the pin modes from `/sys/kernel/debug/pinctrl` (see `deploy/bbb-setup.md`) and from the GUI's Pins tab.
+The pin map is a proposal. Pin and mux names come from the BBB system reference, so confirm each one on your image before wiring. On older images that is `config-pin -l P9_xx` and `show-pins`; the Debian Trixie image (kernel 6.18) has no `config-pin`, so read the pin modes from `/sys/kernel/debug/pinctrl` and from the GUI's Pins tab.
 
 ## Pins used
 

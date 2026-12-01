@@ -12,13 +12,13 @@ DIY swept spectrum analyzer (low-IF receiver from ready-made modules). **The mai
 
 ## Working on several machines
 
-Only one machine works on the project at a time; `origin` (GitHub) is the single source of truth. Start a session with `git pull` and `docs/handoff.md`; end it with the tests, a commit and `git push`, and update the "State at last handoff" section there. Claude's local memory is not shared between machines (and is empty): put durable decisions and facts in this file or in `docs/`, not only in memory. Git-ignored data (`captures/`, `cal/*.json`, `dist/`) does not travel; see `docs/handoff.md`.
+Only one machine works on the project at a time; `origin` (GitHub) is the single source of truth. Start a session with `git pull` and `docs/handoff.md`; end it with the tests, a commit and `git push`, and update the "State at last handoff" section there. Claude's local memory is not shared between machines (and is empty): put durable decisions and facts in this file or in `docs/`, not only in memory. Git-ignored data (`captures/`, `cal/*.json`) does not travel; see `docs/handoff.md`.
 
 ## Commands
 
 ```
 . .venv/bin/activate
-pytest                                  # 1008 passed at last check (2026-12-01); GUI tests are skipped without the GUI deps
+pytest                                  # 967 passed at last check (2026-12-01); GUI tests are skipped without the GUI deps
 python -m sadiy.server.sweepd --sim &   # simulated chain, tcp 5556 (frames) / 5557 (commands)
 python -m sadiy.ui.sa_gui --sim         # GUI against its own simulator
 python -m sadiy.server.sweepd --bench-only       # on the BBB: only bench mode, real hardware (add --sim for the fake board)
@@ -30,7 +30,6 @@ python -m sadiy.server.sweepd --sim --platform ebaz   # simulated EBAZ4205 pin m
 python tools/gen_diagrams.py [--platform bbb|ebaz]    # figures and netlist; with --platform only that platform, netlist-<p>.md
 python tools/bringup.py pe4302-pattern --db 16 --from-db 15.5
 python tools/bringup.py --platform ebaz synth-ce off --dry-run   # ADF4351 CE: on|off|release|read, on the board without --dry-run
-python tools/make_bbb_package.py         # BBB package in dist/ (git-ignored); update it whenever code the BBB runs changes
 ```
 
 GUI tests run offscreen (`QT_QPA_PLATFORM=offscreen`). PyQt5, pyqtgraph and pyzmq must already be in `.venv`; if not, ask.

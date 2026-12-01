@@ -1,7 +1,7 @@
 """Which build is this? One line at the start of every program, and the same facts in sweepd's `status`.
 
 A copy of the code on a board does not say where it came from, so the scripts that make copies write a small JSON
-file `BUILD_INFO` (commit, branch, dirty flag, time): `deploy_to_board.sh`, `tools/make_bbb_package.py` and
+file `BUILD_INFO` (commit, branch, dirty flag, time): `deploy_to_board.sh` and
 `make_bringup_pkg.sh` call `python -m sadiy.buildinfo write <file>`. Without that file the git checkout is asked,
 and without both the build is "unknown".
 

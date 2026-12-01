@@ -18,9 +18,7 @@ EBAZ4205 (PetaLinux, sysvinit, user `petalinux`, python3 3.12, rootfs mounted `r
   bitstream is loaded (BOOT.BIN has it).
 - Home not writable: `sudo mount -o remount,rw /` (an image change would make it permanent: ask).
 
-BBB (Debian Trixie, systemd): `python tools/make_bbb_package.py` (name ends `-dirty` with uncommitted files), update steps in
-`deploy/bbb-setup.md` (`deploy/sadiy-update.sh`), run `cd /opt/sadiy && sudo PYTHONPATH=src python3 -m sadiy.server.sweepd
---bench-only --config /etc/sadiy/local.toml` or `systemctl start sweepd`. Sweeping on the BBB is not written yet.
+BBB (Debian Trixie, systemd): there is no package, installer or service any more (removed 2026-12-01, user decision). Copy the checkout by hand and run `sudo PYTHONPATH=src python3 -m sadiy.server.sweepd --bench-only --config /etc/sadiy/local.toml` from it. Sweeping on the BBB is not written yet.
 
 PC side: `python -m sadiy.ui.sa_gui --platform bbb|ebaz --host <ip> --connect` (ports 5556 sweeps, 5557 commands). GUI and
 server must agree on the platform. Port in use means a second `sweepd` (`pgrep -af sweepd`).
