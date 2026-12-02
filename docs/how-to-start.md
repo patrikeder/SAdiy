@@ -60,7 +60,7 @@ sudo env PYTHONPATH=$PYTHONPATH python3 -m sadiy.server.sweepd --platform ebaz  
 
 ```bash
 . .venv/bin/activate
-python -m sadiy.ui.sa_gui --platform ebaz --host <ebaz-ip> --connect      # or: sh zynq-ebaz/sw/pc/gui.sh <ebaz-ip>
+python -m sadiy.ui.sa_gui --host <ebaz-ip> --connect      # or: sh zynq-ebaz/sw/pc/gui.sh <ebaz-ip>
 ```
 
 Press **Run** on the Spectrum tab (sweeping server), or open the **Pins** tab and **Enter bench mode** (`--bench-only` server). Without a GUI: `python -m sadiy.ui.cli_client --host <ebaz-ip> --count 5`.
@@ -79,16 +79,9 @@ There is no systemd service any more (removed 2026-12-01 with the BBB package); 
 
 **2. GUI** (PC):
 
-```bash
-. .venv/bin/activate
-python -m sadiy.ui.sa_gui --platform bbb --host <bbb-ip> --connect
-```
-
-Then the **Pins** tab, **Enter bench mode**.
-
 ## If it does not connect
 
 - GUI window: Advanced tab, Connection: host and ports (5556, 5557) must match the server's.
 - `ModuleNotFoundError: No module named 'sadiy'` on a board: run `. ~/sadiy/env.sh` first, or use `python3 tools/bringup.py ...` from `~/sadiy` (it finds `src` itself).
-- Server and GUI must agree on the board: `--platform ebaz` on both, or leave the GUI's selector on automatic (omit `--platform`).
+- The GUI only knows the EBAZ4205: a `sweepd` on another platform gets a note in the status bar and bench mode is refused.
 - Port already in use: another `sweepd` is running (`pgrep -af sweepd`).

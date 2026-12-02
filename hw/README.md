@@ -8,7 +8,6 @@ Every stage is a separate PCB with contact options for the SBC (control, supply)
 |---|---|
 | What the photos show and how the assumptions held up | [as-built.md](as-built.md) |
 | Board hierarchy, RF chain, power tree (diagrams) | [hierarchy.md](hierarchy.md) |
-| Wire a BeagleBone Black | [wiring-bbb.md](wiring-bbb.md) |
 | Wire a Raspberry Pi (no longer developed) | [wiring-rpi.md](wiring-rpi.md) |
 | Wire an EBAZ4205 | [../zynq-ebaz/docs/pinmap.md](../zynq-ebaz/docs/pinmap.md) and the figures `diagrams/ebaz-*.svg`; pin table in [netlist.md](netlist.md) (EBAZ column) |
 | Net list and straps (generated) | [netlist.md](netlist.md) |

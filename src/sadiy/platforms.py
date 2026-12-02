@@ -11,7 +11,7 @@ from typing import Dict, Optional, Tuple
 from . import pinmap, pinmap_ebaz
 from .pinmap import PinMap
 
-DEFAULT = "bbb"
+DEFAULT = "ebaz"          # the EBAZ4205 is the main board since 2026-11-25 (user); the BBB is the backup
 MAPS: Dict[str, PinMap] = {"bbb": pinmap.BBB, "ebaz": pinmap_ebaz.EBAZ}
 NAMES: Tuple[str, ...] = tuple(MAPS)
 # `[platform] name` of the config picks the sweep backend: "ebaz-ps" and "ebaz-pl" are EBAZ4205 backends.

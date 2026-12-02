@@ -1,4 +1,4 @@
-"""The Pins tab, offscreen, against the fake backend. Skipped without PyQt / pyqtgraph / pyzmq."""
+"""The Pins tab (EBAZ4205 pin map), offscreen, against the fake backend. Skipped without PyQt / pyqtgraph / pyzmq."""
 import json
 import os
 
@@ -12,7 +12,7 @@ pytest.importorskip("pyqtgraph.Qt.QtWidgets")
 
 from pyqtgraph.Qt import QtCore, QtTest  # noqa: E402
 
-from sadiy import config, pinmap  # noqa: E402
+from sadiy import config, pinmap, pinmap_ebaz  # noqa: E402
 from sadiy.server.bench import Bench, fake_backend  # noqa: E402
 from sadiy.server.sweepd import Sweepd, build_sim_engine  # noqa: E402
 from sadiy.ui import bench_core  # noqa: E402
@@ -29,8 +29,9 @@ def app():
 @pytest.fixture
 def rig(app):
     cfg = config.load()
-    backend = fake_backend()
-    daemon = Sweepd(cfg, build_sim_engine(cfg), Bench(backend, cfg))
+    cfg["platform"]["name"] = "ebaz"
+    backend = fake_backend("ebaz")
+    daemon = Sweepd(cfg, build_sim_engine(cfg), Bench(backend, cfg, platform="ebaz"))
     win = MainWindow()
     tab = win.pins
 
@@ -51,7 +52,7 @@ def enter(tab, daemon):
 
 
 def click_canvas(tab, x, y):
-    tab.canvas.resize(930, 640)
+    tab.canvas.resize(*(int(v) for v in bench_core.canvas_size(pinmap_ebaz.EBAZ)))
     QtTest.QTest.mouseClick(tab.canvas, QtCore.Qt.LeftButton, pos=tab.canvas.to_widget(x, y))
 
 
@@ -64,7 +65,7 @@ def test_tabs(rig):
 def test_board_paints(rig):
     win, tab, daemon, _ = rig
     enter(tab, daemon)
-    tab.canvas.resize(930, 640)
+    tab.canvas.resize(*(int(v) for v in bench_core.canvas_size(pinmap_ebaz.EBAZ)))
     tab.poll()
     assert not tab.canvas.grab().isNull()
     tab.leave()
@@ -72,34 +73,34 @@ def test_board_paints(rig):
 
 def test_clicking_a_pin_shows_its_details(rig):
     _, tab, *_ = rig
-    x, y, w, h = bench_core.pin_rect(pinmap.PINS["P9.23"])
+    x, y, w, h = bench_core.pin_rect(pinmap_ebaz.PINS["DATA3.8"], pinmap_ebaz.EBAZ)
     click_canvas(tab, x + w / 2, y + h / 2)
-    assert tab.selected == "P9.23"
-    assert "SYN_LD" in tab.pin_info.text() and "49" in tab.pin_info.text()
+    assert tab.selected == "DATA3.8"
+    assert "SYN_LD" in tab.pin_info.text() and "61" in tab.pin_info.text()          # EMIO 7 = Linux line 61
 
 
 def test_clicking_a_board_row_selects_its_pin(rig):
     _, tab, *_ = rig
-    block = next(b for b in bench_core.blocks() if b.board.title == "PCF8574")
+    block = next(b for b in bench_core.blocks(pinmap_ebaz.EBAZ) if b.board.title == "PCF8574")
     x, y, w, h = block.rows[1].rect
     click_canvas(tab, x + w / 2, y + h / 2)
-    assert tab.selected == "P9.20"
+    assert tab.selected == "DATA3.7"                                 # SDA
 
 
 def test_controls_follow_the_pin_kind_and_the_mode(rig):
     _, tab, daemon, _ = rig
-    tab.select_pin("P9.27")
+    tab.select_pin("DATA3.19")                                      # CE
     assert not tab.drive1_btn.isEnabled()                           # bench mode off
     enter(tab, daemon)
     assert tab.drive1_btn.isEnabled() and not tab.bus_btn.isEnabled()
-    tab.select_pin("P9.22")
-    assert tab.bus_btn.isEnabled()
-    for display in ("P9.1", "P9.39"):
+    tab.select_pin("DATA2.18")                                      # the SPI clock: no pin mux on the EBAZ4205
+    assert not tab.bus_btn.isEnabled()                              # nothing to hand back to a bus
+    for display in ("DATA2.1", "DATA2.12"):                         # supply and ground
         tab.select_pin(display)
         assert not tab.drive1_btn.isEnabled() and not tab.read_btn.isEnabled()
-    tab.select_pin("P9.23")
+    tab.select_pin("DATA3.8")                                       # lock detect: input only
     assert not tab.drive1_btn.isEnabled() and tab.read_btn.isEnabled()
-    tab.select_pin("P9.15")
+    tab.select_pin("DATA2.14")                                      # a spare GPIO: expert only
     assert not tab.drive1_btn.isEnabled()
     tab.expert_chk.setChecked(True)
     assert tab.drive1_btn.isEnabled()
@@ -130,16 +131,17 @@ def test_enter_refused_keeps_the_sweep(rig):
 def test_drive_pin_end_to_end(rig):
     _, tab, daemon, backend = rig
     enter(tab, daemon)
-    tab.select_pin("P9.27")
+    ce = pinmap_ebaz.BY_NET["SYN_CE"]
+    tab.select_pin(ce.id)
     tab.drive(1)
-    assert backend.lines[115].level == 1
+    assert backend.lines[ce.gpio].level == 1
     assert "Level: 1" in tab.pin_level.text() and "out" in tab.pin_level.text()
     tab.read_pin()
     tab.release()
-    assert backend.lines[115].output is False
+    assert backend.lines[ce.gpio].output is False
     tab.drive(1)
     tab.leave()
-    assert backend.lines[115].output is False                       # safe state: released
+    assert backend.lines[ce.gpio].output is False                       # safe state: released
 
 
 def test_raw_access_page(rig):
@@ -178,9 +180,6 @@ def test_raw_access_page(rig):
 
     assert backend.pcf.port == 0xC9                                 # V1 on P0, V6 on P6, P3 backlight, P7 high
     assert "0xC9" in tab.writes_label.text()
-
-    tab.read_ain()
-    assert "raw 1500.0" in tab.ain_label.text()
     tab.leave()
 
 
@@ -285,9 +284,9 @@ def test_bench_end_to_end_through_sweepd_sim(app):
         assert w.pins.session.active and w.pins.session.limits["simulated"]
         assert "SIMULATED" in w.pins.mode_label.text()
         n = w._frames
-        w.pins.select_pin("P9.27")
+        w.pins.select_pin("DATA3.19")
         w.pins.drive(0)
-        assert w.pins.session.level("P9.27") == (0, "out")
+        assert w.pins.session.level("DATA3.19") == (0, "out")
         w._run()
         assert "bench" in w.status_msg.text()
         w.pins.rate_sb.setValue(500.0)
@@ -300,8 +299,6 @@ def test_bench_end_to_end_through_sweepd_sim(app):
         w.pins.stop_pattern()
         w.pins.set_db(16.0)
         assert "16 dB" in w.pins.att_label.text() and "0xC8" in w.pins.writes_label.text()
-        w.pins.read_ain()
-        assert "raw 1500.0" in w.pins.ain_label.text()
         w.pins.leave()
         assert not w.pins.session.active
         w._run()

@@ -50,14 +50,15 @@ def test_bbb_only(gen, tmp_path):
     assert "DET_ADC" in files["netlist-bbb.md"]
 
 
-def test_default_writes_everything_and_keeps_the_old_figures(gen, tmp_path):
+def test_default_writes_everything_but_the_bbb_figures_and_keeps_the_old_ones(gen, tmp_path):
     files = run(gen, tmp_path, None)
-    for name in ("bbb-wiring.svg", "rpi-wiring.svg", "ebaz-wiring.svg", "ebaz-data2-pinout.svg", "netlist.md"):
+    for name in ("rpi-wiring.svg", "ebaz-wiring.svg", "ebaz-data2-pinout.svg", "netlist.md"):
         assert name in files
+    assert not [n for n in files if n.startswith("bbb-")]       # removed 2026-12-02, only --platform bbb makes them
     net = files["netlist.md"]
     assert "| Net | Board | Board pin | Direction | BBB | RPi | EBAZ | Notes |" in net
-    # the committed figures of the BBB and RPi set come out as before (their first line holds metadata)
-    for name in ("bbb-p9-pinout.svg", "bbb-p8-pinout.svg", "bbb-wiring.svg", "rpi-wiring.svg", "power-tree.svg"):
+    # the committed figures of the RPi set come out as before (their first line holds metadata)
+    for name in ("rpi-wiring.svg", "power-tree.svg"):
         committed = (ROOT / "hw" / "diagrams" / name).read_text().split("\n", 1)[1]
         assert files[name].split("\n", 1)[1] == committed, name
 

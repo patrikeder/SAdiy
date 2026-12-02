@@ -20,7 +20,7 @@ EBAZ4205 (PetaLinux, sysvinit, user `petalinux`, python3 3.12, rootfs mounted `r
 
 BBB (Debian Trixie, systemd): there is no package, installer or service any more (removed 2026-12-01, user decision). Copy the checkout by hand and run `sudo PYTHONPATH=src python3 -m sadiy.server.sweepd --bench-only --config /etc/sadiy/local.toml` from it. Sweeping on the BBB is not written yet.
 
-PC side: `python -m sadiy.ui.sa_gui --platform bbb|ebaz --host <ip> --connect` (ports 5556 sweeps, 5557 commands). GUI and
+PC side: `python -m sadiy.ui.sa_gui --host <ip> --connect` (the GUI knows the EBAZ4205 only) (ports 5556 sweeps, 5557 commands). GUI and
 server must agree on the platform. Port in use means a second `sweepd` (`pgrep -af sweepd`).
 
 Check what ships before telling the user to deploy: `tar -czf - ... | tar -tzf -` of the same path list as the script. Install

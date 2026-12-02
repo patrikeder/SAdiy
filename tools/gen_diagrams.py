@@ -4,10 +4,11 @@
     python tools/gen_diagrams.py            # SVG + PNG (PNG needs rsvg-convert or cairosvg)
     python tools/gen_diagrams.py --no-png   # SVG and netlist only
     python tools/gen_diagrams.py --platform ebaz   # only the EBAZ4205 figures and hw/netlist-ebaz.md
-    python tools/gen_diagrams.py --platform bbb    # only the BeagleBone Black ones and hw/netlist-bbb.md
+    python tools/gen_diagrams.py --platform bbb    # only the BeagleBone Black ones and hw/netlist-bbb.md (not committed)
 
-Without --platform everything is written: the BBB / RPi set as before, the EBAZ4205 set, and hw/netlist.md with
-all columns. With --platform the other platform appears nowhere in the output.
+Without --platform the EBAZ4205 set, the RPi and shared figures and hw/netlist.md with all columns are written. The BBB
+figures and hw/wiring-bbb.md were removed from the repo (user, 2026-12-02; the BBB is a backup without wiring documents):
+they are made only with --platform bbb. With --platform the other platform appears nowhere in the output.
 
 Edit src/sadiy/pinmap.py (NETS, BBB_P8, BBB_P9) or STRAPS below when the wiring changes, then regenerate.
 Do not edit the output files.
@@ -802,7 +803,7 @@ def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--no-png", action="store_true")
     ap.add_argument("--platform", choices=("all", "bbb", "ebaz"), default="all",
-                    help="all (default), or only one platform's figures and hw/netlist-<platform>.md")
+                    help="all (default; without the BBB figures), or only one platform's figures and hw/netlist-<platform>.md")
     ap.add_argument("--out", help="write the files here instead of hw/ (diagrams in <out>/diagrams); for tests")
     args = ap.parse_args(argv)
     global OUT
@@ -811,7 +812,7 @@ def main(argv=None) -> None:
     sel = args.platform
     OUT.mkdir(parents=True, exist_ok=True)
     made = []
-    if sel in ("all", "bbb"):
+    if sel == "bbb":                    # not part of "all" since 2026-12-02
         made += gen_bbb()
     if sel == "all":
         made += gen_rpi_and_shared()

@@ -61,7 +61,7 @@ python -m sadiy.ui.cli_client --count 5    # prints the peak of each sweep
 python -m sadiy.ui.cli_client --log-level warning   # also what sweepd reports: its history, then live
 ```
 
-Both boards are selectable: `--platform bbb|ebaz` (or `[platform] name` in the config) on `sweepd`, the GUI and the tools. The GUI's Pins tab has a platform selector; with `--platform` the other board is not shown (see [docs/gui.md](docs/gui.md)).
+Both boards are selectable in `sweepd` and the tools (default `ebaz` since 2026-12-02): `--platform ebaz|bbb` (or `[platform] name` in the config). The GUI shows the EBAZ4205 only (the BeagleBone was removed from it on 2026-12-02: no selector, no `--platform` option; see [docs/gui.md](docs/gui.md)).
 
 Bring-up helpers that need no hardware:
 
@@ -79,13 +79,13 @@ There is no installer or package for the BBB any more (removed 2026-12-01, user 
 
 ```bash
 cd /opt/sadiy && sudo PYTHONPATH=src python3 -m sadiy.server.sweepd --bench-only --config /etc/sadiy/local.toml   # on the BBB
-python -m sadiy.ui.sa_gui --host <bbb-ip> --connect   # on the PC
+python -m sadiy.ui.sa_gui --host <board-ip> --connect   # on the PC
 ```
 
 The GUI's **Pins** tab then gives wiring tests over the network:
 
-- a clickable drawing of P8 and P9 with the boards, and live pin levels
-- raw access to the ADF4351, the PE4302 (through the PCF8574) and, on the BBB, the on-chip ADC
+- a clickable drawing of the EBAZ4205 connectors (and the adapter board) with the boards, and live pin levels
+- raw access to the ADF4351 and the PE4302 (through the PCF8574)
 - check patterns with a preview and CSV export, to compare with a logic analyzer capture
 
 The daemon enforces the safety rules: the attenuator starts at 31.5 dB, RF outputs stay off until the PLL is locked, and all lines return to a safe state if the client disappears. See [docs/gui.md](docs/gui.md).
@@ -137,7 +137,6 @@ The daemon enforces the safety rules: the attenuator starts at 31.5 dB, RF outpu
 
 | Document | What |
 |---|---|
-| [hw/wiring-bbb.md](hw/wiring-bbb.md) | BBB wiring, wiring order, power-on checks |
 | [zynq-ebaz/docs/pinmap.md](zynq-ebaz/docs/pinmap.md) | EBAZ4205 connectors DATA1/2/3: what is wired where (figures: `hw/diagrams/ebaz-*.svg`) |
 | [hw/netlist.md](hw/netlist.md) | every signal, strap and supply pin |
 | [hw/boards/sbc-adapter/README.md](hw/boards/sbc-adapter/README.md) | adapter board that carries the modules on the BBB |
@@ -161,7 +160,7 @@ The adapter board has no Raspberry Pi connector any more; it carries the modules
 | Bench mode (Pins tab) | done, **tested on the fake backend only**; the Linux backend has never run on a BBB |
 | ADF4351 register packing | R0..R5 written and unit-tested for field positions; **not yet checked against the datasheet text or ADI's software** |
 | Sweeping on real hardware (`build_hw_engine`) | **not written** for the BBB; the EBAZ4205 has a PL-engine backend (`sadiy_ebaz.platforms.ebaz_pl`, register access) that is untested on the board |
-| Platform choice BBB / EBAZ4205 (`--platform`, GUI selector, pin maps, figures) | done, tested on the fake backend and the simulator; `sweepd --platform ebaz --bench-only` gives the Pins tab the real board (Linux owns the pins; worked on the board 2026-11-16 with the old attenuator wiring: ADF4351 frequencies, attenuation, ADC values) |
+| Platform choice BBB / EBAZ4205 (`--platform` of `sweepd` and the tools, pin maps, figures; the GUI shows the EBAZ4205 only) | done, tested on the fake backend and the simulator; `sweepd --platform ebaz --bench-only` gives the Pins tab the real board (Linux owns the pins; worked on the board 2026-11-16 with the old attenuator wiring: ADF4351 frequencies, attenuation, ADC values) |
 | EBAZ4205 port (`zynq-ebaz/`) | image boots, EMIO readback checked at the bench (2026-11-14); PL sweep engine written and simulated, not run on the board; see `zynq-ebaz/docs/STATUS-linux.md` and `log_rtl.md` |
 | ADF4351 chip enable from Linux (`drivers/synth_ce.py`, `bringup.py synth-ce`) | done, tested with fakes; never run on a board. A PL mux that takes CE over is only a request to the RTL lane so far |
 | GPIO backend | sysfs; moves to libgpiod once the image is fixed |

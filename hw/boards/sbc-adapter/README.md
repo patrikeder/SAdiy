@@ -4,7 +4,7 @@ One board that lets the **BeagleBone Black** reach the module boards (PE4302, AD
 
 **Raspberry Pi support was removed (2026-11-01)** to keep the board to one SBC: J3 (2x20 IDC), the 13 RPi-side series resistors (R2, R4 .. R26) and the RPi supply jumpers JP2 / JP4 are gone from the schematic and the board. Every BBB signal keeps its 220 ohm series resistor at the BBB header (R1, R3 .. R25), as source termination and fault-current limit.
 
-The pin map comes from `../../netlist.md` and `../../wiring-bbb.md`. Nothing was remapped.
+The pin map comes from `../../netlist.md` (the BBB wiring document was removed 2026-12-02). Nothing was remapped.
 
 ## Attenuator and ADC change (2026-11-25): the board is older than it
 

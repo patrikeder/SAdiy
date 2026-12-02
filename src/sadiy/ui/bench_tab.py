@@ -1,7 +1,7 @@
-"""The Pins tab: clickable board (BBB or EBAZ4205, by pin map), pin control, raw board access, check patterns.
+"""The Pins tab: clickable EBAZ4205 board, pin control, raw board access, check patterns.
 
 Thin Qt layer over `bench_core.py`. It talks to `sweepd` through the same REQ socket as the rest of the
-GUI, so it works against a remote BBB and against the fake backend of `sweepd --sim`.
+GUI, so it works against a remote board and against the fake backend of `sweepd --sim`.
 """
 from __future__ import annotations
 
@@ -11,8 +11,7 @@ from typing import Callable, List, Optional
 
 from pyqtgraph.Qt import QtCore, QtGui, QtSvg, QtWidgets
 
-from .. import patterns, pinmap
-from .. import platforms as platforms_mod
+from .. import patterns, pinmap, pinmap_ebaz
 from . import bench_core as core
 
 C_BOARD = "#17331f"
@@ -182,7 +181,7 @@ class SvgView(QtWidgets.QWidget):
 class BoardCanvas(QtWidgets.QWidget):
     """Draws the SBC's headers and the boards in canvas units, scaled to the widget."""
 
-    def __init__(self, on_select: Callable[[str], None], pm: pinmap.PinMap = pinmap.BBB) -> None:
+    def __init__(self, on_select: Callable[[str], None], pm: pinmap.PinMap = pinmap_ebaz.EBAZ) -> None:
         super().__init__()
         self.pm = pm
         self.canvas_w, self.canvas_h = core.canvas_size(pm)
@@ -357,12 +356,10 @@ class BoardCanvas(QtWidgets.QWidget):
 
 
 class PinsTab(QtWidgets.QWidget):
-    """`platforms` are the names offered in the selector; one name (or `fixed`) hides the selector, which is
-    what a command line choice (`--platform`) does: the other platform is then not shown at all."""
+    """The pin map is the EBAZ4205's. The GUI shows no other board (the BeagleBone was removed from it on 2026-12-02)."""
 
     def __init__(self, request, stop_sweep: Callable[[], None], message: Callable[..., None],
-                 weights_db=patterns.DEFAULT_WEIGHTS_DB, active_high: bool = True,
-                 platform: str = platforms_mod.DEFAULT, fixed: bool = False) -> None:
+                 weights_db=patterns.DEFAULT_WEIGHTS_DB, active_high: bool = True) -> None:
         super().__init__()
         self._request = request
         self._weights_db = weights_db
@@ -370,10 +367,10 @@ class PinsTab(QtWidgets.QWidget):
         self._stop_sweep = stop_sweep
         self._message = message
         self.ask_user: Callable[[str], bool] = self._ask_dialog
-        self.fixed = fixed
+        self._warned_platform = False
         self.selected: Optional[str] = None
         self.pattern: Optional[patterns.Pattern] = None
-        self.pm = platforms_mod.get(platform)
+        self.pm = pinmap_ebaz.EBAZ
 
         self.mode_btn = _button("Enter bench mode", self.toggle_mode, "Stops sweeping and takes over the pins")
         self.mode_label = QtWidgets.QLabel("Bench mode off. Connect to sweepd, then enter bench mode.")
@@ -381,14 +378,7 @@ class PinsTab(QtWidgets.QWidget):
         self.expert_chk = QtWidgets.QCheckBox("Expert: unlock free GPIO")
         self.expert_chk.setToolTip("Allows pins that are not in the pin map. Check first that nothing else uses them.")
         self.expert_chk.toggled.connect(self._on_expert)
-        self.platform_cb = QtWidgets.QComboBox()
-        for name in platforms_mod.NAMES:
-            self.platform_cb.addItem(platforms_mod.get(name).label, name)
-        self.platform_cb.setToolTip("The board sweepd runs on. It follows sweepd when connected; "
-                                    "fix it with --platform on the command line.")
-        self.platform_cb.currentIndexChanged.connect(self._on_platform_cb)
-        self.platform_lbl = QtWidgets.QLabel("Platform:")
-        self._view = "adapter"                  # what is shown when the platform has a picture of its adapter board
+        self._view = "adapter"                  # what is shown: the picture of the adapter board or the connectors
         self.view_lbl = QtWidgets.QLabel("View:")
         self.view_cb = QtWidgets.QComboBox()
         self.view_cb.addItem("Adapter board", "adapter")
@@ -397,15 +387,11 @@ class PinsTab(QtWidgets.QWidget):
                                 "Pins are clickable in both.")
         self.view_cb.currentIndexChanged.connect(lambda _i: self.set_view(self.view_cb.currentData()))
         top = QtWidgets.QHBoxLayout()
-        top.addWidget(self.platform_lbl)
-        top.addWidget(self.platform_cb)
         top.addWidget(self.view_lbl)
         top.addWidget(self.view_cb)
         top.addWidget(self.mode_btn)
         top.addWidget(self.expert_chk)
         top.addWidget(self.mode_label, 1)
-        self.platform_lbl.setVisible(not fixed)
-        self.platform_cb.setVisible(not fixed)
 
         self._body_host = QtWidgets.QWidget()
         self._body = QtWidgets.QHBoxLayout(self._body_host)
@@ -418,9 +404,9 @@ class PinsTab(QtWidgets.QWidget):
         self.timer.timeout.connect(self.poll)
         self._build_body()
 
-    # ------------------------------------------------------------ platform
+    # ------------------------------------------------------------ board
     def _build_body(self) -> None:
-        """Everything that depends on the pin map: session, drawn board, pages. Called again on a platform change."""
+        """Everything that depends on the pin map: session, drawn board, pages."""
         while self._body.count():
             item = self._body.takeAt(0)
             if item.widget() is not None:
@@ -448,15 +434,12 @@ class PinsTab(QtWidgets.QWidget):
         self._body.addWidget(self.view_stack, 1)
         self._body.addWidget(self.side)
         self.set_view(self._view)
-        self.platform_cb.blockSignals(True)
-        self.platform_cb.setCurrentIndex(max(0, self.platform_cb.findData(pm.name)))
-        self.platform_cb.blockSignals(False)
         self._set_active_ui()
         self.select_pin(pm.by_net["I2C_SCL"].id)
 
     def set_view(self, view: str) -> None:
-        """"adapter" (picture of the adapter board) or "connectors" (clickable drawing). A platform without a picture
-        always shows the connectors; the choice is kept for the next platform change."""
+        """"adapter" (picture of the adapter board) or "connectors" (clickable drawing). Without the picture file
+        (a GUI that runs away from the checkout) only the connectors are shown."""
         view = "connectors" if view != "adapter" else "adapter"
         self._view = view
         show_adapter = view == "adapter" and self.adapter_view is not None
@@ -468,34 +451,12 @@ class PinsTab(QtWidgets.QWidget):
     def platform(self) -> str:
         return self.pm.name
 
-    def set_platform(self, name: str) -> bool:
-        """Switch the drawn board and pin map. Refused while bench mode is open or when fixed on the command line."""
-        name = platforms_mod.normalize(name)
-        if name == self.pm.name:
-            return True
-        if self.fixed or self.session.active:
-            return False
-        self.pm = platforms_mod.get(name)
-        self._build_body()
-        return True
-
-    def _on_platform_cb(self, _index: int) -> None:
-        name = self.platform_cb.currentData()
-        if name and not self.set_platform(name):
-            self.platform_cb.blockSignals(True)
-            self.platform_cb.setCurrentIndex(max(0, self.platform_cb.findData(self.pm.name)))
-            self.platform_cb.blockSignals(False)
-            self._message("Close bench mode before changing the platform")
-
     def follow_server(self, name: Optional[str]) -> None:
-        """sweepd tells which board it runs on. A selector follows it; a fixed platform keeps to its choice
-        (and bench mode will then be refused by `BenchSession.open`)."""
-        if not name or self.fixed or self.session.active:
-            return
-        try:
-            self.set_platform(name)
-        except ValueError:
-            pass
+        """sweepd tells which board it runs on. This GUI only knows the EBAZ4205: for another board it says so once
+        (bench mode will be refused by `BenchSession.open`)."""
+        if name and name != self.pm.name and not self._warned_platform:
+            self._warned_platform = True
+            self._message(f"sweepd runs on {name!r}; this GUI only shows the EBAZ4205 pins, so bench mode will be refused")
 
     @staticmethod
     def _scrolled(page: QtWidgets.QWidget) -> QtWidgets.QScrollArea:
@@ -605,21 +566,6 @@ class PinsTab(QtWidgets.QWidget):
         g.addWidget(self.writes_label, 5, 0, 1, 6)
         col.addWidget(_group("PE4302 (through the PCF8574)", g))
 
-        # The on-chip ADC input (BBB AIN0). The EBAZ4205 has none; the ADS1115 was removed.
-        self.ain_label: Optional[QtWidgets.QLabel] = None
-        if any(pin.ain is not None for pin in self.pm.pins.values()):
-            g = QtWidgets.QGridLayout()
-            self.ain_n_sb = QtWidgets.QSpinBox()
-            self.ain_n_sb.setRange(1, 256)
-            self.ain_n_sb.setPrefix("mean of ")
-            g.addWidget(QtWidgets.QLabel("AIN0"), 0, 0)
-            g.addWidget(self.ain_n_sb, 0, 1)
-            g.addWidget(_button("Read", self.read_ain), 0, 2, 1, 2)
-            self.ain_label = QtWidgets.QLabel("-")
-            self.ain_label.setFont(_mono())
-            self.ain_label.setWordWrap(True)
-            g.addWidget(self.ain_label, 1, 0, 1, 4)
-            col.addWidget(_group("ADC", g))
         col.addStretch(1)
         return page
 
@@ -923,13 +869,6 @@ class PinsTab(QtWidgets.QWidget):
 
     def set_db(self, db: float) -> None:
         self._after_atten(self.session.set_db(db))
-
-    def read_ain(self) -> None:
-        reply = self.session.read_ain(0, self.ain_n_sb.value())
-        if self._show(reply):
-            self.ain_label.setText(
-                f"raw {reply['raw']:.1f}, {reply['volts']:.4f} V at the pin, "
-                f"{reply['volts_detector']:.4f} V at the detector")
 
     # ------------------------------------------------------------ pattern page
     def current_spec(self) -> dict:

@@ -25,8 +25,7 @@ def test_dash_in_the_name_is_normalised():
 def test_bbb_is_still_not_implemented():
     with pytest.raises(NotImplementedError):
         build_hw_engine(cfg("bbb"))
-    with pytest.raises(NotImplementedError):
-        build_hw_engine(cfg())                       # default platform is bbb
+    # the default platform is the EBAZ4205 since 2026-12-02: a config without a name is not the BBB any more
 
 
 def test_unknown_platform_gives_a_clear_error():

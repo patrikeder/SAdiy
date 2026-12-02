@@ -9,7 +9,7 @@
 | Control pins | P9 (SPI0, I2C2, LD, CE), pin mux per pin | DATA2 and DATA3 (SPI0, I2C0, LD, CE; the adapter's short connector), fixed in the bitstream, no pin mux. The PE4302 is behind a PCF8574 on I2C on both |
 | Display | remote viewer over network | remote viewer (no LCD, LEDs or keys: the old adapter's were removed from the software 2026-12-01) |
 | Image / OS | Debian Trixie, kernel 6.18, Python 3.13 (read from the board, 2026-11-07) | PetaLinux 2025.2, kernel 6.12.40, sysvinit, Python 3.12 (baseline 2026-11-14) |
-| Pin map | `src/sadiy/pinmap.py`, `wiring-bbb.md` | `src/sadiy/pinmap_ebaz.py`, `../zynq-ebaz/docs/pinmap.md` |
+| Pin map | `src/sadiy/pinmap.py`, `netlist.md` | `src/sadiy/pinmap_ebaz.py`, `../zynq-ebaz/docs/pinmap.md` |
 
 Both maps are in the generated `netlist.md`. The Raspberry Pi is no longer supported (its connector was removed from the adapter board; the old notes are still in `wiring-rpi.md`).
 

@@ -20,6 +20,6 @@ Sources and generated files:
 - Not yours: `zynq-ebaz/docs/pinmap.md` and its SVGs (session R, generated from Vivado data), KiCad files (user only).
 
 Steps for a change: edit the table, `python tools/gen_diagrams.py`, run `tests/test_pinmap.py tests/test_platforms.py
-tests/test_gen_diagrams.py tests/test_bench*.py`, then update the pin tables in `hw/wiring-bbb.md` and the CLAUDE.md
-pin table by hand (they are not generated). The adapter board is BBB/EBAZ only; RPi files stay untouched, not deleted.
+tests/test_gen_diagrams.py tests/test_bench*.py`, then update the CLAUDE.md
+pin table by hand (it is not generated; `hw/wiring-bbb.md` was removed 2026-12-02). The adapter board is BBB/EBAZ only; RPi files stay untouched, not deleted.
 Do not run the KiCad helper scripts in `hw/boards/sbc-adapter/`. Report what changed in each generated file.

@@ -1,6 +1,6 @@
 # SAdiy: notes for Claude Code
 
-DIY swept spectrum analyzer (low-IF receiver from ready-made modules). **The main controller board is the EBAZ4205 (Zynq-7010); the BeagleBone Black is only a backup** (user, 2026-11-25). Python first, C++/Rust only if a measured per-point time demands it. Read `README.md`, `docs/architecture.md`, `docs/gui.md`, `hw/netlist.md` and `hw/wiring-bbb.md` before changing anything, and `docs/handoff.md` first when starting on a machine you have not used before. The design review and the claude.ai Project "DIY Spectrum analyzer" are not in the repo; the facts that matter are summarised here.
+DIY swept spectrum analyzer (low-IF receiver from ready-made modules). **The main controller board is the EBAZ4205 (Zynq-7010); the BeagleBone Black is only a backup** (user, 2026-11-25). Python first, C++/Rust only if a measured per-point time demands it. Read `README.md`, `docs/architecture.md`, `docs/gui.md`, `hw/netlist.md` before changing anything, and `docs/handoff.md` first when starting on a machine you have not used before. The design review and the claude.ai Project "DIY Spectrum analyzer" are not in the repo; the facts that matter are summarised here.
 
 ## Rules (from the user)
 
@@ -18,14 +18,14 @@ Only one machine works on the project at a time; `origin` (GitHub) is the single
 
 ```
 . .venv/bin/activate
-pytest                                  # 967 passed at last check (2026-12-01); GUI tests are skipped without the GUI deps
+pytest                                  # 961 passed at last check (2026-12-01); GUI tests are skipped without the GUI deps
 python -m sadiy.server.sweepd --sim &   # simulated chain, tcp 5556 (frames) / 5557 (commands)
 python -m sadiy.ui.sa_gui --sim         # GUI against its own simulator
 python -m sadiy.server.sweepd --bench-only       # on the BBB: only bench mode, real hardware (add --sim for the fake board)
 python -m sadiy.server.sweepd -v ...              # log level: -q warning, default info, -v debug, -vv trace (ssh only); or [log] level in the config
 python -m sadiy.ui.cli_client --log-level warning # terminal client: sweepd's log history, then live
-python -m sadiy.ui.sa_gui --host <bbb-ip> --connect   # GUI against a real sweepd
-python -m sadiy.ui.sa_gui --platform ebaz --sim       # fixed platform (bbb|ebaz): the other board is not shown; without it the Pins tab has a selector
+python -m sadiy.ui.sa_gui --host <ebaz-ip> --connect   # GUI against a real sweepd
+# the GUI shows the EBAZ4205 only (the BeagleBone was removed from it on 2026-12-02: no --platform option, no platform selector)
 python -m sadiy.server.sweepd --sim --platform ebaz   # simulated EBAZ4205 pin map (bench, status.platform); without --sim on the EBAZ: the PL sweep engine through /dev/mem (zynq-ebaz/sw/sadiy_ebaz/platforms/ebaz_pl.py; bench mode on the board is a separate run with --bench-only; state in zynq-ebaz/log_rtl.md)
 python tools/gen_diagrams.py [--platform bbb|ebaz]    # figures and netlist; with --platform only that platform, netlist-<p>.md
 python tools/bringup.py pe4302-pattern --db 16 --from-db 15.5
@@ -60,7 +60,7 @@ Free on a stock image: P8.7-P8.19 and P8.26 as GPIO (P8.7..P8.12 were the attenu
 
 ## Platforms
 
-`src/sadiy/platforms.py` picks a `pinmap.PinMap`: `pinmap.BBB` (the BBB map above) or `pinmap_ebaz.EBAZ` (EBAZ4205 DATA1/2/3, from `zynq-ebaz/rtl/vivado/pins.toml`, checked by `tests/test_platforms.py`). `sweepd --platform` / `[platform] name` chooses it (default bbb); `status` and `bench_open` return it, and the bench, GUI Pins tab and `tools/gen_diagrams.py` all read the same map. The `NETS` table in `pinmap.py` has a column per platform (`bbb`, `rpi`, `ebaz`); a note that differs per platform is `note_bbb` / `note_ebaz`. The no-Raspberry-Pi rule above still holds for the adapter board. The EBAZ4205 is the main SBC; the software's default platform is still `bbb` (`config/default.toml`, `platforms.DEFAULT`), so name it with `--platform ebaz` where it matters.
+`src/sadiy/platforms.py` picks a `pinmap.PinMap`: `pinmap.BBB` (the BBB map above) or `pinmap_ebaz.EBAZ` (EBAZ4205 DATA1/2/3, from `zynq-ebaz/rtl/vivado/pins.toml`, checked by `tests/test_platforms.py`). `sweepd --platform` / `[platform] name` chooses it (default bbb); `status` and `bench_open` return it, and the bench, GUI Pins tab and `tools/gen_diagrams.py` all read the same map. The `NETS` table in `pinmap.py` has a column per platform (`bbb`, `rpi`, `ebaz`); a note that differs per platform is `note_bbb` / `note_ebaz`. The no-Raspberry-Pi rule above still holds for the adapter board. The EBAZ4205 is the main SBC; the software's default platform is `ebaz` since 2026-12-02 (user; `config/default.toml`, `platforms.DEFAULT`), so the BBB has to be named with `--platform bbb` (tests do that through an autouse fixture in `tests/conftest.py`; a test about the real default carries `@pytest.mark.real_default_platform`).
 
 ## Architecture in one paragraph
 

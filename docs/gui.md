@@ -5,9 +5,8 @@ Steps to start the server and the GUI: [how-to-start.md](how-to-start.md).
 ```
 pip install -e .[ui]                      # PyQtGraph + PyQt5 (pyzmq is a core dependency)
 python -m sadiy.ui.sa_gui --sim           # start simulated hardware here and connect to it
-python -m sadiy.ui.sa_gui --host <bbb-ip> --connect    # view a sweepd running on the BBB
+python -m sadiy.ui.sa_gui --host <ebaz-ip> --connect   # view a sweepd running on the EBAZ4205
 sadiy-gui --sim                           # same, after `pip install -e .`
-python -m sadiy.ui.sa_gui --platform ebaz --host <ebaz-ip> --connect   # fix the board: only the EBAZ4205 is shown
 ```
 
 On aarch64 (Raspberry Pi) PyPI has no PyQt5 wheel and pip would try to build it from source. Install `python3-pyqt5` (or `python3-pyqt6`, the GUI runs on Qt5 and Qt6) plus `python3-pyqtgraph python3-zmq python3-numpy` with apt, create the venv with `--system-site-packages` and run `pip install -e . --no-deps` (see the README quick start).
@@ -43,21 +42,9 @@ The status bar warns when the step is larger than RBW/2 (narrow signals read low
 
 ## Pins tab
 
-**Platform.** The tab draws the board `sweepd` runs on: the BeagleBone Black (headers P8 and P9) or the EBAZ4205 (connectors DATA3, DATA2, DATA1; pin ids like `DATA2.14`). Two ways to choose:
+**Board.** The tab draws the EBAZ4205 (connectors DATA3, DATA2, DATA1; pin ids like `DATA2.14`). The BeagleBone Black was removed from the GUI on 2026-12-02 (user decision): there is no platform selector and no `--platform` option. If the `sweepd` it connects to runs on another platform, the GUI says so once and bench mode is refused.
 
-- Without `--platform` the tab has a **Platform** selector. It follows `sweepd` as soon as the GUI connects (`status` and `bench_open` name the platform, `sweepd --platform bbb|ebaz` or `[platform] name` in its config) and can be changed by hand while bench mode is off. A simulator started from the Advanced tab runs the platform that is shown.
-- With `--platform bbb` or `--platform ebaz` the selector is hidden and the other board does not appear anywhere (drawing, pin list, text). If that `sweepd` runs on the other platform, bench mode is refused with a message that says so.
-
-For wiring tests on the BBB or the EBAZ4205. Everything goes through `sweepd`, so it works from a PC against a remote board. With `--sim` it drives a fake board; the top of the tab says SIMULATED. The tab behaves the same on both boards; what differs is below.
-
-### Using it on the BeagleBone Black
-
-```
-cd /opt/sadiy && sudo PYTHONPATH=src python3 -m sadiy.server.sweepd --bench-only --config /etc/sadiy/local.toml   # on the BBB (code copied there by hand; no package or service any more)
-python -m sadiy.ui.sa_gui --platform bbb --host <bbb-ip> --connect       # on the PC (--platform optional)
-```
-
-The board drawing shows P8 and P9 as in `hw/diagrams/bbb-p*-pinout.svg` (pin 1 at the top, odd pins on the left), with lines to the PCF8574 (which drives the PE4302 attenuator), the ADF4351 and AIN0. SPI and I2C pins can be driven as GPIO where the image has `config-pin` (this image has none, so they stay on their bus). Free GPIO (P8.7 to P8.19, P8.26 on a stock image) are locked until **Expert** is ticked. P8.7 to P8.12 were the PE4302 lines: the adapter board still routes them to its PE4302 header, so leave them alone while the PCF8574 is wired there.
+For wiring tests on the EBAZ4205. Everything goes through `sweepd`, so it works from a PC against a remote board. With `--sim` it drives a fake board; the top of the tab says SIMULATED.
 
 ### Using it on the EBAZ4205
 
@@ -65,21 +52,21 @@ Status: **the Pins tab works on the real EBAZ4205 only with `sweepd --platform e
 
 ```
 sudo env PYTHONPATH=$PYTHONPATH python3 -m sadiy.server.sweepd --platform ebaz --bench-only      # on the board
-python -m sadiy.ui.sa_gui --platform ebaz --host <ebaz-ip> --connect                                # on the PC
+python -m sadiy.ui.sa_gui --host <ebaz-ip> --connect                                                  # on the PC
 ```
 
 Without the board:
 
 ```
-python -m sadiy.ui.sa_gui --platform ebaz --sim                  # the EBAZ board drawing against a simulated sweepd (try the whole tab)
+python -m sadiy.ui.sa_gui --sim                                  # the EBAZ board drawing against a simulated sweepd (try the whole tab)
 python -m sadiy.server.sweepd --sim --platform ebaz &            # the same without a GUI, then
-python -m sadiy.ui.sa_gui --platform ebaz --host 127.0.0.1 --connect
+python -m sadiy.ui.sa_gui --host 127.0.0.1 --connect
 python tools/bringup.py --platform ebaz gpio-map                 # DATA2 pin, EMIO number and Linux GPIO number of every net
 ```
 
 Other scripts that run on the board: `zynq-ebaz/sw/tools/ebaz_s4_readonly.sh` and `ebaz_s4_readback.sh` (EMIO and pad levels), and the checklist in `zynq-ebaz/docs/ebaz-bringup.md`. Deployment to the board: `zynq-ebaz/sw/deploy/README.md`. The EBAZ's address is the one on its Ethernet port.
 
-Differences from the BBB, all visible in the tab:
+What is particular to the EBAZ4205, all visible in the tab:
 
 - A **View** selector (EBAZ4205 only) switches the left part between the **Adapter board** (default: the picture `zynq-ebaz/docs/pinmap-adapter.svg` made by `rtl/scripts/gen_pinmap.py`: the board's parts and its connectors with the signals, FPGA ball and bank for each; re-read from the file at each start of the GUI; drawn on the window's own colours, not on a white page: the file's white background is left out and its plain text takes the window's text colour; pins are clickable here too: a click on a circle or label selects the pin, as in the connectors view, the selected one gets a red frame, and the regions are read from the picture itself, so a regenerated picture keeps working) and the **Connectors** drawing described next, where pins are clicked. Power and ground pins and NC have no region there; choose those in the connectors view. Without the file (a GUI started away from the checkout) the connectors drawing is shown and the selector is hidden. Qt's SVG module is not needed: without it (a PyQt6 on Raspberry Pi OS has none unless `python3-pyqt6.qtsvg` is installed) the same picture is painted by hand from the shapes in the file (`bench_core.adapter_shapes`), looking almost the same. The BeagleBone has no such picture.
 - The drawing shows DATA3 and DATA2 (the signals of the adapter's short connector and the spare GPIO; pins without a net are shown only, they can not be driven here) and DATA1 (AD9226, shown only) with lines to the PCF8574 and the ADF4351. There is no AIN0 and no on-chip ADC, so the Raw access page has no ADC box.
@@ -91,14 +78,14 @@ Differences from the BBB, all visible in the tab:
 
 **The board** is coloured by function. Dots show live levels (yellow = 1, dark = 0, grey = not known, for example a pin on its SPI bus). Click a pin or a board row to select it.
 
-**Pin page:** net, board pin, GPIO (bank and bit on the BBB, EMIO number on the EBAZ), notes, and Drive 0 / Drive 1 / Input / Read / Back to bus.
+**Pin page:** net, board pin, GPIO (EMIO number and Linux line), notes, and Drive 0 / Drive 1 / Input / Read / Back to bus.
 
 | Pin | What you can do |
 |---|---|
 | Wired to a board input | drive, after a confirm the first time per pin |
 | Lock detect, ADC inputs | read only |
 | Free GPIO (EBAZ: the six spare EMIO pins DATA2.13 to .17 and .19) | locked until **Expert** is ticked |
-| Power, ground, eMMC, HDMI (BBB); spare PL IOs without a net, power, ground (EBAZ) | nothing, display only |
+| Spare PL IOs without a net, power, ground, NC | nothing, display only |
 
 On the BBB, SPI and I2C pins can be driven as GPIO for a wiring check where the image has `config-pin`; otherwise (and always on the EBAZ4205) they stay on their bus and the request is refused (check them with hardware SPI frames and an I2C read instead). This switches their mux with `config-pin`, and they return to the bus when a raw command needs them or with **Back to bus**.
 
@@ -106,7 +93,7 @@ On the BBB, SPI and I2C pins can be driven as GPIO for a wiring check where the 
 
 - **ADF4351:** send any 32-bit word in hex, one of R5..R0, or all six in order. The boxes check each word's address bits. `python tools/bringup.py pll --mhz <f>` prints the six words for a frequency; compare them with ADI's software before the first RF test. A word that enables an RF output is refused. To turn one on: send the registers, wait for LD = 1, tick the output, press Apply.
 - **PE4302 (through the PCF8574):** set a dB value or V1..V6. The driver writes the port in one I2C transaction (two bytes where stages switch both in and out: new stages in first) and the page shows the bytes and the lines that changed. **Raw: one byte (wiring test)** writes exactly the ticked levels in one byte; the attenuation can dip during the change. The port is read back after each write: if a pin does not follow, a warning names the lines (each V line needs a 2.2 kohm pull-up to 3.3 V; check the level shifter too). The attenuator is not available while an I2C pin is driven as GPIO.
-- **ADC** (BeagleBone only): the on-chip AIN0, raw and volts at the pin and at the detector. The EBAZ4205 has no ADC in bench mode.
+- There is no ADC box: the EBAZ4205 has no ADC in bench mode (the BeagleBone's AIN0 box left with the BBB).
 
 **Patterns page:** walking one or zero, square wave on one pin, binary counter, PE4302 stage by stage (one out: never below 15.5 dB; one in: goes down to 0.5 dB), repeated ADF4351 frame. The signals ATT_V1..V6 in the pin list are the PCF8574's outputs: each step that changes them is one I2C write, and they cannot be mixed with I2C pins driven as GPIO. A logic analyzer sees them on the PCF8574's pins or the PE4302 header.
 
@@ -154,10 +141,10 @@ The list follows what `sweepd` reports (RF range, IF, injection, PFD), so anothe
 | `ui/sa_core.py` | axis, settings clamping, trace modes, peak search, markers, CSV: no Qt, unit-tested |
 | `ui/settings_core.py` | saved settings: layout of the JSON, checking and clamping, the settings folder, named settings, the as-delivered file `config/default.json`: no Qt, unit-tested |
 | `ui/log_core.py` | the Device log's state: numbered, duplicate-free records, gap and restart detection, unread counters, levels: no Qt, unit-tested |
-| `ui/bench_tab.py` | the Pins tab: board drawing and controls, platform selector |
+| `ui/bench_tab.py` | the Pins tab: board drawing and controls |
 | `ui/synth_tab.py` | the Synth tab: presets, frequency and power, the readback (uses the Pins tab's bench session) |
 | `ui/synth_core.py` | presets from sweepd's status, plan preview, readback texts: no Qt, unit-tested |
-| `ui/bench_core.py` | bench session, the shapes of the adapter picture, confirm memory, input parsing, pattern preview, board layout and hit test (all take a `pinmap.PinMap`, default BBB): no Qt, unit-tested |
+| `ui/bench_core.py` | bench session, the shapes of the adapter picture, confirm memory, input parsing, pattern preview, board layout and hit test (all take a `pinmap.PinMap`; they are generic, the GUI passes the EBAZ4205's): no Qt, unit-tested |
 | `pinmap.py`, `pinmap_ebaz.py`, `platforms.py` | the pin maps (`pinmap.BBB`, `pinmap_ebaz.EBAZ`) and `platforms.get(name)`; the layout of the drawn board is part of the map |
 | `ui/sweep_client.py` | ZeroMQ SUB (newest frame only, all log records, flags of the last frame) and REQ with short timeouts, `fetch_log` |
 | `ui/sim_runner.py` | starts / stops `sweepd --sim`, writes the temporary TOML override, keeps the log |

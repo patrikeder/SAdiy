@@ -216,7 +216,7 @@ def cmd_sim(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--platform", choices=platforms.NAMES, default=platforms.DEFAULT,
-                    help="board: bbb (default) or ebaz. Only that board's pins are printed (gpio-map)")
+                    help="board: ebaz (default) or bbb. Only that board's pins are printed (gpio-map)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("pe4302-pattern")
     a.add_argument("--db", type=float, default=10.0)
