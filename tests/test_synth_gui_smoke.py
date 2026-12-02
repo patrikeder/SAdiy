@@ -27,8 +27,9 @@ def app():
 @pytest.fixture
 def rig(app):
     cfg = config.load()
-    backend = fake_backend()
-    daemon = Sweepd(cfg, build_sim_engine(cfg), Bench(backend, cfg))
+    cfg["platform"]["name"] = "ebaz"                # the GUI's Pins tab is the EBAZ4205's
+    backend = fake_backend("ebaz")
+    daemon = Sweepd(cfg, build_sim_engine(cfg), Bench(backend, cfg, platform="ebaz"))
     daemon.running = False
     win = MainWindow()
 

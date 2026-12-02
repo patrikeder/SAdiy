@@ -1,4 +1,4 @@
-"""Platform choice in the GUI, offscreen: a selector in the Pins tab, or a fixed platform from `--platform`."""
+"""The Pins tab on the EBAZ4205 map, offscreen (the BeagleBone is not in the GUI any more)."""
 import json
 import os
 
@@ -43,29 +43,29 @@ def wire(win, request):
     win.pins.ask_user = lambda text: True
 
 
-def test_default_has_selector_with_both_platforms(app):
+def test_the_pins_tab_shows_the_ebaz_only(app):
+    """The BeagleBone was removed from the GUI on 2026-12-02: no platform selector, no `platform` argument."""
     win = MainWindow()
     try:
         tab = win.pins
-        assert not tab.fixed and tab.platform() == "bbb"
-        assert not tab.platform_cb.isHidden() and not tab.platform_lbl.isHidden()
-        assert [tab.platform_cb.itemData(i) for i in range(tab.platform_cb.count())] == ["bbb", "ebaz"]
-        assert tab.canvas.pm.name == "bbb"
+        assert tab.platform() == "ebaz" and tab.canvas.pm.name == "ebaz"
+        assert not hasattr(tab, "platform_cb") and not hasattr(tab, "ain_label") and not hasattr(tab, "set_platform")
     finally:
         win.close()
 
 
-def test_fixed_platform_hides_the_selector_and_the_other_board(app):
-    win = MainWindow(platform="ebaz")
+def test_nothing_of_the_beaglebone_is_shown(app):
+    win = MainWindow()
     try:
         tab = win.pins
-        assert tab.fixed and tab.platform() == "ebaz"
-        assert tab.platform_cb.isHidden() and tab.platform_lbl.isHidden()
-        assert tab.canvas.pm is pinmap_ebaz.EBAZ
-        assert win.runner.platform == "ebaz"
-        assert tab.set_platform("bbb") is False and tab.platform() == "ebaz"     # no way back to the other one
+        assert tab.platform() == "ebaz" and tab.canvas.pm is pinmap_ebaz.EBAZ
+        assert not hasattr(win.runner, "platform")
+        messages = []
+        tab._message = lambda *a, **k: messages.append(a[0])
+        tab.follow_server("bbb")                                   # a daemon on the other board: a note, no switch
         tab.follow_server("bbb")
-        assert tab.platform() == "ebaz"
+        assert tab.platform() == "ebaz" and len(messages) == 1 and "EBAZ4205" in messages[0]
+        tab.follow_server("ebaz")
         # nothing of the BeagleBone anywhere in the pin list
         tab._fill_pin_list()
         ids = [tab.pin_list.item(i).text() for i in range(tab.pin_list.count())]
@@ -76,40 +76,8 @@ def test_fixed_platform_hides_the_selector_and_the_other_board(app):
         win.close()
 
 
-def test_fixed_bbb_stays_bbb(app):
-    win = MainWindow(platform="bbb")
-    try:
-        tab = win.pins
-        assert tab.fixed and tab.platform_cb.isHidden()
-        assert tab.set_platform("ebaz") is False
-        assert tab.selected == "P9.19"
-    finally:
-        win.close()
-
-
-def test_selector_switches_the_board(app):
-    win = MainWindow()
-    try:
-        tab = win.pins
-        before = tab.canvas
-        tab.platform_cb.setCurrentIndex(tab.platform_cb.findData("ebaz"))
-        assert tab.platform() == "ebaz" and tab.canvas is not before
-        assert tab.canvas.pm is pinmap_ebaz.EBAZ and tab.session.pm is pinmap_ebaz.EBAZ
-        assert tab.selected == "DATA2.20"
-        assert tab.ain_label is None                            # no on-chip ADC input on this board
-        # the pin list and the V check boxes follow the new pin map
-        assert len(tab.v_checks) == 6
-        assert tab.canvas.canvas_w == bench_core.canvas_size(pinmap_ebaz.EBAZ)[0]
-        tab.platform_cb.setCurrentIndex(tab.platform_cb.findData("bbb"))
-        assert tab.platform() == "bbb" and tab.selected == "P9.19" and tab.ain_label is not None
-        tab.canvas.resize(930, 640)
-        tab.canvas.grab()                                       # paints without an exception
-    finally:
-        win.close()
-
-
 def test_ebaz_canvas_paints_and_is_clickable(app):
-    win = MainWindow(platform="ebaz")
+    win = MainWindow()
     try:
         tab = win.pins
         tab.canvas.resize(850, 700)
@@ -123,29 +91,19 @@ def test_ebaz_canvas_paints_and_is_clickable(app):
         QtTest.QTest.mouseClick(tab.canvas, QtCore.Qt.LeftButton,
                                 pos=tab.canvas.to_widget(row.rect[0] + 20, row.rect[1] + row.rect[3] / 2))
         assert tab.selected == "DATA3.8"
-        # no AIN0 on this board: no ADC group
-        assert tab.ain_label is None
-    finally:
-        win.close()
-
-
-def test_bbb_keeps_the_ain_row(app):
-    win = MainWindow(platform="bbb")
-    try:
-        assert win.pins.ain_label is not None
+        assert not hasattr(tab, "ain_label")                       # no ADC group
     finally:
         win.close()
 
 
 def test_bench_against_an_ebaz_daemon(app):
     daemon, request = daemon_for("ebaz")
-    win = MainWindow(platform="ebaz")
+    win = MainWindow()
     try:
         wire(win, request)
         tab = win.pins
         tab.enter()
         assert tab.session.active and "DATA3.19" in tab.session.status["pins"]
-        assert not tab.platform_cb.isEnabled() or tab.fixed
         tab.select_pin("DATA3.19")
         tab.drive(1)
         assert tab.session.level("DATA3.19")[0] == 1
@@ -158,51 +116,31 @@ def test_bench_against_an_ebaz_daemon(app):
         win.close()
 
 
-def test_selector_follows_the_daemon_and_refuses_a_mismatch(app):
+def test_gui_follows_an_ebaz_daemon_and_refuses_a_beaglebone_one(app):
     daemon, request = daemon_for("ebaz")
-    win = MainWindow()                          # not fixed: a BBB view at first
-    try:
-        wire(win, request)
-        assert win._sync_from_server()
-        assert win.pins.platform() == "ebaz"    # followed what sweepd says
-        wire(win, request)
-        assert win.pins.canvas.pm.name == "ebaz"
-    finally:
-        win.close()
-    fixed = MainWindow(platform="bbb")          # fixed on the other board
-    try:
-        wire(fixed, request)
-        fixed.pins.enter()
-        assert not fixed.pins.session.active
-    finally:
-        fixed.close()
-
-
-def test_a_platform_cannot_change_while_bench_mode_is_open(app):
-    daemon, request = daemon_for("bbb")
     win = MainWindow()
     try:
         wire(win, request)
+        assert win._sync_from_server()
+        assert win.pins.platform() == "ebaz" and win.pins.canvas.pm.name == "ebaz"
+    finally:
+        win.close()
+    other, other_request = daemon_for("bbb")                        # sweepd on a BeagleBone: bench mode is refused
+    win = MainWindow()
+    try:
+        wire(win, other_request)
         win.pins.enter()
-        assert win.pins.session.active
-        win.pins.platform_cb.setCurrentIndex(win.pins.platform_cb.findData("ebaz"))
-        assert win.pins.platform() == "bbb"
-        assert win.pins.platform_cb.currentData() == "bbb"      # the selector went back
-        win.pins.leave()
+        assert not win.pins.session.active
     finally:
         win.close()
 
 
-def test_sim_runner_passes_the_platform():
-    r = SimRunner()
-    assert "--platform" not in r.build_command("x.toml", 0.1)
-    r.platform = "ebaz"
-    argv = r.build_command("x.toml", 0.1)
-    assert argv[-2:] == ["--platform", "ebaz"]
+def test_sim_runner_names_no_platform():
+    assert "--platform" not in SimRunner().build_command("x.toml", 0.1)          # sweepd's default is the EBAZ4205
 
 
 def test_ebaz_shows_the_adapter_picture_and_can_switch_to_the_connectors(app):
-    win = MainWindow(platform="ebaz")
+    win = MainWindow()
     try:
         tab = win.pins
         assert tab.adapter_view is not None and tab.adapter_view.renderer.isValid()
@@ -214,30 +152,6 @@ def test_ebaz_shows_the_adapter_picture_and_can_switch_to_the_connectors(app):
         assert tab.view_stack.currentWidget() is tab.canvas
         tab.set_view("adapter")
         assert tab.view_stack.currentWidget() is tab.adapter_view and tab.view_cb.currentData() == "adapter"
-    finally:
-        win.close()
-
-
-def test_bbb_has_no_adapter_picture_and_no_view_selector(app):
-    win = MainWindow(platform="bbb")
-    try:
-        tab = win.pins
-        assert tab.adapter_view is None and tab.view_cb.isHidden()
-        tab.set_view("adapter")
-        assert tab.view_stack.currentWidget() is tab.canvas
-    finally:
-        win.close()
-
-
-def test_the_view_choice_survives_a_platform_change(app):
-    win = MainWindow()
-    try:
-        tab = win.pins
-        tab.set_platform("ebaz")
-        tab.set_view("connectors")
-        tab.set_platform("bbb")
-        tab.set_platform("ebaz")
-        assert tab.view_stack.currentWidget() is tab.canvas
     finally:
         win.close()
 
@@ -268,7 +182,6 @@ def test_without_qtsvg_the_adapter_picture_is_still_drawn_by_hand(app, monkeypat
     win = MainWindow()
     try:
         tab = win.pins
-        tab.set_platform("ebaz")
         assert tab.adapter_view is not None and not tab.adapter_view.uses_renderer
         assert tab.view_stack.currentWidget() is tab.adapter_view and not tab.view_cb.isHidden()
         view = tab.adapter_view
@@ -378,7 +291,7 @@ def test_adapter_regions_cover_every_signal_pin_of_the_picture():
 
 
 def test_clicking_the_adapter_picture_selects_the_pin(app):
-    win = MainWindow(platform="ebaz")
+    win = MainWindow()
     try:
         tab = win.pins
         view = tab.adapter_view

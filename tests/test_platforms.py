@@ -15,14 +15,17 @@ PINS_TOML = Path(__file__).resolve().parents[1] / "zynq-ebaz" / "rtl" / "vivado"
 
 
 # ---------------------------------------------------------------- platforms
+@pytest.mark.real_default_platform
 def test_names_and_default():
     assert platforms.NAMES == ("bbb", "ebaz")
-    assert platforms.DEFAULT == "bbb"
-    assert platforms.get() is pinmap.BBB
+    assert platforms.DEFAULT == "ebaz"                  # the main board since 2026-11-25; the BBB is the backup
+    assert platforms.get() is pinmap_ebaz.EBAZ
+    assert platforms.get("bbb") is pinmap.BBB
     assert platforms.get("ebaz") is pinmap_ebaz.EBAZ
 
 
-@pytest.mark.parametrize("name,want", [("BBB", "bbb"), (" ebaz ", "ebaz"), ("ebaz-ps", "ebaz"), ("ebaz-pl", "ebaz"), (None, "bbb")])
+@pytest.mark.parametrize("name,want", [("BBB", "bbb"), (" ebaz ", "ebaz"), ("ebaz-ps", "ebaz"), ("ebaz-pl", "ebaz"), (None, "ebaz")])
+@pytest.mark.real_default_platform
 def test_normalize(name, want):
     assert platforms.normalize(name) == want
 
@@ -32,10 +35,12 @@ def test_unknown_platform_is_an_error():
         platforms.get("rpi")
 
 
+@pytest.mark.real_default_platform
 def test_from_config():
-    assert platforms.from_config({}).name == "bbb"
+    assert platforms.from_config({}).name == "ebaz"
+    assert platforms.from_config({"platform": {"name": "bbb"}}).name == "bbb"
     assert platforms.from_config({"platform": {"name": "ebaz-pl"}}).name == "ebaz"
-    assert config.load()["platform"]["name"] == "bbb"
+    assert config.load()["platform"]["name"] == "ebaz"
 
 
 def test_bbb_map_is_the_module_level_one():

@@ -2,7 +2,7 @@
 and an Advanced tab for the connection and for starting a simulated-hardware `sweepd`.
 
 Run:   python -m sadiy.ui.sa_gui --sim           (simulated hardware on this PC)
-       python -m sadiy.ui.sa_gui --host <bbb-ip> --connect
+       python -m sadiy.ui.sa_gui --host <ebaz-ip> --connect
 
 Needs the `ui` extra (PyQtGraph + PyQt5) and pyzmq. The GUI never touches hardware; it talks to
 `sweepd` over ZeroMQ, so plotting can not disturb the SPI / GPIO timing.
@@ -21,7 +21,7 @@ import pyqtgraph as pg
 from pyqtgraph.Qt import QtCore, QtGui, QtWidgets
 
 from .. import config as config_mod
-from .. import buildinfo, platforms
+from .. import buildinfo
 from ..core.sweep import FLAGS_UNRELIABLE, flag_names
 from ..logs import format_entry
 from . import log_core, selftest_core, settings_core
@@ -207,9 +207,8 @@ class SpectrumView(pg.PlotWidget):
 
 class MainWindow(QtWidgets.QMainWindow):
     def __init__(self, host: Optional[str] = "127.0.0.1", pub_port: Optional[int] = 5556, rep_port: Optional[int] = 5557,
-                 platform: Optional[str] = None, store: Optional[settings_core.Store] = None) -> None:
-        """`platform` None: the Pins tab offers a selector (bbb or ebaz) that follows sweepd. A name fixes it
-        (command line `--platform`) and the other platform is not shown.
+                 store: Optional[settings_core.Store] = None) -> None:
+        """The Pins tab shows the EBAZ4205 only.
         `store`: the settings folder (`settings_core`): the GUI starts with its default.json and writes it at exit, and
         the Settings menu saves and loads named settings. Without one nothing is read or written. A host or port
         of None is taken from default.json (else 127.0.0.1, 5556, 5557)."""
@@ -268,9 +267,7 @@ class MainWindow(QtWidgets.QMainWindow):
         tabs = QtWidgets.QTabWidget()
         self.tabs = tabs
         attenuator = config_mod.load()["attenuator"]
-        self.pins = PinsTab(self.client.request, self._stop, self._msg, attenuator["weights_db"], attenuator["active_high"],
-                            platform=platform or platforms.DEFAULT, fixed=platform is not None)
-        self.runner.platform = platform
+        self.pins = PinsTab(self.client.request, self._stop, self._msg, attenuator["weights_db"], attenuator["active_high"])
         tabs.addTab(self._build_spectrum_tab(host), "Spectrum")
         tabs.addTab(self.pins, "Pins")
         self.synth_tab = SynthTab(self.pins, self._msg)
@@ -673,7 +670,7 @@ class MainWindow(QtWidgets.QMainWindow):
         col.addWidget(self._build_selftest_box())
         col.addWidget(self._build_virtual_box())
 
-        # device log: what sweepd reports. Low-level detail stays on the BBB (journalctl over ssh).
+        # device log: what sweepd reports. Low-level detail stays on the board (ssh).
         self.dev_level_cb = QtWidgets.QComboBox()
         for label, level in log_core.LEVEL_CHOICES:
             self.dev_level_cb.addItem(label, level)
@@ -1430,7 +1427,6 @@ class MainWindow(QtWidgets.QMainWindow):
                 continue
             if on:
                 tones.append((f * 1e6, p))
-        self.runner.platform = self.pins.platform()      # the simulator runs the board that is shown
         try:
             self.runner.start(
                 self.pub_sb.value(), self.rep_sb.value(), self.period_sb.value(), tones,
@@ -1514,8 +1510,8 @@ class MainWindow(QtWidgets.QMainWindow):
 
 
 def _make_app():
-    """The QApplication. pyqtgraph builds it from sys.argv and Qt reads `--platform <plugin>` itself, so our own
-    `--platform ebaz` made it look for a Qt platform plugin called "ebaz": hide our options from it."""
+    """The QApplication. pyqtgraph builds it from sys.argv and Qt reads options such as `--platform <plugin>` itself,
+    so an option of ours with the same name would be taken for a Qt one: hide our options from it."""
     argv, sys.argv = sys.argv, sys.argv[:1]
     try:
         return pg.mkQApp("SAdiy")
@@ -1530,13 +1526,10 @@ def main(argv=None) -> None:
     ap.add_argument("--rep-port", type=int, help="command port (default: last time, else 5557)")
     ap.add_argument("--connect", action="store_true", help="connect to sweepd at start")
     ap.add_argument("--sim", action="store_true", help="start simulated hardware at start and connect to it")
-    ap.add_argument("--platform", choices=platforms.NAMES,
-                    help="fix the board: bbb or ebaz. Only that board is shown in the Pins tab and a simulated sweepd "
-                         "is started for it. Without it the Pins tab has a selector that follows sweepd")
     args = ap.parse_args(argv)
 
     app = _make_app()
-    win = MainWindow(args.host, args.pub_port, args.rep_port, platform=args.platform,
+    win = MainWindow(args.host, args.pub_port, args.rep_port,
                      store=settings_core.Store.user())
     win.show()
     if args.sim:

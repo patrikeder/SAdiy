@@ -5,7 +5,7 @@ Each stage lists the board test points it uses (see `hw/test-points.md`). Tick a
 
 ## Stage 0: rails and control lines
 - Measure each rail at its board before connecting the next board (`hw/test-points.md`).
-- Pin check from the GUI: start `sweepd` on the BBB (by hand, there is no installer any more), then on the PC run `python -m sadiy.ui.sa_gui --host <bbb-ip> --connect`, then Pins tab, Enter bench mode. No RF connected yet. Keep the Advanced tab's Device log in view (or `journalctl -u sweepd -f` over ssh, with `-v` for debug): bench open warnings (SPI, I2C or the PCF8574 of the PE4302 not available), hardware errors and lease expiry are reported there with the reason.
+- Pin check from the GUI: start `sweepd` on the BBB (by hand, there is no installer any more), then on the PC run `python -m sadiy.ui.sa_gui --host <board-ip> --connect` (the GUI shows the EBAZ4205 pins only since 2026-12-02), then Pins tab, Enter bench mode. No RF connected yet. Keep the Advanced tab's Device log in view (or `journalctl -u sweepd -f` over ssh, with `-v` for debug): bench open warnings (SPI, I2C or the PCF8574 of the PE4302 not available), hardware errors and lease expiry are reported there with the reason.
   1. With no boards connected, first check the pin map itself: DMM or DSLogic on each pin in turn, Drive 0 / Drive 1 from the Pin page. This is the first test of the pin map and the pin mux on the real image, so correct `src/sadiy/pinmap.py` if a pin does not move.
   2. With boards connected, DSLogic on the module headers: Patterns page, walking one over ATT_V1..V6 (measured at the PE4302 header, behind the PCF8574), then over SYN_CLK, SYN_DATA and SYN_LE. Export the CSV and compare the edge order. A line that stays still or moves with another is an open or a short. Walking the SPI lines can latch junk into the ADF4351; the daemon sends an outputs-off R4 afterwards.
   3. I2C: `i2cdetect -y -r <bus>` must show the PCF8574 (0x25 by default; BBB bus 2, EBAZ4205 bus 0). Raw access page: set a few dB values; no read-back warning may appear. A warning names the V lines without a working 2.2 kohm pull-up.
@@ -35,7 +35,7 @@ Each stage lists the board test points it uses (see `hw/test-points.md`). Tick a
 ## Stage 4: calibration, auto-range, UI
 - `tools/cal_run.py` procedure, per-frequency gain table in `cal/gain.json`.
 - Check auto-ranging against the compression limits measured in stage 2.
-- Remote viewing from the PC for the BBB: `python -m sadiy.ui.sa_gui --host <bbb-ip> --connect` (see `gui.md`). The status bar warns when the point count is too low for the RBW; use "Points = 2·span/RBW" and a narrower span for the first calibrated sweeps.
+- Remote viewing from the PC: `python -m sadiy.ui.sa_gui --host <board-ip> --connect` (see `gui.md`). The status bar warns when the point count is too low for the RBW; use "Points = 2·span/RBW" and a narrower span for the first calibrated sweeps.
 - [ ] Pass: a sweep over 30 to 480 MHz at a usable rate with calibrated levels.
 
 ## Open measurements to settle

@@ -62,11 +62,11 @@ def build_sim_engine(cfg: dict) -> SweepEngine:
 def build_hw_engine(cfg: dict) -> SweepEngine:
     """Real hardware. `[platform] name` picks the platform: "bbb" (not wired yet) or a plugin module
     `sadiy_ebaz.platforms.<name>` (`-` becomes `_`) with a `build_engine(cfg)` function."""
-    name = cfg.get("platform", {}).get("name", "bbb")
+    name = cfg.get("platform", {}).get("name", platforms.DEFAULT)
     if name == "bbb":
         raise NotImplementedError(
             "Hardware wiring is not implemented yet: needs Adf4351.registers() and the pin map "
-            "(src/sadiy/pinmap.py, hw/wiring-bbb.md). Use --sim until then."
+            "(src/sadiy/pinmap.py). Use --sim until then."
         )
     return _platform_module(name).build_engine(cfg)
 
@@ -482,7 +482,7 @@ def main(argv=None) -> None:
     ap.add_argument("--bench-only", action="store_true",
                     help="no sweeps, only bench mode (real SPI / GPIO / ADCs unless --sim); works before build_hw_engine exists")
     ap.add_argument("--platform", choices=platforms.NAMES,
-                    help="the board this runs on: bbb (default) or ebaz (EBAZ4205); default from [platform] name of the config")
+                    help="the board this runs on: ebaz (EBAZ4205, default) or bbb; default from [platform] name of the config")
     ap.add_argument("--rt", action="store_true", help="request SCHED_FIFO priority")
     ap.add_argument("--sweeps", type=int, default=0, help="stop after N sweeps (0 = run forever)")
     ap.add_argument("--test-spectrum", action="store_true",

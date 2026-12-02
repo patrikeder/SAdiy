@@ -37,9 +37,9 @@ python -m sadiy.server.sweepd [--bench-only]         # --sim for the fake board
 
 **GUI on the PC against a target**
 ```
-python -m sadiy.ui.sa_gui --platform ebaz --host <ip> --connect       # or --platform bbb
+python -m sadiy.ui.sa_gui --host <ip> --connect
 ```
-`--platform` fixes the pin map shown on the Pins tab; without it the tab has a selector.
+The GUI shows the EBAZ4205 pins only (no `--platform` option, no selector).
 
 Checks before telling the user to run it: the code is deployed from the current branch (`git status`), the
 tests pass (`run-tests`), and which parts are untested on hardware (say so; CLAUDE.md "Not done yet").

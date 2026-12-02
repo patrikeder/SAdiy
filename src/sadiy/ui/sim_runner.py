@@ -1,6 +1,6 @@
 """Starts and stops a simulated-hardware `sweepd --sim` process for the GUI (Qt-free).
 
-The daemon runs as a separate process, like on the BBB, so the plot can never stall the sweep. The
+The daemon runs as a separate process, like on the board, so the plot can never stall the sweep. The
 GUI only passes ports and simulator parameters through a temporary TOML file that
 `config.load()` merges over `config/default.toml`.
 """
@@ -49,7 +49,6 @@ class SimRunner:
         self._log: Deque[str] = collections.deque(maxlen=log_lines)
         self._lock = threading.Lock()
         self._reader: Optional[threading.Thread] = None
-        self.platform: Optional[str] = None     # `--platform` for the simulated sweepd; None = its default
 
     @property
     def running(self) -> bool:
@@ -68,8 +67,6 @@ class SimRunner:
             sys.executable, "-u", "-m", "sadiy.server.sweepd",
             "--sim", "--period", f"{period_s:g}", "--config", cfg_path,
         ]
-        if self.platform:
-            argv += ["--platform", self.platform]
         return argv
 
     def start(
