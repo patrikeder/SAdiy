@@ -24,6 +24,24 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 **2026-11-25: register map 2.0 built (not on the board): PE4302 through a PCF8574 on the I2C bus, ADS1115 reader and direct PE4302 pins removed; xsim, pytest (1007), lint pass; bitstream timing met. Map 1.3 ran on the board on 2026-11-24 (`fe` 19/19, `lock adc` with a real ADF4351 LD, virtual spectrum). Not tested: map 2.0 on the board, a real PCF8574, the AD9226 module and its pins, RF through the chain.**
 
+## 2026-12-02 `adc` stage in pl_bringup.py (module on the pins)
+
+- `./run.sh adc`: with `FE_CFG.src` = 2 it reads `FE_STAT` `--adc-reads` times (4000): the clock counter must advance over the reads
+  (the fabric's clock generator, not the pad), then min / max / mean / rms, and per data line D11..D0 the share of ones and
+  "constant 0 / constant 1 / toggles"; checks: data lines change (a constant code is explained: 0x800 with OTR 0 is the no-pads
+  fallback), no stuck bit below the signal's size (needs a span of `--min-span` codes), OTR clear for a small signal. No pin
+  ownership, so no I2C traffic. `--tone-hz F` adds the capture-phase scan: the engine takes the pins (ONE I2C write to the PCF8574,
+  NACKed when none is wired; `take_pins` always does this: the claim of the same day that `fe` causes no I2C was wrong, its IF part does),
+  and per phase 0..div-1 measures the tone and a null (NCO + fs/32) through the IF path (CIC 64): tone at least 20 dB over the null,
+  no over-range, best phase reported. `--adc-div` gives more phases at a lower sample rate. Not in `auto`.
+- Later the same day: `--adc-hold S` keeps reading for S seconds (capture a moving signal, cap 4 M reads); per-bit table shows min/max/share of ones;
+  an entry line says whether the ADC clock was already on (`FE_CFG` at entry). `fe` and `adc` clear `FE_CFG.enable` at exit and restore the rest of the
+  entry value (a clock left running showed as ~1.5 V DC on the adapter's adc_clk pin, a 50 MHz square wave's average).
+- Model tests (`test_pl_bringup.py`, 9 new + clock-left-on / hold): no module, tone, stuck bit, small signal, OTR, over-range, tone above fs/2, div 4,
+  no pin ownership without `--tone-hz`. Not run on the board.
+- First bench reading (user's `fe` run, ADC_PADS bitstream 7b29e3fb): pins source last code 0xFFE, OTR 0: the pads are live; what 0xFFE
+  means (saturated or open input, D0 low, no clock at the module) is for the `adc` stage and the scope to tell.
+
 ## 2026-12-02 bitstream into main's build dir, PetaLinux image rebuilt
 
 - Default bitstream (no ADC pads, WNS +1.78 ns, WHS +0.024 ns, 2878 LUT, 0 critical warnings; md5 `438e32dd...`) copied to

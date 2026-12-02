@@ -141,3 +141,88 @@ def test_if_stage_detects_a_wrong_dsp_result(capsys):
 @pytest.mark.parametrize("stage", ["ident", "regs", "gen", "push", "owner", "ctrl", "lock", "att", "if", "fe", "ce", "spi"])
 def test_each_stage_alone(stage):
     assert run(locking_model(False), stage) == 0
+
+
+# ---- adc stage: the AD9226 module on the pins (the model's fe_pins stands for the module)
+import math  # noqa: E402
+
+
+def adc_model(amp=1000.0, cycles_per_sample=0.1, stuck0=0, otr=False) -> PlModel:
+    m = locking_model(False)
+    m.fe_pins = lambda n: (((2048 + int(round(amp * math.cos(2 * math.pi * cycles_per_sample * n)))) & ~stuck0) & 0xFFF, otr)
+    return m
+
+
+def run_adc(model, *args):
+    return pl_bringup.run(["--no-prompt", "adc", *args], model=model)
+
+
+def test_adc_without_a_module_says_so(capsys):
+    assert run_adc(locking_model(False)) == 1
+    out = capsys.readouterr().out
+    assert "FAIL  data lines change" in out and "no pads in this bitstream or no module" in out
+
+
+def test_adc_tone_through_the_module_passes(capsys):
+    assert run_adc(adc_model(), "--tone-hz", "5e6") == 0
+    out = capsys.readouterr().out
+    assert "FAIL" not in out and "PASS  no stuck data line" in out and "reaches the IF path" in out
+    assert "phase 0:" in out and "phase 1:" in out and "best capture phase" in out
+
+
+def test_adc_without_a_tone_option_does_not_take_the_pins(capsys):
+    m = adc_model()
+    assert run_adc(m) == 0
+    out = capsys.readouterr().out
+    assert "capture phase scan skipped" in out and "taking the pins" not in out
+    assert m.read(REGS["STATUS"].offset) >> REGS["STATUS"].fields["pin_owner_act"].lsb & 1 == 0
+
+
+def test_adc_reports_a_stuck_data_line(capsys):
+    assert run_adc(adc_model(stuck0=1 << 4)) == 1
+    out = capsys.readouterr().out
+    assert "FAIL  no stuck data line" in out and "missing 0x010" in out
+
+
+def test_adc_small_signal_skips_the_stuck_line_check(capsys):
+    assert run_adc(adc_model(amp=8)) == 0
+    out = capsys.readouterr().out
+    assert "stuck-line check skipped" in out and "no stuck data line" not in out
+
+
+def test_adc_otr_with_a_small_signal_is_reported(capsys):
+    assert run_adc(adc_model(otr=True)) == 1
+    assert "FAIL  OTR clear" in capsys.readouterr().out
+
+
+def test_adc_over_range_tone_is_reported(capsys):
+    assert run_adc(adc_model(amp=2047.0, otr=True), "--tone-hz", "5e6") == 1
+    out = capsys.readouterr().out
+    assert "OVER-RANGE" in out and "FAIL  no over-range" in out
+
+
+def test_adc_tone_above_half_the_sample_rate_is_refused(capsys):
+    assert run_adc(adc_model(), "--tone-hz", "30e6") == 1
+    assert "FAIL  --tone-hz" in capsys.readouterr().out
+
+
+def test_adc_div_gives_more_capture_phases(capsys):
+    assert run_adc(adc_model(), "--tone-hz", "2.5e6", "--adc-div", "4") == 0
+    out = capsys.readouterr().out
+    assert all(f"phase {p}:" in out for p in range(4))
+
+
+def test_adc_hold_reads_for_a_time_and_prints_the_histogram(capsys):
+    assert run_adc(adc_model(), "--adc-hold", "0.05") == 0
+    out = capsys.readouterr().out
+    assert "HOLD: adc_clk runs for 0.05 s" in out and "distinct codes" in out and "code histogram" in out
+    assert "D11 (adc_d[11]): min 0 max 1" in out and "most common codes" in out
+
+
+def test_adc_leaves_the_clock_off_and_reports_a_clock_left_on(capsys):
+    m = adc_model()
+    m.write(REGS["FE_CFG"].offset, 1)                                   # an earlier run left the clock running
+    assert run_adc(m) == 0
+    out = capsys.readouterr().out
+    assert "adc_clk ON (enable = 1" in out and "FE_CFG.enable cleared at exit" in out
+    assert m.read(REGS["FE_CFG"].offset) & 1 == 0

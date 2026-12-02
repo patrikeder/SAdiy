@@ -22,6 +22,9 @@ Stages
   if     IF fast path with the sample generator: a pattern with two tones is loaded, the NCO sweeps across it,
          every result word is compared with the Python reference (bit-exact) and the peaks are checked
   fe     ADC front end (map 1.3): tie-off, traffic generator, the IF path behind it
+  adc    (not in auto) the AD9226 module on the pins (FE_CFG.src = 2, bitstream built with SADIY_ADC_PADS=1): clock, data lines,
+         stuck bits, OTR; with --tone-hz also a tone through the IF path at every capture phase (takes the pins: one I2C
+         write to the PCF8574). Part without --tone-hz needs no pin ownership and no I2C.
   ce     (not in auto) ADF4351 CE pin through ADF_PINS.ce: drives CE low for a moment
   spi    (LA)  ADF4351 SPI frames at several SPI_DIV values: CLK, DAT, LE
 
@@ -616,7 +619,8 @@ def stage_fe(c: Ctx) -> None:
         return out
 
     c.reset()
-    with Saved(r, ["FE_CFG", "FE_TIE", "FE_TG_INC", "DET_CFG", "N_AVG", "T_MIN_US", "T_SETTLE_US", "IF_NCO",
+    w0 = r.rd("FE_CFG")                          # entry value; restored at exit with the clock off (a clock left on stays on)
+    with Saved(r, ["FE_TIE", "FE_TG_INC", "DET_CFG", "N_AVG", "T_MIN_US", "T_SETTLE_US", "IF_NCO",
                    "IF_NCO_STEP", "IF_CIC"]):
         try:
             rep.info(f"FE_CFG at reset 0x{r.rd('FE_CFG'):08X} (expected 0x00010200: off, 50 MS/s, phase 1), "
@@ -711,8 +715,176 @@ def stage_fe(c: Ctx) -> None:
             rep.check("tone two filter nulls (fs / R) away: at least 8 powers of two lower",
                       ok2 and e_off <= e_on - 8, f"exponents {e_on} and {e_off}")
         finally:
-            cfg(enable=0)
+            r.wr("FE_CFG", w0 & ~fe["enable"].put(1))
             c.release_pins()
+            c.reset()
+
+
+def stage_adc(c: Ctx) -> None:
+    """The AD9226 module on the pins (FE_CFG.src = 2; needs the SADIY_ADC_PADS=1 bitstream and the module on DATA1).
+    Part A reads FE_STAT only: no pin ownership, so no I2C traffic. Part B (only with --tone-hz) takes the pins, which makes
+    the engine write the PE4302 byte to the PCF8574 once (NACKed when no expander is wired), and measures a tone
+    through the IF path at every capture phase."""
+    import math
+    from sadiy_ebaz import ifpath
+
+    r, rep, a = c.r, c.rep, c.args
+    if r.rd("VERSION") < 0x00010003 or "FE_CFG" not in REGS:
+        rep.skip("this bitstream has no ADC front end (register map before 1.3)")
+        return
+    fe, st = REGS["FE_CFG"].fields, REGS["FE_STAT"].fields
+    div = max(2, a.adc_div)
+    fs = 100e6 / div
+    phase = min(max(a.adc_phase, 0), div - 1)
+
+    def cfg(enable=1, src=2, ph=None):
+        r.wr("FE_CFG", fe["enable"].put(enable) | fe["src"].put(src) | fe["div"].put(div)
+             | fe["phase"].put(phase if ph is None else ph))
+
+    def stat() -> Dict[str, int]:
+        w = r.rd("FE_STAT")
+        return {k: st[k].get(w) for k in st}
+
+    owned = False
+    c.reset()                                   # soft reset does not touch FE_CFG: a clock left on by an earlier run stays on
+    w0 = r.rd("FE_CFG")
+    n0 = [stat()["count"] for _ in range(2)]
+    rep.info(f"FE_CFG at entry 0x{w0:08X}: adc_clk " + ("ON (enable = 1: left running by an earlier run? the pad then averages about 1.6 V on a DMM)"
+             if w0 & 1 else "off (pad driven low)") + (f"; sample counter {n0[0]} -> {n0[1]}" if w0 & 1 else ""))
+    with Saved(r, ["FE_TIE", "DET_CFG", "N_AVG", "T_MIN_US", "T_SETTLE_US", "IF_NCO", "IF_NCO_STEP", "IF_CIC"]):
+        try:
+            rep.info(f"ADC clock {fs / 1e6:.3g} MS/s (div {div}), capture phase {phase}; module input: a signal, not an open input")
+            # ---- part A: the data lines
+            cfg(ph=phase)
+            r.wr("FE_CFG", r.rd("FE_CFG") | fe["clear"].put(1))
+            s1 = stat()
+            time.sleep(0.001)
+            s2 = stat()
+            rep.check("ADC clock runs: the sample counter advances", s1["count"] != s2["count"],
+                      f"counts {s1['count']}, {s2['count']}")
+            from collections import Counter
+            hist, otr = Counter(), 0
+            ones = [0] * 12
+            c0 = stat()["count"]
+            t0 = time.monotonic()
+            if a.adc_hold > 0:
+                rep.info(f"HOLD: adc_clk runs for {a.adc_hold:g} s with FE_CFG.src = 2: probe it now (module header, next to D0; "
+                         f"adapter DATA1-5)")
+            n = 0
+            while True:
+                s = stat()
+                x = s["last_code"]
+                hist[x] += 1
+                otr |= s["last_otr"] | s["otr_seen"]
+                n += 1
+                for b in range(12):
+                    ones[b] += x >> b & 1
+                if a.adc_hold > 0:
+                    if time.monotonic() - t0 >= a.adc_hold or n >= 4_000_000:
+                        break
+                elif n >= max(16, a.adc_reads):
+                    break
+            dt = time.monotonic() - t0
+            c1 = stat()["count"]
+            # The counter is the fabric's own: it proves that the clock generator ran during the reads (en = 1, div, phase),
+            # not that the adc_clk pad toggles (DATA1-5, the scope shows that).
+            rep.check("ADC clock ran while the codes were read (sample counter advanced over the reads)",
+                      (c1 - c0) & 0xFFFF != 0, f"count {c0} -> {c1} (mod 65536), {n} reads in {dt:.2f} s")
+            lo, hi = min(hist), max(hist)
+            mean = sum(k * v for k, v in hist.items()) / n
+            std = math.sqrt(sum(v * (k - mean) ** 2 for k, v in hist.items()) / n)
+            seen1 = seen0 = 0
+            for k in hist:
+                seen1 |= k
+                seen0 |= ~k & 0xFFF
+            toggle = seen1 & seen0
+            span = hi - lo
+            rep.info(f"{n} reads: min 0x{lo:03X} max 0x{hi:03X} mean {mean:.1f} rms {std:.1f} codes, span {span}, "
+                     f"toggling bits 0x{toggle:03X}, OTR {'seen' if otr else 'never'}; {len(hist)} distinct codes")
+            for b in range(11, -1, -1):
+                tag = "constant 1" if ones[b] == n else "constant 0" if ones[b] == 0 else "toggles"
+                rep.info(f"D{b:<2} (adc_d[{b}]): min {int(ones[b] == n)} max {int(ones[b] > 0)}, {100.0 * ones[b] / n:5.1f} % ones, {tag}")
+            bins = [0] * 16
+            for k, v in hist.items():
+                bins[k >> 8] += v
+            top = max(bins)
+            rep.info("code histogram (16 bins of 256 codes, empty bins left out):")
+            for k, v in enumerate(bins):
+                if v:
+                    rep.info(f"  0x{k * 256:03X}..0x{k * 256 + 255:03X} {'#' * max(1, round(40 * v / top))} {v}")
+            common = hist.most_common(5)
+            rep.info("most common codes: " + ", ".join(f"0x{k:03X} x{v}" for k, v in common))
+            if not rep.check("data lines change (module powered and wired, input not open)", span > 0,
+                             f"constant code 0x{lo:03X}: " + ("the no-pads fallback (0x800, OTR 0): no pads in this bitstream or no module on DATA1"
+                             if lo == 0x800 and not otr else
+                             "input saturated or open, module not clocked or not powered, or the lines are stuck: look at adc_clk (DATA1-5) and D0..D11 with the scope")):
+                return
+            rep.info(f"offset: mean {mean:.0f} against mid scale 2048 ({mean - 2048:+.0f} codes; the module is offset binary)")
+            if span >= a.min_span:
+                k = max(0, span.bit_length() - 2)
+                need = (1 << k) - 1
+                rep.check(f"no stuck data line: bits 0..{k - 1} all toggle", toggle & need == need,
+                          f"toggling 0x{toggle:03X}, missing 0x{need & ~toggle:03X}" if toggle & need != need else "")
+            else:
+                rep.info(f"span {span} < --min-span {a.min_span}: stuck-line check skipped (apply a larger signal)")
+            rep.check("OTR clear while the signal is well inside the range", not otr or span >= 3800,
+                      f"OTR set with a span of {span} codes: OTR line wrong or floating?" if otr and span < 3800 else "")
+            # ---- part B: a tone through the IF path, every capture phase
+            if not a.tone_hz:
+                rep.info("capture phase scan skipped: apply a tone below fs/2 (module input) and run with --tone-hz <Hz>")
+                return
+            if not 0 < a.tone_hz < fs / 2:
+                rep.check(f"--tone-hz {a.tone_hz:g} below fs/2 = {fs / 2e6:g} MHz", False)
+                return
+            rep.info("taking the pins: the engine writes the PE4302 byte to the PCF8574 once (NACK when none is wired)")
+            owned = c.take_pins()
+            if not rep.check("engine takes the pins", owned):
+                return
+            cic, det = REGS["IF_CIC"].fields, REGS["DET_CFG"].fields
+            rr = 64
+            r.wr("T_MIN_US", 5)
+            r.wr("T_SETTLE_US", 5)
+            r.wr("DET_CFG", det["mode"].put(1) | det["src"].put(2))
+            r.wr("IF_NCO_STEP", 0)
+            r.wr("N_AVG", 4)
+            r.wr("IF_CIC", cic["r"].put(rr) | cic["shift"].put(ifpath.shift_for(rr)) | cic["skip"].put(4))
+            inc = ifpath.inc_for(a.tone_hz, fs)
+            off = (inc + (1 << 27)) & 0xFFFFFFFF                       # two filter nulls (fs / 32) away
+            entries = [TableEntry(word=0, measure=True, skip_lock=True)]
+
+            def power(nco: int):
+                r.wr("IF_NCO", nco)
+                ok, _ = c.sweep(entries, timeout=5.0)
+                if not ok:
+                    r.ctrl(abort=1)
+                    return None
+                word = c.results(1)[0]
+                p, ovr, _unlocked = ifpath.decode(word)
+                return 10 * math.log10(max(p, 1)), ovr
+
+            rows = []
+            for ph in range(div):
+                cfg(ph=ph)
+                on, nul = power(inc), power(off)
+                if on is None or nul is None:
+                    rep.check(f"IF sweep at capture phase {ph} finished", False)
+                    return
+                rows.append((ph, on[0], nul[0], on[1] or nul[1]))
+                rep.info(f"phase {ph}: tone {on[0]:.1f} dB, null {nul[0]:.1f} dB, ratio {on[0] - nul[0]:.1f} dB"
+                         + ("  OVER-RANGE" if on[1] else ""))
+            good = [x for x in rows if not x[3]] or rows
+            best = max(good, key=lambda x: x[1] - x[2])
+            rep.check(f"tone at {a.tone_hz / 1e6:g} MHz reaches the IF path (best phase {best[0]}: tone at least 20 dB above the null)",
+                      best[1] - best[2] >= 20.0, f"{best[1] - best[2]:.1f} dB")
+            rep.check("no over-range at the best phase (otherwise lower the input level)", not best[3])
+            ref = next(x for x in rows if x[0] == min(phase, div - 1))
+            rep.info(f"best capture phase {best[0]} (tone/null {best[1] - best[2]:.1f} dB); the one in use, {ref[0]}, gives "
+                     f"{ref[1] - ref[2]:.1f} dB. Set FE_CFG.phase to the best one, away from the module's output transition.")
+        finally:
+            r.wr("FE_CFG", w0 & ~fe["enable"].put(1))           # the entry configuration, but the clock off whatever it was
+            rep.info("FE_CFG.enable cleared at exit: adc_clk pad driven low")
+            if owned:
+                c.release_pins()
             c.reset()
 
 
@@ -822,7 +994,7 @@ def stage_att(c: Ctx) -> None:
 
 
 STAGES = {"version": stage_version, "ident": stage_ident, "regs": stage_regs, "gen": stage_gen, "push": stage_push, "owner": stage_owner,
-          "ctrl": stage_ctrl, "lock": stage_lock, "if": stage_if, "fe": stage_fe, "ce": stage_ce,
+          "ctrl": stage_ctrl, "lock": stage_lock, "if": stage_if, "fe": stage_fe, "adc": stage_adc, "ce": stage_ce,
           "spi": stage_spi,
           "att": stage_att}
 
@@ -860,6 +1032,12 @@ def make_parser() -> argparse.ArgumentParser:
                    help="PCF8574 address (default: [attenuator] pcf8574_address of the config, 0x25)")
     p.add_argument("--att-levels", default="0x00,0x20,0x01,0x1F", help="PE4302 level sequence of the att stage")
     p.add_argument("--gen-div", type=int, default=4, help="clocks per generator sample in the if stage (4 = 25 MSPS)")
+    p.add_argument("--adc-div", type=int, default=2, help="FE_CFG.div of the adc stage (2 = 50 MS/s; a larger div gives more capture phases)")
+    p.add_argument("--adc-phase", type=int, default=1, help="FE_CFG.phase of the adc stage's data check (1 = reset value)")
+    p.add_argument("--adc-reads", type=int, default=4000, help="FE_STAT reads of the adc stage (4000)")
+    p.add_argument("--adc-hold", type=float, default=0.0, help="adc stage: read for this many seconds instead of --adc-reads, so adc_clk can be probed (0 = off)")
+    p.add_argument("--min-span", type=int, default=64, help="smallest code span for the adc stage's stuck-line check (64)")
+    p.add_argument("--tone-hz", type=float, default=0.0, help="frequency of the tone at the module input: adc stage measures it per capture phase")
     p.add_argument("--no-prompt", action="store_true", help="do not wait for Enter before the LA captures")
     return p
 

@@ -142,7 +142,10 @@ OTR, CLK through the rows, which put CLK at the far end, away from D0 / D1 where
 2. Coupling, real input attenuation, 3V3 net with a DMM, mixer IF output level with the scope. **User at the bench**
 3. What load the AD831 IF port wants (datasheet or module photo). **Open**
 4. ~~Register map 1.3~~ done 2026-11-23 (section 6). Left: the pins (ADC_PADS build, mapped to the new adapter board 2026-12-01, not tried on the board), the
-   capture phase against the module on the bench, the real-ADC bring-up stage (`fe` with src 2).
+   capture phase against the module on the bench. The real-ADC bring-up stage `adc` of `pl_bringup.py` exists since 2026-12-02 (not run on
+   the board yet): `./run.sh adc` (clock, per-bit statistics, stuck lines, OTR; no pin ownership, no I2C) and `./run.sh adc --tone-hz <Hz>`
+   (a tone through the IF path at every capture phase; takes the pins, so one I2C write to the PCF8574). Options `--adc-div`, `--adc-phase`,
+   `--adc-reads`, `--min-span`, `--adc-hold <s>` (read for that long with the clock running, to probe adc_clk with the scope; per-bit min / max, code histogram).
 5. `ebaz4205-zynq-plan.md` appendix E still says "the module attenuates its input by about 8.4 dB" and
    "DRVDD = 3.3 V to check"; this file has the newer facts.
 
