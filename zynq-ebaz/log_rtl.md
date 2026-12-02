@@ -24,6 +24,17 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 **2026-11-25: register map 2.0 built (not on the board): PE4302 through a PCF8574 on the I2C bus, ADS1115 reader and direct PE4302 pins removed; xsim, pytest (1007), lint pass; bitstream timing met. Map 1.3 ran on the board on 2026-11-24 (`fe` 19/19, `lock adc` with a real ADF4351 LD, virtual spectrum). Not tested: map 2.0 on the board, a real PCF8574, the AD9226 module and its pins, RF through the chain.**
 
+## 2026-12-02 bitstream into main's build dir, PetaLinux image rebuilt
+
+- Default bitstream (no ADC pads, WNS +1.78 ns, WHS +0.024 ns, 2878 LUT, 0 critical warnings; md5 `438e32dd...`) copied to
+  main's `zynq-ebaz/build/fpga/`; the old map 2.0 bit.bin is in `zynq-ebaz/build/fpga_prev_map2.0/`. Not run on the board.
+  The AD9226 pins need the opt-in `SADIY_ADC_PADS=1` build (verified: WNS +2.03 ns, WHS +0.014 ns), not shipped.
+- The PetaLinux image was from 2026-11-15 (old device tree with ADS1115, LCD, LEDs, keys). Rebuilt from main's
+  `system-user.dtsi` and the new XSA (`xsa/ebaz_sadiy_20261202_0016.xsa` in the project): 0 errors; the whole bit.bin is
+  inside BOOT.BIN; no st7789 / gpio-leds / gpio-keys / ads1115 in the dtb. Not booted yet. SD card: copy `BOOT.BIN` and
+  `image.ub` to the FAT partition (rootfs stays).
+- Main after L's merge `64a7e43`: 961 tests passed, all generators `--check` current, `check_pins` identical, `test.sh` ALL PASSED.
+
 ## 2026-12-02 AD9226 pins follow the module's own header (CLK next to D0 / D1)
 
 User: the CLK position was bad; photo of the ADC board `docs/20261202_000500.heic` shows its header P2 (2 x 10: +5V, GND, pairs
