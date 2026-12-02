@@ -12,7 +12,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 ROOT="$REPO_DIR"
 OUT="$BUILD_DIR/bringup-pkg"
 rm -rf "$OUT"; mkdir -p "$OUT"
-cp -r "$ROOT/src/sadiy" "$OUT/sadiy"
+# sadiy sits in $OUT/src/ (the layout of the repo and of ~/sadiy): sadiy/config.py finds config/default.toml two folders above
+# the package (src/sadiy/config.py -> ../../config), which for a package at the top of $OUT pointed outside of it, so
+# sweepd.sh failed with "No such file .../build/config/default.toml".
+mkdir -p "$OUT/src"; cp -r "$ROOT/src/sadiy" "$OUT/src/sadiy"
 cp -r "$EBAZ_DIR/sw/sadiy_ebaz" "$OUT/sadiy_ebaz"
 cp "$EBAZ_DIR/sw/tools/pl_bringup.py" "$OUT/pl_bringup.py"
 (cd "$ROOT" && PYTHONPATH=src python3 -m sadiy.buildinfo write "$OUT/BUILD_INFO") || echo "make_bringup_pkg: no BUILD_INFO (not a git checkout)"
@@ -35,7 +38,7 @@ cat > "$OUT/run.sh" <<'EOS'
 #!/bin/sh
 # Run the PL bring-up test on the board. Load the bitstream first (./sadiy_pl_load.sh, see sw/deploy/README.md).
 cd "$(dirname "$0")"
-export PYTHONPATH="$PWD" SADIY_REGMAP_TOML="$PWD/regmap.toml"
+export PYTHONPATH="$PWD/src:$PWD" SADIY_REGMAP_TOML="$PWD/regmap.toml"
 exec python3 pl_bringup.py "$@"
 EOS
 cat > "$OUT/sweepd.sh" <<'EOS'
@@ -47,7 +50,7 @@ cat > "$OUT/sweepd.sh" <<'EOS'
 # The PE4302 is written through the PCF8574 ([attenuator] pcf8574_address in config/default.toml).
 # GUI on the PC: python -m sadiy.ui.sa_gui --host <ip> --connect
 cd "$(dirname "$0")"
-export PYTHONPATH="$PWD" SADIY_REGMAP_TOML="$PWD/regmap.toml"
+export PYTHONPATH="$PWD/src:$PWD" SADIY_REGMAP_TOML="$PWD/regmap.toml"
 exec python3 -m sadiy.server.sweepd --platform ebaz --config "$PWD/config/default.toml" "$@"
 EOS
 chmod +x "$OUT/run.sh" "$OUT/sweepd.sh"
