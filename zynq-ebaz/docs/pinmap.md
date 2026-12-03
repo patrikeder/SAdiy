@@ -6,34 +6,33 @@ Reference: EBAZ4205 (XC7Z010-CLG400), expansion connectors DATA1..3 (2.0 mm, 2x1
 
 | Connector pin | FPGA ball | Bank | I/O name | Signal | Dir | Function | Status | EMIO / note |
 |---|---|---|---|---|---|---|---|---|
-| DATA1-5 | A20 | 35 | IO_L2N_T0_AD8N_35 | `adc_clk` | out | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 clock out (module P2 row 1, next to D0 and D1): fabric register driven as data, no fixed clock relation (timing.xdc style) |
-| DATA1-6 | H16 | 35 | IO_L13P_T2_MRCC_35 | `adc_d[0]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 0 |
-| DATA1-7 | B19 | 35 | IO_L2P_T0_AD8P_35 | `adc_d[1]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 1 |
-| DATA1-8 | B20 | 35 | IO_L1N_T0_AD0N_35 | `adc_d[2]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 2 |
-| DATA1-9 | C20 | 35 | IO_L1P_T0_AD0P_35 | `adc_d[3]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 3 |
-| DATA1-11 | H17 | 35 | IO_L13N_T2_MRCC_35 | `adc_d[4]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 4 |
-| DATA1-13 | D20 | 35 | IO_L4N_T0_35 | `adc_d[5]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 5 |
-| DATA1-14 | D18 | 35 | IO_L3N_T0_DQS_AD1N_35 | `adc_d[6]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 6 |
-| DATA1-15 | H18 | 35 | IO_L14N_T2_AD4N_SRCC_35 | `adc_d[7]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 7 |
-| DATA1-16 | D19 | 35 | IO_L4P_T0_35 | `adc_d[8]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 8 |
-| DATA1-17 | F20 | 35 | IO_L15N_T2_DQS_AD12N_35 | `adc_d[9]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 9 |
-| DATA1-18 | E19 | 35 | IO_L5N_T0_AD9N_35 | `adc_d[10]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 10 |
-| DATA1-19 | F19 | 35 | IO_L15P_T2_DQS_AD12P_35 | `adc_d[11]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 11 |
-| DATA1-20 | K17 | 35 | IO_L12P_T1_MRCC_35 | `adc_otr` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 OTR (over-range); worst package delay of the block on purpose |
-| DATA2-6 | J18 | 35 | IO_L14P_T2_AD4P_SRCC_35 | `spare_d2_6` | inout | spare | planned | spare |
-| DATA2-13 | K19 | 35 | IO_L10P_T1_AD11P_35 | `pe4302_v[4]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 4 (was PE4302 V5 until 2026-11-25; moved from L20 on 2026-12-01) |
-| DATA2-14 | J20 | 35 | IO_L17P_T2_AD5P_35 | `pe4302_v[0]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 0 (was PE4302 V1 until 2026-11-25) |
-| DATA2-15 | L16 | 35 | IO_L11P_T1_SRCC_35 | `pe4302_v[1]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 1 (was PE4302 V2 until 2026-11-25) |
-| DATA2-16 | L19 | 35 | IO_L9P_T1_DQS_AD3P_35 | `pe4302_v[2]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 2 (was PE4302 V3 until 2026-11-25) |
-| DATA2-17 | M18 | 35 | IO_L8N_T1_AD10N_35 | `pe4302_v[3]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 3 (was PE4302 V4 until 2026-11-25) |
-| DATA2-18 | L20 | 35 | IO_L9N_T1_DQS_AD3N_35 | `adf4351_clk` | out | ADF4351 synthesiser | in use | PS SPI0 SCLK via EMIO. Short connector, column 2 (lower row) |
-| DATA2-19 | M20 | 35 | IO_L7N_T1_AD2N_35 | `pe4302_v[5]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 5 (was PE4302 V6 until 2026-11-25) |
-| DATA2-20 | L17 | 35 | IO_L11N_T1_SRCC_35 | `i2c_scl` | inout | I2C: PCF8574 for the PE4302 | in use | I2C SCL, PS I2C0 via EMIO or the PL engine (PCF8574 of the PE4302 behind a level shifter, address [attenuator] pcf8574_address). Short connector, column 3 (lower row) |
+| DATA2-5 | G20 | 35 | IO_L18N_T2_AD13N_35 | `adc_clk` | out | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 clock out (module P2 row 1, next to D0 and D1): fabric register driven as data, no fixed clock relation (timing.xdc style) |
+| DATA2-6 | J18 | 35 | IO_L14P_T2_AD4P_SRCC_35 | `adc_d[0]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 0 |
+| DATA2-7 | G19 | 35 | IO_L18P_T2_AD13P_35 | `adc_d[1]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 1 |
+| DATA2-8 | H20 | 35 | IO_L17N_T2_AD5N_35 | `adc_d[2]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 2 |
+| DATA2-9 | J19 | 35 | IO_L10N_T1_AD11N_35 | `adc_d[3]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 3 |
+| DATA2-11 | K18 | 35 | IO_L12N_T1_MRCC_35 | `adc_d[4]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 4 |
+| DATA2-13 | K19 | 35 | IO_L10P_T1_AD11P_35 | `adc_d[5]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 5 |
+| DATA2-14 | J20 | 35 | IO_L17P_T2_AD5P_35 | `adc_d[6]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 6 |
+| DATA2-15 | L16 | 35 | IO_L11P_T1_SRCC_35 | `adc_d[7]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 7 |
+| DATA2-16 | L19 | 35 | IO_L9P_T1_DQS_AD3P_35 | `adc_d[8]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 8 |
+| DATA2-17 | M18 | 35 | IO_L8N_T1_AD10N_35 | `adc_d[9]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 9 |
+| DATA2-18 | L20 | 35 | IO_L9N_T1_DQS_AD3N_35 | `adc_d[10]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 10 |
+| DATA2-19 | M20 | 35 | IO_L7N_T1_AD2N_35 | `adc_d[11]` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 data bit 11 |
+| DATA2-20 | L17 | 35 | IO_L11N_T1_SRCC_35 | `adc_otr` | in | AD9226 (SADIY_ADC_PADS build) | planned | AD9226 OTR (over-range, only a flag) |
 | DATA3-5 | M19 | 35 | IO_L7P_T1_AD2P_35 | `adf4351_dat` | out | ADF4351 synthesiser | in use | PS SPI0 MOSI via EMIO. Short connector, column 2 (upper row) |
 | DATA3-6 | N20 | 34 | IO_L14P_T2_SRCC_34 | `adf4351_le` | out | ADF4351 synthesiser | in use | PS SPI0 SS0 via EMIO (LE = chip select). Short connector, column 4 (lower row) |
 | DATA3-7 | P18 | 34 | IO_L23N_T3_34 | `i2c_sda` | inout | I2C: PCF8574 for the PE4302 | in use | I2C SDA, PS I2C0 via EMIO or the PL engine. Short connector, column 3 (upper row) |
 | DATA3-8 | M17 | 35 | IO_L8P_T1_AD10P_35 | `adf4351_ld` | in | ADF4351 synthesiser | in use | lock detect, EMIO GPIO input; pulldown so a missing cable reads unlocked. Short connector, column 5 (lower row) |
+| DATA3-9 | N17 | 34 | IO_L23P_T3_34 | `i2c_scl` | inout | I2C: PCF8574 for the PE4302 | in use | I2C SCL, PS I2C0 via EMIO or the PL engine (PCF8574 of the PE4302 behind a level shifter, address [attenuator] pcf8574_address). Short connector, column 4 (upper row, next to SDA); moved from L17 on 2026-12-03 (L17 is the AD9226 OTR ball now) |
+| DATA3-11 | P20 | 34 | IO_L14N_T2_SRCC_34 | `adf4351_clk` | out | ADF4351 synthesiser | in use | PS SPI0 SCLK via EMIO. Short connector, column 5 (upper row); moved from L20 on 2026-12-03 (L20 is an AD9226 data ball now) |
+| DATA3-13 | R18 | 34 | IO_L20N_T3_34 | `pe4302_v[1]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 1 (was PE4302 V2 until 2026-11-25; DATA2 until 2026-12-03, moved to a DATA3 ball because DATA2 is the AD9226 block now) |
+| DATA3-14 | R19 | 34 | IO_0_34 | `pe4302_v[0]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 0 (was PE4302 V1 until 2026-11-25; DATA2 until 2026-12-03, moved to a DATA3 ball because DATA2 is the AD9226 block now) |
+| DATA3-15 | P19 | 34 | IO_L13N_T2_MRCC_34 | `pe4302_v[2]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 2 (was PE4302 V3 until 2026-11-25; DATA2 until 2026-12-03, moved to a DATA3 ball because DATA2 is the AD9226 block now) |
+| DATA3-17 | U20 | 34 | IO_L15N_T2_DQS_34 | `pe4302_v[4]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 4 (was PE4302 V5 until 2026-11-25; DATA2 until 2026-12-03, moved to a DATA3 ball because DATA2 is the AD9226 block now) |
+| DATA3-18 | T19 | 34 | IO_25_34 | `pe4302_v[3]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 3 (was PE4302 V4 until 2026-11-25; DATA2 until 2026-12-03, moved to a DATA3 ball because DATA2 is the AD9226 block now) |
 | DATA3-19 | V20 | 34 | IO_L16P_T2_34 | `adf4351_ce` | out | ADF4351 synthesiser | in use | EMIO GPIO, tri-stated until software drives it; the ADF4351 module's CE is normally strapped high. Short connector, column 9 (upper row) |
+| DATA3-20 | U19 | 34 | IO_L12N_T1_MRCC_34 | `pe4302_v[5]` | inout | spare GPIO (was PE4302) | in use | spare EMIO GPIO 5 (was PE4302 V6 until 2026-11-25; DATA2 until 2026-12-03, moved to a DATA3 ball because DATA2 is the AD9226 block now) |
 
 Supply / ground per the plan: pins 1-2 of every connector are supply (5..12 V, never wire to a peripheral), 3-4 and 12 GND, 10 NC. DATA3 carries the ADF4351 / I2C control signals of the short connector (see below).
 
@@ -73,41 +72,43 @@ Bank 34 and 35 are the PL I/O banks (3.3 V here); banks 500 and 501 are the PS M
 
 The user's new adapter board (photo `docs/20261201_223227.heic`, 2026-12-01) replaces the HelloFPGA board. Its **long header** (2x24) carries the pins 5..20 of DATA1, DATA2 and DATA3 one connector after the other, three blocks of eight rows. In every row the even pin is the left one and the odd pin the right one, and pins 10 and 12 are 3.3 V and GND (the silk). Its **short connector** (2x9 socket at the board edge, pin 1 = 3.3 V marked on the board) carries the 14 balls of DATA3 and L20 / L17 of DATA2: those 16 balls are on both connectors. The silk reads P19 in column 3 of the short connector, which must be P18 (P19 is in column 7 and the long header says P18 next to M17). The board also has an HDMI socket, four LEDs, four keys with a `LED_KEY` pin header, a 5 V input with a 3.3 V regulator and a switch; how those are wired to FPGA balls is not known from the photo (check with a meter before trusting any ball of the long header).
 
-Allocation (user wish 2026-12-01: ADC data together and straight on the long header, SPI and I2C on the short connector, the rest of the long header for expansion):
+**The HDMI balls are terminated (user finding 2026-12-03).** The socket on the carrier ties eight balls to 3.3 V with 49.9 ohm each (the eight SMD resistors beside it; the schematic of the HelloFPGA carrier, `EBAZ4205_tutorial/documents/adapter/adapter_board_SCH.pdf`, has them as R1..R8): A20 B19 B20 C20 D19 D20 F19 F20, which are the four differential pairs A20 / B19 (`IO_L2N` / `IO_L2P`), B20 / C20 (`L1N` / `L1P`), D20 / D19 (`L4N` / `L4P`) and F20 / F19 (`L15N` / `L15P`) of bank 35; E19 (`L5N`) was measured terminated, too. A driven low from the AD9226 (through its 100 ohm series resistor) then arrives as 2.2 to 2.5 V, above the LVCMOS33 VIH, so seven of the twelve data bits read 1 whatever the module sent, and the clock pad idled at 1.5 V (the FPGA's low in a divider with the 49.9 ohm). **These nine balls carry no signal any more** (`gen_xdc.py` refuses them, `tests/test_pins_xdc.py` checks it). The remaining DATA1 balls (H16 H17 D18 H18 K17) are loaded by a UART chip, a buzzer and LEDs on the vendor carrier and stay free.
 
-- **DATA1 block (rows 1..8, bank 35) = the AD9226**: 14 signals in one block, row by row as the module's header pairs, nothing else constrained on those balls.
-- **Short connector = control**: ADF4351 SPI and lock detect, I2C, CE; the balls of it that carry nothing are free.
-- **DATA2 block = spare GPIO** (names `pe4302_v[n]`); every ball that has no signal in the tables is unconstrained and free for expansion.
+Allocation (2026-12-03; user wish of 2026-12-01 kept: ADC data together and straight on the long header, SPI and I2C on the short connector):
+
+- **DATA2 block (long header rows 9..16, bank 35) = the AD9226**: 14 signals in one block, with the same pin numbers and the same row-by-row order as the first version on DATA1, so the wire block just moves down eight rows; nothing else constrained on those balls.
+- **DATA3 = control and spare GPIO, on the short connector** (it carries all 14 balls of DATA3): ADF4351 SPI (`adf4351_clk` on P20 now), lock detect, CE and I2C (`i2c_scl` on N17 now, next to SDA on P18); the six spare GPIO (names `pe4302_v[n]`) are on R19 R18 P19 T19 U20 U19. L20 and L17 are on the short connector too but are AD9226 balls now: leave those two sockets unwired.
+- **DATA1 carries nothing** (the HDMI eight, E19 and five loaded balls).
 - Only functions that exist on the new board are mapped (user, 2026-12-01): the former adapter's display, LEDs and keys are gone from the pin map (table "Dropped" below).
 
 ### Long header, row by row
 
 | Row | Connector | Left pin | Ball | Signal | Right pin | Ball | Signal | Bank (left / right) |
 |---|---|---|---|---|---|---|---|---|
-| 1 | DATA1 | 6 | H16 | `adc_d[0]` | 5 | A20 | `adc_clk` | 35 / 35 |
-| 2 | DATA1 | 8 | B20 | `adc_d[2]` | 7 | B19 | `adc_d[1]` | 35 / 35 |
-| 3 | DATA1 | 10 | 3V3 | 3V3 | 9 | C20 | `adc_d[3]` |  / 35 |
-| 4 | DATA1 | 12 | GND | GND | 11 | H17 | `adc_d[4]` |  / 35 |
-| 5 | DATA1 | 14 | D18 | `adc_d[6]` | 13 | D20 | `adc_d[5]` | 35 / 35 |
-| 6 | DATA1 | 16 | D19 | `adc_d[8]` | 15 | H18 | `adc_d[7]` | 35 / 35 |
-| 7 | DATA1 | 18 | E19 | `adc_d[10]` | 17 | F20 | `adc_d[9]` | 35 / 35 |
-| 8 | DATA1 | 20 | K17 | `adc_otr` | 19 | F19 | `adc_d[11]` | 35 / 35 |
-| 9 | DATA2 | 6 | J18 | `spare_d2_6` | 5 | G20 | free | 35 / 35 |
-| 10 | DATA2 | 8 | H20 | free | 7 | G19 | free | 35 / 35 |
-| 11 | DATA2 | 10 | 3V3 | 3V3 | 9 | J19 | free |  / 35 |
-| 12 | DATA2 | 12 | GND | GND | 11 | K18 | free |  / 35 |
-| 13 | DATA2 | 14 | J20 | `pe4302_v[0]` | 13 | K19 | `pe4302_v[4]` | 35 / 35 |
-| 14 | DATA2 | 16 | L19 | `pe4302_v[2]` | 15 | L16 | `pe4302_v[1]` | 35 / 35 |
-| 15 | DATA2 | 18 | L20 | `adf4351_clk` | 17 | M18 | `pe4302_v[3]` | 35 / 35 |
-| 16 | DATA2 | 20 | L17 | `i2c_scl` | 19 | M20 | `pe4302_v[5]` | 35 / 35 |
+| 1 | DATA1 | 6 | H16 | free | 5 | A20 | **unused** (HDMI TMDS (L2N), 49.9 ohm to 3.3 V) | 35 / 35 |
+| 2 | DATA1 | 8 | B20 | **unused** (HDMI TMDS (L1N), 49.9 ohm to 3.3 V) | 7 | B19 | **unused** (HDMI TMDS (L2P), 49.9 ohm to 3.3 V) | 35 / 35 |
+| 3 | DATA1 | 10 | 3V3 | 3V3 | 9 | C20 | **unused** (HDMI TMDS (L1P), 49.9 ohm to 3.3 V) |  / 35 |
+| 4 | DATA1 | 12 | GND | GND | 11 | H17 | free |  / 35 |
+| 5 | DATA1 | 14 | D18 | free | 13 | D20 | **unused** (HDMI TMDS (L4N), 49.9 ohm to 3.3 V) | 35 / 35 |
+| 6 | DATA1 | 16 | D19 | **unused** (HDMI TMDS (L4P), 49.9 ohm to 3.3 V) | 15 | H18 | free | 35 / 35 |
+| 7 | DATA1 | 18 | E19 | **unused** (terminated to 3.3 V (measured), 49.9 ohm to 3.3 V) | 17 | F20 | **unused** (HDMI TMDS (L15N), 49.9 ohm to 3.3 V) | 35 / 35 |
+| 8 | DATA1 | 20 | K17 | free | 19 | F19 | **unused** (HDMI TMDS (L15P), 49.9 ohm to 3.3 V) | 35 / 35 |
+| 9 | DATA2 | 6 | J18 | `adc_d[0]` | 5 | G20 | `adc_clk` | 35 / 35 |
+| 10 | DATA2 | 8 | H20 | `adc_d[2]` | 7 | G19 | `adc_d[1]` | 35 / 35 |
+| 11 | DATA2 | 10 | 3V3 | 3V3 | 9 | J19 | `adc_d[3]` |  / 35 |
+| 12 | DATA2 | 12 | GND | GND | 11 | K18 | `adc_d[4]` |  / 35 |
+| 13 | DATA2 | 14 | J20 | `adc_d[6]` | 13 | K19 | `adc_d[5]` | 35 / 35 |
+| 14 | DATA2 | 16 | L19 | `adc_d[8]` | 15 | L16 | `adc_d[7]` | 35 / 35 |
+| 15 | DATA2 | 18 | L20 | `adc_d[10]` | 17 | M18 | `adc_d[9]` | 35 / 35 |
+| 16 | DATA2 | 20 | L17 | `adc_otr` | 19 | M20 | `adc_d[11]` | 35 / 35 |
 | 17 | DATA3 | 6 | N20 | `adf4351_le` | 5 | M19 | `adf4351_dat` | 34 / 35 |
 | 18 | DATA3 | 8 | M17 | `adf4351_ld` | 7 | P18 | `i2c_sda` | 35 / 34 |
-| 19 | DATA3 | 10 | 3V3 | 3V3 | 9 | N17 | free |  / 34 |
-| 20 | DATA3 | 12 | GND | GND | 11 | P20 | free |  / 34 |
-| 21 | DATA3 | 14 | R19 | free | 13 | R18 | free | 34 / 34 |
-| 22 | DATA3 | 16 | T20 | free | 15 | P19 | free | 34 / 34 |
-| 23 | DATA3 | 18 | T19 | free | 17 | U20 | free | 34 / 34 |
-| 24 | DATA3 | 20 | U19 | free | 19 | V20 | `adf4351_ce` | 34 / 34 |
+| 19 | DATA3 | 10 | 3V3 | 3V3 | 9 | N17 | `i2c_scl` |  / 34 |
+| 20 | DATA3 | 12 | GND | GND | 11 | P20 | `adf4351_clk` |  / 34 |
+| 21 | DATA3 | 14 | R19 | `pe4302_v[0]` | 13 | R18 | `pe4302_v[1]` | 34 / 34 |
+| 22 | DATA3 | 16 | T20 | free | 15 | P19 | `pe4302_v[2]` | 34 / 34 |
+| 23 | DATA3 | 18 | T19 | `pe4302_v[3]` | 17 | U20 | `pe4302_v[4]` | 34 / 34 |
+| 24 | DATA3 | 20 | U19 | `pe4302_v[5]` | 19 | V20 | `adf4351_ce` | 34 / 34 |
 
 ### Short connector (2x9)
 
@@ -116,16 +117,45 @@ Pin 1 is 3.3 V (marked on the board), odd pins are the lower row, even pins the 
 | Column | Pin (lower row) | Ball | Signal | Pin (upper row) | Ball | Signal |
 |---|---|---|---|---|---|---|
 | 1 | 1 | 3V3 | 3V3 | 2 | GND | GND |
-| 2 | 3 | L20 | `adf4351_clk` | 4 | M19 | `adf4351_dat` |
-| 3 | 5 | L17 | `i2c_scl` | 6 | P18 | `i2c_sda` |
-| 4 | 7 | N20 | `adf4351_le` | 8 | N17 | free |
-| 5 | 9 | M17 | `adf4351_ld` | 10 | P20 | free |
-| 6 | 11 | R19 | free | 12 | R18 | free |
-| 7 | 13 | T20 | free | 14 | P19 | free |
-| 8 | 15 | T19 | free | 16 | U20 | free |
-| 9 | 17 | U19 | free | 18 | V20 | `adf4351_ce` |
+| 2 | 3 | L20 | `adc_d[10]` | 4 | M19 | `adf4351_dat` |
+| 3 | 5 | L17 | `adc_otr` | 6 | P18 | `i2c_sda` |
+| 4 | 7 | N20 | `adf4351_le` | 8 | N17 | `i2c_scl` |
+| 5 | 9 | M17 | `adf4351_ld` | 10 | P20 | `adf4351_clk` |
+| 6 | 11 | R19 | `pe4302_v[0]` | 12 | R18 | `pe4302_v[1]` |
+| 7 | 13 | T20 | free | 14 | P19 | `pe4302_v[2]` |
+| 8 | 15 | T19 | `pe4302_v[3]` | 16 | U20 | `pe4302_v[4]` |
+| 9 | 17 | U19 | `pe4302_v[5]` | 18 | V20 | `adf4351_ce` |
 
-Control signals: ADF4351 clock and data in column 2, I2C clock and data in column 3 (one column each), latch enable in column 4 and lock detect in column 5 (lower row), CE in column 9 (upper row). The ADF4351 module takes CE, LE, CLK, LD and DAT; PDR and CE are normally strapped high on it, so the CE wire is optional.
+Control signals (2026-12-03): ADF4351 data in column 2 (upper row), I2C data in column 3 (upper row) and I2C clock in column 4 (upper row, next to SDA), latch enable in column 4 (lower row), lock detect in column 5 (lower row) and the SPI clock in column 5 (upper row), CE in column 9 (upper row). Columns 2 and 3 lower row (L20, L17) are AD9226 balls: do not wire them here. The ADF4351 module takes CE, LE, CLK, LD and DAT; PDR must be high (tie it to the module's 3V3 pin, CE is normally strapped high, so its wire is optional).
+
+### What moved on 2026-12-03
+
+| Signal | Old ball | New ball | New place |
+|---|---|---|---|
+| `adf4351_clk` | L20 (DATA2-18) | P20 (DATA3-11) | DATA3, short connector |
+| `i2c_scl` | L17 (DATA2-20) | N17 (DATA3-9) | DATA3, short connector |
+| `pe4302_v[0]` | J20 (DATA2-14) | R19 (DATA3-14) | DATA3, short connector |
+| `pe4302_v[1]` | L16 (DATA2-15) | R18 (DATA3-13) | DATA3, short connector |
+| `pe4302_v[2]` | L19 (DATA2-16) | P19 (DATA3-15) | DATA3, short connector |
+| `pe4302_v[3]` | M18 (DATA2-17) | T19 (DATA3-18) | DATA3, short connector |
+| `pe4302_v[4]` | K19 (DATA2-13) | U20 (DATA3-17) | DATA3, short connector |
+| `pe4302_v[5]` | M20 (DATA2-19) | U19 (DATA3-20) | DATA3, short connector |
+| `adc_clk` | A20 (DATA1-5) | G20 (DATA2-5) | AD9226 block, long header DATA2 |
+| `adc_d[0]` | H16 (DATA1-6) | J18 (DATA2-6) | AD9226 block, long header DATA2 |
+| `adc_d[1]` | B19 (DATA1-7) | G19 (DATA2-7) | AD9226 block, long header DATA2 |
+| `adc_d[2]` | B20 (DATA1-8) | H20 (DATA2-8) | AD9226 block, long header DATA2 |
+| `adc_d[3]` | C20 (DATA1-9) | J19 (DATA2-9) | AD9226 block, long header DATA2 |
+| `adc_d[4]` | H17 (DATA1-11) | K18 (DATA2-11) | AD9226 block, long header DATA2 |
+| `adc_d[5]` | D20 (DATA1-13) | K19 (DATA2-13) | AD9226 block, long header DATA2 |
+| `adc_d[6]` | D18 (DATA1-14) | J20 (DATA2-14) | AD9226 block, long header DATA2 |
+| `adc_d[7]` | H18 (DATA1-15) | L16 (DATA2-15) | AD9226 block, long header DATA2 |
+| `adc_d[8]` | D19 (DATA1-16) | L19 (DATA2-16) | AD9226 block, long header DATA2 |
+| `adc_d[9]` | F20 (DATA1-17) | M18 (DATA2-17) | AD9226 block, long header DATA2 |
+| `adc_d[10]` | E19 (DATA1-18) | L20 (DATA2-18) | AD9226 block, long header DATA2 |
+| `adc_d[11]` | F19 (DATA1-19) | M20 (DATA2-19) | AD9226 block, long header DATA2 |
+| `adc_otr` | K17 (DATA1-20) | L17 (DATA2-20) | AD9226 block, long header DATA2 |
+
+No Linux-side number changes (EMIO lines, device tree, boot image): only the pads of the SPI clock, the I2C clock and the six spare GPIO changed, so a new bitstream is needed; a `BOOT.BIN` built before 2026-12-03 still drives L20 (SPI clock) and holds the old pads until the new bitstream is loaded at runtime.
 
 ### What moved on 2026-12-01
 
@@ -139,38 +169,38 @@ Control signals: ADF4351 clock and data in column 2, I2C clock and data in colum
 | `i2c_sda` | K18 (DATA2-11) | P18 (DATA3-7) | short connector |
 | `pe4302_v[4]` | L20 (DATA2-18) | K19 (DATA2-13) | long header, DATA2 block |
 
-The AD9226 pins (`adc_d[0..11]`, `adc_otr`, `adc_clk`) moved to DATA1 as the next table says (they were not in a bitstream). Only the balls changed: the EMIO numbers, the PS7 configuration and the boot image stay as they are, so the new bitstream is the only thing that has to be loaded.
+The AD9226 pins (`adc_d[0..11]`, `adc_otr`, `adc_clk`) were first on DATA1 (2026-12-02) and are on DATA2 since 2026-12-03 (next table; they were not in a hardware bitstream before). Only the balls changed: the EMIO numbers, the PS7 configuration and the boot image stay as they are, so the new bitstream is the only thing that has to be loaded.
 
-### The AD9226 block (DATA1, long header rows 1..8)
+### The AD9226 block (DATA2, long header rows 9..16)
 
 Built only with `SADIY_ADC_PADS=1` (constraints `rtl/fpga/constraints/adc_pins.xdc`); the default bitstream has no ADC pins and its front end runs on the tie-off or the traffic generator. Package delay = Vivado's `MAX_DELAY` of the package pin (femtoseconds in the 7 series database, read as ps); it is the flight time inside the chip package, not the board.
 
 | Signal | Module P2 row | Ball | Header row, side | Connector pin | Bank | I/O name | Package delay (ps, max) |
 |---|---|---|---|---|---|---|---|
-| `adc_d[0]` | D0 / CLK | H16 | 1 left | DATA1-6 | 35 | IO_L13P_T2_MRCC_35 | 53.3 |
-| `adc_clk` | D0 / CLK | A20 | 1 right | DATA1-5 | 35 | IO_L2N_T0_AD8N_35 | 79.8 |
-| `adc_d[2]` | D2 / D1 | B20 | 2 left | DATA1-8 | 35 | IO_L1N_T0_AD0N_35 | 73.2 |
-| `adc_d[1]` | D2 / D1 | B19 | 2 right | DATA1-7 | 35 | IO_L2P_T0_AD8P_35 | 76.2 |
-| `adc_d[3]` | D4 / D3 | C20 | 3 right | DATA1-9 | 35 | IO_L1P_T0_AD0P_35 | 71.3 |
-| `adc_d[4]` | D4 / D3 | H17 | 4 right | DATA1-11 | 35 | IO_L13N_T2_MRCC_35 | 54.7 |
-| `adc_d[6]` | D6 / D5 | D18 | 5 left | DATA1-14 | 35 | IO_L3N_T0_DQS_AD1N_35 | 51.2 |
-| `adc_d[5]` | D6 / D5 | D20 | 5 right | DATA1-13 | 35 | IO_L4N_T0_35 | 71.2 |
-| `adc_d[8]` | D8 / D7 | D19 | 6 left | DATA1-16 | 35 | IO_L4P_T0_35 | 73.2 |
-| `adc_d[7]` | D8 / D7 | H18 | 6 right | DATA1-15 | 35 | IO_L14N_T2_AD4N_SRCC_35 | 71.4 |
-| `adc_d[10]` | D10 / D9 | E19 | 7 left | DATA1-18 | 35 | IO_L5N_T0_AD9N_35 | 71.6 |
-| `adc_d[9]` | D10 / D9 | F20 | 7 right | DATA1-17 | 35 | IO_L15N_T2_DQS_AD12N_35 | 63.1 |
-| `adc_otr` | OTR / D11 | K17 | 8 left | DATA1-20 | 35 | IO_L12P_T1_MRCC_35 | 87.9 |
-| `adc_d[11]` | OTR / D11 | F19 | 8 right | DATA1-19 | 35 | IO_L15P_T2_DQS_AD12P_35 | 63.4 |
+| `adc_d[0]` | D0 / CLK | J18 | 1 left | DATA2-6 | 35 | IO_L14P_T2_AD4P_SRCC_35 | 74.9 |
+| `adc_clk` | D0 / CLK | G20 | 1 right | DATA2-5 | 35 | IO_L18N_T2_AD13N_35 | 61.3 |
+| `adc_d[2]` | D2 / D1 | H20 | 2 left | DATA2-8 | 35 | IO_L17N_T2_AD5N_35 | 58.2 |
+| `adc_d[1]` | D2 / D1 | G19 | 2 right | DATA2-7 | 35 | IO_L18P_T2_AD13P_35 | 64.3 |
+| `adc_d[3]` | D4 / D3 | J19 | 3 right | DATA2-9 | 35 | IO_L10N_T1_AD11N_35 | 87.0 |
+| `adc_d[4]` | D4 / D3 | K18 | 4 right | DATA2-11 | 35 | IO_L12N_T1_MRCC_35 | 85.0 |
+| `adc_d[6]` | D6 / D5 | J20 | 5 left | DATA2-14 | 35 | IO_L17P_T2_AD5P_35 | 59.8 |
+| `adc_d[5]` | D6 / D5 | K19 | 5 right | DATA2-13 | 35 | IO_L10P_T1_AD11P_35 | 84.2 |
+| `adc_d[8]` | D8 / D7 | L19 | 6 left | DATA2-16 | 35 | IO_L9P_T1_DQS_AD3P_35 | 105.4 |
+| `adc_d[7]` | D8 / D7 | L16 | 6 right | DATA2-15 | 35 | IO_L11P_T1_SRCC_35 | 87.4 |
+| `adc_d[10]` | D10 / D9 | L20 | 7 left | DATA2-18 | 35 | IO_L9N_T1_DQS_AD3N_35 | 107.1 |
+| `adc_d[9]` | D10 / D9 | M18 | 7 right | DATA2-17 | 35 | IO_L8N_T1_AD10N_35 | 130.7 |
+| `adc_otr` | OTR / D11 | L17 | 8 left | DATA2-20 | 35 | IO_L11N_T1_SRCC_35 | 90.3 |
+| `adc_d[11]` | OTR / D11 | M20 | 8 right | DATA2-19 | 35 | IO_L7N_T1_AD2N_35 | 132.3 |
 
-Reading the 14 balls in the order of the header (row 1 left, row 1 right, row 2 left, ... , skipping the 3.3 V and GND positions) gives D0, CLK, D2, D1, D3, D4, D6, D5, D8, D7, D10, D9, OTR, D11: the rows are the pairs of the module's own header P2 (photo `docs/20261202_000500.heic`: D0 | CLK, D2 | D1, D4 | D3, D6 | D5, D8 | D7, D10 | D9, OTR | D11), so CLK sits next to D0 and D1 as on the module. The left (even pin) column carries D0 D2 D6 D8 D10 OTR, the right one CLK D1 D3 D4 D5 D7 D9 D11; D4 is the one even bit in the right column, because the left column has only six free balls and its pair D4 | D3 is split by the 3.3 V / GND rows (row 3 and 4). The balance: the twelve data balls have a package delay of 51.2 to 76.2 ps, a spread of 25.0 ps (the whole block 51.2 to 87.9 ps). The worst ball, K17, carries OTR, which is only a flag. The sample period is 20 ns, so the spread is 0.12 % of it, and `FE_CFG.phase` absorbs any fixed offset. Each data pad has its own register in the I/O cell (`adc_d_q`, `adc_otr_q` in `ebaz_sadiy_top.sv`, IOB), so the pad-to-register path is the same short one on every line whatever the routing; the register behind the source mux of `adc_fe` could not be packed that way (Vivado refused it with 13 critical warnings in the first ADC_PADS build). It costs one clock of latency against sources 0 and 1, which `FE_CFG.phase` absorbs. The clock output is on A20 (79.8 ps), its fixed offset is covered by `FE_CFG.phase` like all others. What the traces of the EBAZ and the adapter add is not known and is not matched. The module's power pins (+5V, GND) are not on this header: 5 V from its terminal block, GND from a GND pin of the adapter, never the 3.3 V pin.
+Reading the 14 balls in the order of the header (row 1 left, row 1 right, row 2 left, ... , skipping the 3.3 V and GND positions) gives D0, CLK, D2, D1, D3, D4, D6, D5, D8, D7, D10, D9, OTR, D11: the rows are the pairs of the module's own header P2 (photo `docs/20261202_000500.heic`: D0 | CLK, D2 | D1, D4 | D3, D6 | D5, D8 | D7, D10 | D9, OTR | D11), so CLK sits next to D0 and D1 as on the module. The left (even pin) column carries D0 D2 D6 D8 D10 OTR, the right one CLK D1 D3 D4 D5 D7 D9 D11; D4 is the one even bit in the right column, because the left column has only six free balls and its pair D4 | D3 is split by the 3.3 V / GND rows (row 3 and 4). The balance: the twelve data balls have a package delay of 58.2 to 132.3 ps, a spread of 74.1 ps (the whole block 58.2 to 132.3 ps). The two worst balls are M18 and M20 (the far end of the block), carrying D9 and D11; putting them on CLK and OTR would cut the spread to 48.9 ps but break the module's row order, which is not worth it. The sample period is 20 ns, so the spread is 0.37 % of it, and `FE_CFG.phase` absorbs any fixed offset. Each data pad has its own register in the I/O cell (`adc_d_q`, `adc_otr_q` in `ebaz_sadiy_top.sv`, IOB), so the pad-to-register path is the same short one on every line whatever the routing; the register behind the source mux of `adc_fe` could not be packed that way (Vivado refused it with 13 critical warnings in the first ADC_PADS build). It costs one clock of latency against sources 0 and 1, which `FE_CFG.phase` absorbs. The clock output is on G20 (61.3 ps), its fixed offset is covered by `FE_CFG.phase` like all others. What the traces of the EBAZ and the adapter add is not known and is not matched. The module's power pins (+5V, GND) are not on this header: 5 V from its terminal block, GND from a GND pin of the adapter, never the 3.3 V pin.
 
-Why DATA1: it is the only block of the long header with 14 signals in one bank and eight consecutive rows that holds nothing else; DATA2 has L20 and L17 on the short connector (control signals), DATA3 is the short connector. Package delay per ball of the whole header: see the ball map `pinmap-fpga.svg` and `rtl/fpga/clg400_pins.csv`.
+Why DATA2: DATA1's balls are the HDMI eight (terminated to 3.3 V), E19 (measured terminated) and five that the vendor carrier loads with a UART chip, a buzzer and LEDs, so no block of the long header is left with 14 clean balls in one bank except DATA2 (all of bank 35). Its balls L20 and L17 were the SPI and I2C clocks; those two moved to DATA3 (the control block). Package delay per ball of the whole header: see the ball map `pinmap-fpga.svg` and `rtl/fpga/clg400_pins.csv`.
 
-**To check before wiring the module:** (1) continuity of each DATA1 ball on the long header to the adapter's HDMI socket (on the former adapter eight of these balls were the HDMI pairs; this board has an HDMI socket, too, with eight SMD resistors beside it); a wired HDMI path only adds a stub, but it must not reach a plug with a sink behind it; (2) the module's header P2 is read from the photo of 2026-12-02 (silk only; check D0 / CLK with a meter before the first power-up); (3) 5 V for the module from its terminal block or a separate supply, GND from an adapter GND pin (row 4 left), never from the 3.3 V pin of the header (row 3).
+**To check before wiring the module:** (1) with the board off, resistance of each DATA2 ball on the long header to the 3.3 V pin and to GND (the same test that found the HDMI resistors): nothing below some hundred kohm on any of the 14, and the same for N17 and P20 of DATA3 (on the vendor carrier they go to the LCD connector only); (2) the module's header P2 is read from the photo of 2026-12-02 (silk only; check D0 / CLK with a meter before the first power-up) and the adapter's 3.3 V (pin 10) must not reach any P2 pin; (3) 5 V for the module from its terminal block or a separate supply, GND from an adapter GND pin (row 4 left), never from the 3.3 V pin of the header (row 3).
 
 ### Dropped: display, keys, LEDs of the former HelloFPGA adapter
 
-The new board has no LCD and no fifth key, and its four LEDs and four keys end at the `LED_KEY` pin header (8 pins), not at fixed FPGA balls. The user decided on 2026-12-01 to map only what the new board brings, so these ports (`lcd_*`, `led[0..2]`, `keys[0..4]`) are no longer in `pins.toml`, in any constraint file or at the top level; their balls are free. EMIO GPIO 8..17 and PS SPI1 stay in the PS7 configuration (the boot image is unchanged) and have no pad: outputs go nowhere, inputs read 1. When the new board's LEDs or keys are wired to balls, those balls are chosen then and added to `pins.toml`. The former adapter's UART header (H16 / H17), buzzer (D18) and HDMI pairs (D19 D20 C20 B20 B19 A20 F19 F20) are on no constrained pad either.
+The new board has no LCD and no fifth key, and its four LEDs and four keys end at the `LED_KEY` pin header (8 pins), not at fixed FPGA balls. The user decided on 2026-12-01 to map only what the new board brings, so these ports (`lcd_*`, `led[0..2]`, `keys[0..4]`) are no longer in `pins.toml`, in any constraint file or at the top level; their balls are free. EMIO GPIO 8..17 and PS SPI1 stay in the PS7 configuration (the boot image is unchanged) and have no pad: outputs go nowhere, inputs read 1. When the new board's LEDs or keys are wired to balls, those balls are chosen then and added to `pins.toml` (never one of the HDMI balls or E19: see above). The former adapter's UART header (H16 / H17) and buzzer (D18) are on no constrained pad either.
 
 | Dropped function | Balls it had |
 |---|---|
@@ -182,7 +212,7 @@ The new board has no LCD and no fifth key, and its four LEDs and four keys end a
 
 ## PE4302 through a PCF8574 (I2C)
 
-The attenuator is on a PCF8574 port expander (an I2C-to-LCD adapter board) on `i2c_scl` (DATA2-20, ball L17, short connector pin 5) and `i2c_sda` (DATA3-7, ball P18, short connector pin 6), address 0x25 (A1 jumper closed on the board in use; a PCF8574A answers at 0x38..0x3F; `[attenuator] pcf8574_address`). Register map: `ATT_I2C`, `ATT_STAT`.
+The attenuator is on a PCF8574 port expander (an I2C-to-LCD adapter board) on `i2c_scl` (DATA3-9, ball N17, short connector pin 8) and `i2c_sda` (DATA3-7, ball P18, short connector pin 6), address 0x25 (A1 jumper closed on the board in use; a PCF8574A answers at 0x38..0x3F; `[attenuator] pcf8574_address`). Register map: `ATT_I2C`, `ATT_STAT`.
 
 | PCF8574 | P0 | P1 | P2 | P3 | P4 | P5 | P6 | P7 |
 |---|---|---|---|---|---|---|---|---|
@@ -190,7 +220,7 @@ The attenuator is on a PCF8574 port expander (an I2C-to-LCD adapter board) on `i
 
 - Each of V1..V6 needs a 2.2 kohm pull-up to 3.3 V at the PE4302: the PCF8574 drives high only weakly (about 100 uA) and the PE4302 module has 10 kohm pull-downs. A high must measure 2.3 to 3.6 V.
 - The PCF8574 board runs on 5 V (it did not work at 3.3 V) behind a level shifter that carries SDA, SCL and V1..V6. The EBAZ side of SDA / SCL must stay at 3.3 V: the FPGA pins are not 5 V tolerant.
-- DATA2-14..19 (J20 L16 L19 M18 L20 M20) carried V1..V6 until 2026-11-25. The six ports are spare GPIO now (EMIO 0..5, names `pe4302_v[n]`) on J20 L16 L19 M18 K19 M20 since 2026-12-01 (L20 is the ADF4351 clock now); do not drive them while old attenuator wires are still connected.
+- DATA2-14..19 (J20 L16 L19 M18 L20 M20) carried V1..V6 until 2026-11-25. The six ports are spare GPIO now (EMIO 0..5, names `pe4302_v[n]`): on J20 L16 L19 M18 K19 M20 from 2026-12-01 and, since 2026-12-03 (DATA2 is the AD9226 block), on the DATA3 balls R19 R18 P19 T19 U20 U19; do not drive them while old attenuator wires are still connected.
 
 
 ## EMIO line map (Linux GPIO line = 54 + n on the Zynq gpiochip)

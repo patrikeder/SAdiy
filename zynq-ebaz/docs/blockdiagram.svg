@@ -207,7 +207,7 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <rect class="pad" x="310" y="203" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="216">adf4351_clk/dat/le</text>
 <text class="bt dim" x="317" y="229">3 output pads</text>
-<text class="ball" x="317" y="242">L20  M19  N20</text>
+<text class="ball" x="317" y="242">P20  M19  N20</text>
 <rect class="pad" x="310" y="268" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="281">adf4351_ce</text>
 <text class="bt dim" x="317" y="294">IOBUF u_ce, EMIO n=6</text>
@@ -219,11 +219,11 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <rect class="pad dash" x="310" y="398" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="411">pe4302_v[5:0]: spare</text>
 <text class="bt dim" x="317" y="424">IOBUF g_pe, EMIO 0..5</text>
-<text class="ball" x="317" y="437">J20 L16 L19 M18 K19 M20</text>
+<text class="ball" x="317" y="437">R19 R18 P19 T19 U20 U19</text>
 <rect class="pad" x="310" y="463" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="476">i2c_scl</text>
 <text class="bt dim" x="317" y="489">IOBUF u_scl</text>
-<text class="ball" x="317" y="502">L17</text>
+<text class="ball" x="317" y="502">N17</text>
 <rect class="pad" x="310" y="528" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="541">i2c_sda</text>
 <text class="bt dim" x="317" y="554">IOBUF u_sda</text>
@@ -231,7 +231,7 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <rect class="pad dash" x="310" y="958" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="971">adc_clk, adc_d, otr</text>
 <text class="bt dim" x="317" y="984">ADC_PADS build only</text>
-<text class="ball" x="317" y="997">DATA1 (long header rows 1..8)</text>
+<text class="ball" x="317" y="997">DATA2 (long header rows 9..16)</text>
 <rect class="pad" x="310" y="1150" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="1163">ENET0 MII, MDIO</text>
 <text class="bt dim" x="317" y="1176">direct, IOBUF u_mdio</text>

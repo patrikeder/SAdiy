@@ -16,6 +16,11 @@ SRC = HERE / "pins.toml"
 OUT = HERE / "constraints" / "ebaz4205.xdc"
 CONNECTORS = {"DATA1", "DATA2", "DATA3"}
 IOSTD = {"LVCMOS33"}
+# Balls that must not carry a signal: the carrier's HDMI socket ties these eight (four TMDS pairs) to 3.3 V with 49.9 ohm,
+# and E19 was measured terminated, too (user, 2026-12-03). A signal there reads wrong levels and loads the driver.
+FORBIDDEN_BALLS = {"A20": "HDMI TMDS (L2N)", "B19": "HDMI TMDS (L2P)", "B20": "HDMI TMDS (L1N)", "C20": "HDMI TMDS (L1P)",
+                   "D19": "HDMI TMDS (L4P)", "D20": "HDMI TMDS (L4N)", "F19": "HDMI TMDS (L15P)", "F20": "HDMI TMDS (L15N)",
+                   "E19": "terminated to 3.3 V (measured)"}
 
 
 def render(cfg):
@@ -30,6 +35,8 @@ def render(cfg):
             raise SystemExit(f"{s['name']}: unsupported IO standard {std}")
         if s["dir"] not in ("in", "out", "inout"):
             raise SystemExit(f"{s['name']}: bad dir {s['dir']}")
+        if s["ball"] in FORBIDDEN_BALLS:
+            raise SystemExit(f"{s['name']}: ball {s['ball']} is {FORBIDDEN_BALLS[s['ball']]}, terminated to 3.3 V with 49.9 ohm on the carrier: do not use")
         k = (s["connector"], s["pin"])
         for tbl, key, what in ((seen_ball, s["ball"], "ball"), (seen_pin, k, "connector pin")):
             if key in tbl:

@@ -5,16 +5,29 @@
 #
 # 2026-12-01, new adapter board (user photo docs/20261201_223227.heic): a long 2x24 header = DATA1/2/3 pins 5..20 one
 # after the other (row n holds the even pin on the left, the odd pin on the right; pins 10 and 12 of every connector
-# are 3.3 V and GND on that board) and a short 2x9 socket = the DATA3 balls plus L20 and L17. Session R (RTL) moved
-# the signals at the user's request, so that
-#  - the AD9226 block (14 signals) is DATA1, rows 1..8 of the long header: one bank (35), no signal of any other
-#    function between them, spare balls of the other connectors free for expansion;
-#  - the control signals (ADF4351 SPI, lock detect, CE, I2C) are on the short connector;
-#  - the spare GPIO (pe4302_v[0..5], names kept) sit in the DATA2 block of the long header.
+# are 3.3 V and GND on that board) and a short 2x9 socket = the DATA3 balls plus L20 and L17.
+#
+# 2026-12-03 (user finding on the bench): the carrier's HDMI socket terminates the TMDS pairs with 49.9 ohm to 3.3 V
+# (eight resistors next to the socket: the schematic of the HelloFPGA carrier, EBAZ4205_tutorial/documents/adapter/
+# adapter_board_SCH.pdf, shows R1..R8 = 49.9 ohm on exactly these balls). The eight balls are the four differential
+# pairs A20 / B19 (L2N / L2P), B20 / C20 (L1N / L1P), D20 / D19 (L4N / L4P), F20 / F19 (L15N / L15P); the user also
+# measured E19 terminated, so it is excluded, too. A pulled-up line reads a driven low of the module as about 2.2 to 2.5 V
+# (above the LVCMOS33 VIH): seven of the twelve AD9226 data bits read 1 whatever the data was, and the clock pad A20
+# idled at 1.5 V. THESE NINE BALLS ARE NOT USED BY ANY SIGNAL (gen_xdc.py refuses them, see FORBIDDEN_BALLS there):
+# A20 B19 B20 C20 D19 D20 F19 F20 E19. Session R moved the signals at the user's request, so that
+#  - the AD9226 block (14 signals) is DATA2, rows 9..16 of the long header (pins 5..20 of DATA2, same pin numbers and the
+#    same row-by-row order as the first version on DATA1): one bank (35), no signal of any other function between them;
+#  - the control signals (ADF4351 SPI, lock detect, CE, I2C) are all on DATA3, which is on the short connector as a whole
+#    (its 14 balls): SPI clock P20 and I2C clock N17 replace L20 and L17 of DATA2, which are AD9226 balls now;
+#  - the six spare GPIO (pe4302_v[0..5], names kept) are on six DATA3 balls (R19 R18 P19 T19 U20 U19);
+#  - DATA1 carries nothing: its balls are the HDMI eight, E19 and five (H16 H17 D18 H18 K17) that the vendor carrier
+#    loads with a UART (CH340), a buzzer and LEDs.
 # The former HelloFPGA adapter's display (lcd_*), LEDs (led[*]) and keys (keys[*]) are NOT in this file any more (user,
 # 2026-12-01: only functions of the new adapter are mapped). The new board has four LEDs, four keys and an HDMI socket,
 # but they end at its LED_KEY header and the resistor row of the HDMI socket, not at fixed balls; when they are used,
-# the balls are chosen then and added here.
+# the balls are chosen then and added here. Check with a meter that the DATA3 balls above carry no pull-up or load on
+# the user's board (on the vendor carrier N17 and P20 go to the LCD connector, R18 R19 too, T19 P19 U20 U19 have a
+# 10 kohm pull-up and a key to GND).
 # Per-ball package delays and the reasoning: zynq-ebaz/docs/pinmap.md. Session L must follow in src/sadiy/pinmap_ebaz.py,
 # the notes of the NETS and the documents it owns (tests/test_platforms.py checks pins.toml against pinmap_ebaz).
 #
@@ -35,9 +48,9 @@
 # positional and noisy, so this check is "no contradiction found", not a proof.
 #
 # The former HelloFPGA adapter (EBAZ4205_ZJB05, 2026-11-15) had its LEDs on H18, K17, E19, a UART header on H16 / H17,
-# a buzzer on D18, an HDMI port on A20 B19 B20 C20 D19 D20 F19 F20, the LCD on N17 P20 R18 R19 T20 and five keys on
-# T19 P19 U20 U19 V20; the signals are gone from this file. The balls are plain free balls now unless they carry an
-# AD9226 or control signal below.
+# a buzzer on D18, an HDMI port on A20 B19 B20 C20 D19 D20 F19 F20 (49.9 ohm to 3.3 V), the LCD on N17 P20 R18 R19 T20 and
+# five keys on T19 P19 U20 U19 V20; those signals are gone from this file. The HDMI balls and E19 must stay unused (see
+# above); the other balls are plain free balls unless they carry a signal below.
 
 [defaults]
 iostandard = "LVCMOS33"
@@ -50,24 +63,24 @@ iostandard = "LVCMOS33"
 # ---- control signals on the short connector (2x9 socket, DATA3 balls plus L20 / L17): ADF4351 SPI, I2C ----
 [[signal]]
 name = "adf4351_clk"
-connector = "DATA2"
-pin = 18
-ball = "L20"
+connector = "DATA3"
+pin = 11
+ball = "P20"
 dir = "out"
 phase = 1
 active = true
-note = "PS SPI0 SCLK via EMIO. Short connector, column 2 (lower row)"
+note = "PS SPI0 SCLK via EMIO. Short connector, column 5 (upper row); moved from L20 on 2026-12-03 (L20 is an AD9226 data ball now)"
 
 [[signal]]
 name = "i2c_scl"
-connector = "DATA2"
-pin = 20
-ball = "L17"
+connector = "DATA3"
+pin = 9
+ball = "N17"
 dir = "inout"
 phase = 1
 active = true
 pulltype = "PULLUP"
-note = "I2C SCL, PS I2C0 via EMIO or the PL engine (PCF8574 of the PE4302 behind a level shifter, address [attenuator] pcf8574_address). Short connector, column 3 (lower row)"
+note = "I2C SCL, PS I2C0 via EMIO or the PL engine (PCF8574 of the PE4302 behind a level shifter, address [attenuator] pcf8574_address). Short connector, column 4 (upper row, next to SDA); moved from L17 on 2026-12-03 (L17 is the AD9226 OTR ball now)"
 
 [[signal]]
 name = "adf4351_dat"
@@ -124,84 +137,75 @@ note = "EMIO GPIO, tri-stated until software drives it; the ADF4351 module's CE 
 
 # ---- spare EMIO GPIO on the long header, DATA2 block (the former PE4302 port names pe4302_v[n] stay) ----
 [[signal]]
-name = "spare_d2_6"
-connector = "DATA2"
-pin = 6
-ball = "J18"
-dir = "inout"
-phase = 4
-active = false
-note = "spare"
-
-[[signal]]
 name = "pe4302_v[4]"
-connector = "DATA2"
-pin = 13
-ball = "K19"
+connector = "DATA3"
+pin = 17
+ball = "U20"
 dir = "inout"
 phase = 1
 active = true
-note = "spare EMIO GPIO 4 (was PE4302 V5 until 2026-11-25; moved from L20 on 2026-12-01)"
+note = "spare EMIO GPIO 4 (was PE4302 V5 until 2026-11-25; DATA2 until 2026-12-03, moved to a DATA3 ball because DATA2 is the AD9226 block now)"
 
 [[signal]]
 name = "pe4302_v[0]"
-connector = "DATA2"
+connector = "DATA3"
 pin = 14
-ball = "J20"
+ball = "R19"
 dir = "inout"
 phase = 1
 active = true
-note = "spare EMIO GPIO 0 (was PE4302 V1 until 2026-11-25)"
+note = "spare EMIO GPIO 0 (was PE4302 V1 until 2026-11-25; DATA2 until 2026-12-03, moved to a DATA3 ball because DATA2 is the AD9226 block now)"
 
 [[signal]]
 name = "pe4302_v[1]"
-connector = "DATA2"
-pin = 15
-ball = "L16"
+connector = "DATA3"
+pin = 13
+ball = "R18"
 dir = "inout"
 phase = 1
 active = true
-note = "spare EMIO GPIO 1 (was PE4302 V2 until 2026-11-25)"
+note = "spare EMIO GPIO 1 (was PE4302 V2 until 2026-11-25; DATA2 until 2026-12-03, moved to a DATA3 ball because DATA2 is the AD9226 block now)"
 
 [[signal]]
 name = "pe4302_v[2]"
-connector = "DATA2"
-pin = 16
-ball = "L19"
+connector = "DATA3"
+pin = 15
+ball = "P19"
 dir = "inout"
 phase = 1
 active = true
-note = "spare EMIO GPIO 2 (was PE4302 V3 until 2026-11-25)"
+note = "spare EMIO GPIO 2 (was PE4302 V3 until 2026-11-25; DATA2 until 2026-12-03, moved to a DATA3 ball because DATA2 is the AD9226 block now)"
 
 [[signal]]
 name = "pe4302_v[3]"
-connector = "DATA2"
-pin = 17
-ball = "M18"
+connector = "DATA3"
+pin = 18
+ball = "T19"
 dir = "inout"
 phase = 1
 active = true
-note = "spare EMIO GPIO 3 (was PE4302 V4 until 2026-11-25)"
+note = "spare EMIO GPIO 3 (was PE4302 V4 until 2026-11-25; DATA2 until 2026-12-03, moved to a DATA3 ball because DATA2 is the AD9226 block now)"
 
 [[signal]]
 name = "pe4302_v[5]"
-connector = "DATA2"
-pin = 19
-ball = "M20"
+connector = "DATA3"
+pin = 20
+ball = "U19"
 dir = "inout"
 phase = 1
 active = true
-note = "spare EMIO GPIO 5 (was PE4302 V6 until 2026-11-25)"
+note = "spare EMIO GPIO 5 (was PE4302 V6 until 2026-11-25; DATA2 until 2026-12-03, moved to a DATA3 ball because DATA2 is the AD9226 block now)"
 
 
-# ---- AD9226 block: DATA1 on the long header, rows 1..8, bank 35 (build with SADIY_ADC_PADS=1; constraints in rtl/fpga/constraints/adc_pins.xdc) ----
+# ---- AD9226 block: DATA2 on the long header, rows 9..16, bank 35 (build with SADIY_ADC_PADS=1; constraints in rtl/fpga/constraints/adc_pins.xdc) ----
 # The pairs follow the module's own header P2 (photo docs/20261202_000500.heic): its rows are D0|CLK, D2|D1, D4|D3, D6|D5, D8|D7,
 # D10|D9, OTR|D11; here the left (even pin) column carries D0 D2 D6 D8 D10 OTR and the right (odd pin) column CLK D1 D3 D4 D5 D7 D9 D11.
+# Same pin numbers as the first version on DATA1 (2026-12-02), so the wire block moves from rows 1..8 to rows 9..16 unchanged.
 [[signal]]
 name = "adc_clk"
-connector = "DATA1"
+connector = "DATA2"
 pin = 5
-ball = "A20"
+ball = "G20"
 dir = "out"
 phase = 4
 active = false
@@ -209,9 +213,9 @@ note = "AD9226 clock out (module P2 row 1, next to D0 and D1): fabric register d
 
 [[signal]]
 name = "adc_d[0]"
-connector = "DATA1"
+connector = "DATA2"
 pin = 6
-ball = "H16"
+ball = "J18"
 dir = "in"
 phase = 4
 active = false
@@ -219,9 +223,9 @@ note = "AD9226 data bit 0"
 
 [[signal]]
 name = "adc_d[1]"
-connector = "DATA1"
+connector = "DATA2"
 pin = 7
-ball = "B19"
+ball = "G19"
 dir = "in"
 phase = 4
 active = false
@@ -229,9 +233,9 @@ note = "AD9226 data bit 1"
 
 [[signal]]
 name = "adc_d[2]"
-connector = "DATA1"
+connector = "DATA2"
 pin = 8
-ball = "B20"
+ball = "H20"
 dir = "in"
 phase = 4
 active = false
@@ -239,9 +243,9 @@ note = "AD9226 data bit 2"
 
 [[signal]]
 name = "adc_d[3]"
-connector = "DATA1"
+connector = "DATA2"
 pin = 9
-ball = "C20"
+ball = "J19"
 dir = "in"
 phase = 4
 active = false
@@ -249,9 +253,9 @@ note = "AD9226 data bit 3"
 
 [[signal]]
 name = "adc_d[4]"
-connector = "DATA1"
+connector = "DATA2"
 pin = 11
-ball = "H17"
+ball = "K18"
 dir = "in"
 phase = 4
 active = false
@@ -259,9 +263,9 @@ note = "AD9226 data bit 4"
 
 [[signal]]
 name = "adc_d[5]"
-connector = "DATA1"
+connector = "DATA2"
 pin = 13
-ball = "D20"
+ball = "K19"
 dir = "in"
 phase = 4
 active = false
@@ -269,9 +273,9 @@ note = "AD9226 data bit 5"
 
 [[signal]]
 name = "adc_d[6]"
-connector = "DATA1"
+connector = "DATA2"
 pin = 14
-ball = "D18"
+ball = "J20"
 dir = "in"
 phase = 4
 active = false
@@ -279,9 +283,9 @@ note = "AD9226 data bit 6"
 
 [[signal]]
 name = "adc_d[7]"
-connector = "DATA1"
+connector = "DATA2"
 pin = 15
-ball = "H18"
+ball = "L16"
 dir = "in"
 phase = 4
 active = false
@@ -289,9 +293,9 @@ note = "AD9226 data bit 7"
 
 [[signal]]
 name = "adc_d[8]"
-connector = "DATA1"
+connector = "DATA2"
 pin = 16
-ball = "D19"
+ball = "L19"
 dir = "in"
 phase = 4
 active = false
@@ -299,9 +303,9 @@ note = "AD9226 data bit 8"
 
 [[signal]]
 name = "adc_d[9]"
-connector = "DATA1"
+connector = "DATA2"
 pin = 17
-ball = "F20"
+ball = "M18"
 dir = "in"
 phase = 4
 active = false
@@ -309,9 +313,9 @@ note = "AD9226 data bit 9"
 
 [[signal]]
 name = "adc_d[10]"
-connector = "DATA1"
+connector = "DATA2"
 pin = 18
-ball = "E19"
+ball = "L20"
 dir = "in"
 phase = 4
 active = false
@@ -319,9 +323,9 @@ note = "AD9226 data bit 10"
 
 [[signal]]
 name = "adc_d[11]"
-connector = "DATA1"
+connector = "DATA2"
 pin = 19
-ball = "F19"
+ball = "M20"
 dir = "in"
 phase = 4
 active = false
@@ -329,10 +333,10 @@ note = "AD9226 data bit 11"
 
 [[signal]]
 name = "adc_otr"
-connector = "DATA1"
+connector = "DATA2"
 pin = 20
-ball = "K17"
+ball = "L17"
 dir = "in"
 phase = 4
 active = false
-note = "AD9226 OTR (over-range); worst package delay of the block on purpose"
+note = "AD9226 OTR (over-range, only a flag)"
