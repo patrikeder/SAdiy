@@ -212,7 +212,7 @@ The new board has no LCD and no fifth key, and its four LEDs and four keys end a
 
 ## PE4302 through a PCF8574 (I2C)
 
-The attenuator is on a PCF8574 port expander (an I2C-to-LCD adapter board) on `i2c_scl` (DATA3-9, ball N17, short connector pin 8) and `i2c_sda` (DATA3-7, ball P18, short connector pin 6), address 0x25 (A1 jumper closed on the board in use; a PCF8574A answers at 0x38..0x3F; `[attenuator] pcf8574_address`). Register map: `ATT_I2C`, `ATT_STAT`.
+The attenuator is on a PCF8574 port expander (an I2C-to-LCD adapter board) on `i2c_scl` (DATA3-9, ball N17, short connector pin 8) and `i2c_sda` (DATA3-7, ball P18, short connector pin 6), address searched by the software (`[attenuator] pcf8574_address = "auto"`; 0x25 with A1 closed, 0x23 with A2 closed; a PCF8574A answers at 0x38..0x3F). Register map: `ATT_I2C`, `ATT_STAT`.
 
 | PCF8574 | P0 | P1 | P2 | P3 | P4 | P5 | P6 | P7 |
 |---|---|---|---|---|---|---|---|---|

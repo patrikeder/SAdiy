@@ -132,7 +132,7 @@ DX, DW = -265, 190
 device(DX, 140, DW, 178, "ADF4351 eval board (LO)", ["25 MHz osc, 5 V DC jack", "header GND CE LE CLK LD",
                                                      "RF out -> AD831 LO in", "outputs on only after lock"])
 device(DX, 334, DW, 52, "PE4302 module", ["V1..V6 = 0.5 .. 16 dB, high = in", "pull-ups to 3.3 V: 31.5 dB"])
-device(DX, 400, DW, 112, "PCF8574 (I2C 0x25)", ["LCD adapter, 5 V, level shifter", "P0..P2 = V1..V3, P3 = LED",
+device(DX, 400, DW, 112, "PCF8574 (I2C, auto addr.)", ["LCD adapter, 5 V, level shifter", "P0..P2 = V1..V3, P3 = LED",
                                                 "P4..P6 = V4..V6, P7 spare", "written by the PL or PS I2C0"])
 device(DX, 896, DW, 48, "AD9226 module (not wired yet)", ["50 ohm SMA in, 5 V, 3.3 V logic"])
 device(DX, 1090, DW, 44, "Ethernet PHY (EBAZ4205)", ["MII, 25 MHz clock from the PL"])

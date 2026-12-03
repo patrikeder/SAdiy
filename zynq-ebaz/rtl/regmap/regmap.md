@@ -303,7 +303,7 @@ PCF8574 port expander that drives the PE4302 (P0..P2 = V1..V3, P3 = backlight LE
 |---|---|---|---|---|
 | 9 | p7 | rw | 0x1 | Level written to P7 (not used; 1 = the quasi-bidirectional high of power-up). |
 | 8 | p3 | rw | 0x1 | Level written to P3 (backlight LED of the LCD adapter board; 1 = on, the power-up state). |
-| 6:0 | addr | rw | 0x27 | 7-bit I2C address; software writes the configured one before the engine uses the bus (0x25 on the board in use, A1 closed). The reset value 0x27 is a PCF8574 with A2..A0 open; a PCF8574A is 0x38..0x3F. |
+| 6:0 | addr | rw | 0x27 | 7-bit I2C address; software writes the configured or searched one before the engine uses the bus (0x25 with A1 closed, 0x23 with A2 closed). The reset value 0x27 is a PCF8574 with A2..A0 open; a PCF8574A is 0x38..0x3F. |
 
 ## ATT_I2C_DIV (0x084)
 

@@ -378,8 +378,8 @@ def md(rows):
     L += new_board_md(rows, pk)
     L += ["", "## PE4302 through a PCF8574 (I2C)", "",
           "The attenuator is on a PCF8574 port expander (an I2C-to-LCD adapter board) on `i2c_scl` (DATA3-9, ball N17, "
-          "short connector pin 8) and `i2c_sda` (DATA3-7, ball P18, short connector pin 6), address 0x25 (A1 jumper closed on the board in use; a PCF8574A answers at "
-          "0x38..0x3F; `[attenuator] pcf8574_address`). Register map: `ATT_I2C`, `ATT_STAT`.",
+          "short connector pin 8) and `i2c_sda` (DATA3-7, ball P18, short connector pin 6), address searched by the software (`[attenuator] pcf8574_address = \"auto\"`; 0x25 with A1 "
+          "closed, 0x23 with A2 closed; a PCF8574A answers at 0x38..0x3F). Register map: `ATT_I2C`, `ATT_STAT`.",
           "", "| PCF8574 | P0 | P1 | P2 | P3 | P4 | P5 | P6 | P7 |", "|---|---|---|---|---|---|---|---|---|",
           "| Connected to | V1 (0.5 dB) | V2 (1 dB) | V3 (2 dB) | LCD backlight LED | V4 (4 dB) | V5 (8 dB) | "
           "V6 (16 dB) | spare |", "",

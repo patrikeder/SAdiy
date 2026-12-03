@@ -193,7 +193,7 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <text class="bt dim" x="34" y="426">V1..V6 = 0.5 .. 16 dB, high = in</text>
 <text class="bt dim" x="34" y="439">pull-ups to 3.3 V: 31.5 dB</text>
 <rect class="dev" x="25" y="460" width="190" height="112" rx="6"/>
-<text class="dt" x="34" y="478">PCF8574 (I2C 0x25)</text>
+<text class="dt" x="34" y="478">PCF8574 (I2C, auto addr.)</text>
 <text class="bt dim" x="34" y="492">LCD adapter, 5 V, level shifter</text>
 <text class="bt dim" x="34" y="505">P0..P2 = V1..V3, P3 = LED</text>
 <text class="bt dim" x="34" y="518">P4..P6 = V4..V6, P7 spare</text>

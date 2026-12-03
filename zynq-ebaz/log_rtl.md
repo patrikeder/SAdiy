@@ -24,6 +24,14 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 **2026-11-25: register map 2.0 built (not on the board): PE4302 through a PCF8574 on the I2C bus, ADS1115 reader and direct PE4302 pins removed; xsim, pytest (1007), lint pass; bitstream timing met. Map 1.3 ran on the board on 2026-11-24 (`fe` 19/19, `lock adc` with a real ADF4351 LD, virtual spectrum). Not tested: map 2.0 on the board, a real PCF8574, the AD9226 module and its pins, RF through the chain.**
 
+## 2026-12-03 Documents follow L's PCF8574 address search; adapter photos committed
+
+- `[attenuator] pcf8574_address` is `"auto"` now (L, main `b43f218`): `rtl-spec.md` section 9, the `ATT_I2C.addr` text of the
+  register map, the pin map paragraph and the block diagram say so. Text only: no RTL, register or bitstream change.
+- `docs/adapter/`: seven photos of the new carrier board and its wiring (user, 2026-12-02; no GPS coordinates in the metadata).
+- The boot image now holds the ADC_PADS bitstream (L, `log_linux.md`), so the AD9226 can stay wired across power cycles.
+  Not on the board yet.
+
 ## 2026-12-03 HDMI balls terminated: AD9226 block moved from DATA1 to DATA2, SPI clock and SCL to DATA3
 
 - **Finding (user):** the 1.5 V idle level on `adc_clk` (A20) and the constant AD9226 data have one cause: the carrier's HDMI socket
