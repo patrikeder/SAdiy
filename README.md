@@ -165,4 +165,4 @@ The adapter board has no Raspberry Pi connector any more; it carries the modules
 | ADF4351 chip enable from Linux (`drivers/synth_ce.py`, `bringup.py synth-ce`) | done, tested with fakes; never run on a board. A PL mux that takes CE over is only a request to the RTL lane so far |
 | GPIO backend | sysfs; moves to libgpiod once the image is fixed |
 
-Unverified on a real BBB: the pin map, pin multiplexing and `config-pin` modes, and the SPI and I2C device numbers. Unverified on the EBAZ4205: which signal sits on which DATA2 pin (to be probed with a DMM or the logic analyzer), the adapter connected, SPI frames, I2C.
+Unverified on a real BBB: the pin map, pin multiplexing and `config-pin` modes, and the SPI and I2C device numbers. Unverified on the EBAZ4205: which signal sits on which DATA3 / DATA2 pin (to be probed with a DMM or the logic analyzer), the adapter connected, SPI frames, I2C.

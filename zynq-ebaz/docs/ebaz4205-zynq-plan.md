@@ -4,6 +4,8 @@
 
 > **Changed 2026-12-01 (user, new adapter board):** the pins were remapped to the new board's long header and short connector: the AD9226 block is DATA1 in header order (D0 H16, D1 A20, D2 B20, D3 B19, D4 C20, D5 H17, D6 D18, D7 D20, D8 D19, D9 H18, D10 E19, D11 F20, OTR K17, CLK F19), the ADF4351 SPI, lock detect, CE and I2C are on the short connector (L20 M19 N20 M17 V20; L17 P18). The former adapter's display, LEDs and keys are dropped from the pin map (user, 2026-12-01: only functions of the new board are mapped; the PS7, EMIO numbers and boot image stay). "Adapter v2" in this plan means the new adapter board. Appendix D below is history; the current map is `pinmap.md` (section "The new adapter board") and `rtl/vivado/pins.toml`.
 
+> **Changed 2026-12-03 (user bench finding):** the carrier's HDMI socket ties A20 B19 B20 C20 D19 D20 F19 F20 (and E19) to 3.3 V with 49.9 ohm, so DATA1 carries nothing any more: the AD9226 block moved to DATA2 pins 5..20, the ADF4351 SPI (CLK P20) and I2C (SCL N17) to DATA3, the six spare GPIO to DATA3 balls (R19 R18 P19 T19 U20 U19). Everything above that names DATA1 for the ADC is history.
+
 Written 2026-11-14, replaces the 2026-11-13 plan. Audience: the Claude Code project that owns the SAdiy repo (`/media/patrik/Workspaces/uC/SAdiy`). Read this file first, then `repo-status.md` and `chain-review-supplies-sw-plan.md`. Where the repo has moved on since those notes (dated 2026-11-01), the repo is the source of truth. Items marked (verify) come from web research or general knowledge, not from a schematic or datasheet check.
 
 ## 0. Status and ground rules

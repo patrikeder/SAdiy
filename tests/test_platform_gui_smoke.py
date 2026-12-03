@@ -71,7 +71,7 @@ def test_nothing_of_the_beaglebone_is_shown(app):
         ids = [tab.pin_list.item(i).text() for i in range(tab.pin_list.count())]
         assert ids and all(t.startswith(("DATA2.", "DATA3.", "ATT_V")) for t in ids)     # ATT_Vx: outputs of the PCF8574
         assert not any(t.startswith(("P8", "P9")) for t in ids)
-        assert tab.selected == "DATA2.20"
+        assert tab.selected == "DATA3.9"
     finally:
         win.close()
 
@@ -223,7 +223,7 @@ def test_adapter_shapes_read_the_picture():
     (w, h), shapes = bench_core.adapter_shapes(bench_core.adapter_figure(pinmap_ebaz.EBAZ))
     assert (w, h) == (1560, 1140)
     kinds = [s.kind for s in shapes]
-    assert kinds.count("text") == 318 and kinds.count("circle") == 71 and kinds.count("rect") == 7     # page left out
+    assert kinds.count("text") == 329 and kinds.count("circle") == 71 and kinds.count("rect") == 7     # page left out
     assert any(s.kind == "circle" and s.dash for s in shapes)
     assert any(s.kind == "text" and s.anchor == "end" for s in shapes)
 
@@ -280,7 +280,7 @@ def test_adapter_regions_cover_every_signal_pin_of_the_picture():
     assert signals <= ids, sorted(signals - ids)
     assert {"DATA2.5", "DATA2.7", "DATA2.8", "DATA2.9", "DATA3.18", "DATA3.15", "DATA3.17", "DATA3.20",
             "DATA3.16", "DATA3.13", "DATA3.14", "DATA3.11"} <= ids              # spare PL IOs (the old LCD, LEDs and keys are gone)
-    assert {f"DATA1.{n}" for n in (5, 6, 7, 8, 9, 11, 13, 14, 15, 16, 17, 18, 19, 20)} <= ids      # the AD9226 block
+    assert {f"{h}.{n}" for h in ("DATA1", "DATA2") for n in (5, 6, 7, 8, 9, 11, 13, 14, 15, 16, 17, 18, 19, 20)} <= ids   # AD9226 (DATA2), HDMI-terminated DATA1
     # points taken from the picture (long header, new adapter board): adf4351_dat, adf4351_le, two spare balls, empty
     assert bench_core.adapter_hit(regions, 597, 686) == "DATA3.5"
     assert bench_core.adapter_hit(regions, 411, 686) == "DATA3.6"

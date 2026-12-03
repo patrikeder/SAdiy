@@ -55,15 +55,15 @@ def test_ebaz_pins():
     assert len(pm.pins) == 60
     assert {p.header for p in pm.pins.values()} == {"DATA1", "DATA2", "DATA3"}
     assert not set(pm.att_nets) & set(pm.by_net)                      # the PE4302 hangs on the PCF8574
-    spare = [pm.pins[f"DATA2.{n}"] for n in (14, 15, 16, 17, 13, 19)]       # EMIO 0..5; DATA2-18 is the ADF4351 clock now
+    spare = [pm.pins[f"DATA3.{n}"] for n in (14, 13, 15, 18, 17, 20)]       # EMIO 0..5, on the short connector since 2026-12-03
     assert all(p.net is None and p.access == pinmap.EXPERT for p in spare)
     assert [p.gpio for p in spare] == [54, 55, 56, 57, 58, 59]           # EMIO n is 54 + n
-    assert pm.ids(pm.spi_nets) == ("DATA2.18", "DATA3.5", "DATA3.6")          # clock, data, LE: the short connector
-    assert pm.ids(pm.i2c_nets) == ("DATA2.20", "DATA3.7")          # SCL, SDA
+    assert pm.ids(pm.spi_nets) == ("DATA3.11", "DATA3.5", "DATA3.6")          # clock, data, LE: the short connector
+    assert pm.ids(pm.i2c_nets) == ("DATA3.9", "DATA3.7")          # SCL, SDA
     assert pm.by_net[pm.lock_net].access == pinmap.INPUT_ONLY
     assert pm.by_net[pm.ce_net].access == pinmap.WIRED
     assert (pm.by_net["SYN_CE"].gpio, pm.by_net["SYN_LD"].gpio) == (60, 61)
-    assert pm.find("I2C_SCL") is pm.pins["DATA2.20"]
+    assert pm.find("I2C_SCL") is pm.pins["DATA3.9"]
     with pytest.raises(KeyError):
         pm.find("ATT_V1")
     with pytest.raises(KeyError):
@@ -80,7 +80,7 @@ def test_ebaz_display_pins_cannot_be_driven():
     pm = pinmap_ebaz.EBAZ
     for pin in pm.pins.values():
         if pin.net is None:
-            spare = pin.header == "DATA2" and pin.number in pinmap_ebaz.SPARE_EMIO     # the former PE4302 balls: spare EMIO GPIO
+            spare = pin.header == "DATA3" and pin.number in pinmap_ebaz.SPARE_EMIO     # the former PE4302 balls: spare EMIO GPIO
             assert pin.access == (pinmap.EXPERT if spare else pinmap.DISPLAY), pin.id
     assert not any(p.ain is not None for p in pm.pins.values())
 
@@ -109,9 +109,12 @@ def test_ebaz_pin_map_agrees_with_pins_toml():
         for number, signal in signals.items():
             sig = by_pin[(header, number)]
             assert sig["name"] == signal, f"{header}.{number}"
-            assert sig.get("active", True) or header == "DATA1", f"{header}.{number}"     # the AD9226 ports are ADC_PADS only
+            assert sig.get("active", True) or header == "DATA2", f"{header}.{number}"     # the AD9226 ports are ADC_PADS only
     assert {n for (h, n) in by_pin if h == "DATA3"} == set(pinmap_ebaz.DATA3_SIGNALS)
-    assert {n for (h, n) in by_pin if h == "DATA2"} - set(pinmap_ebaz.DATA2_SIGNALS) <= {6}      # J18 spare_d2_6, inactive
+    assert {n for (h, n) in by_pin if h == "DATA2"} == set(pinmap_ebaz.DATA2_SIGNALS)           # the AD9226 block
+    assert not {n for (h, n) in by_pin if h == "DATA1"}                                     # DATA1: HDMI terminations, no port
+    used = {s["ball"] for s in _toml_signals().values()}
+    assert not used & set(pinmap_ebaz.HDMI_BALLS)          # the balls the carrier ties to 3.3 V with 49.9 ohm
     names = " ".join(_toml_signals())
     assert "lcd_" not in names and "led[" not in names and "keys[" not in names
 
@@ -147,7 +150,7 @@ def test_sweepd_status_and_bench_open_name_the_platform():
     opened = call({"cmd": "bench_open"})
     assert opened["ok"] and opened["platform"] == "ebaz"
     assert opened["limits"]["can_mux"] is False
-    assert set(opened["pins"]) >= {"DATA2.20", "DATA3.8", "DATA3.19"}
+    assert set(opened["pins"]) >= {"DATA3.9", "DATA3.8", "DATA3.19"}
     assert not any(pid.startswith(("P8", "P9")) for pid in opened["pins"])
 
 
@@ -159,10 +162,10 @@ def test_ebaz_bench_rejects_bbb_pins_and_bus_pins():
     assert call({"cmd": "bench_pin", "token": tok, "pin": "SYN_CE", "action": "read"})["ok"]
     expander = call({"cmd": "bench_pin", "token": tok, "pin": "ATT_V1", "action": "read"})
     assert not expander["ok"] and "PCF8574" in expander["error"]
-    spare = call({"cmd": "bench_pin", "token": tok, "pin": "DATA2.14", "action": "write", "value": 1, "confirm": True})
+    spare = call({"cmd": "bench_pin", "token": tok, "pin": "DATA3.14", "action": "write", "value": 1, "confirm": True})
     assert not spare["ok"] and "xpert" in spare["error"]
-    # DATA2.18 is the SPI clock, wired to the PS in the bitstream: it can not become a GPIO
-    gpio = call({"cmd": "bench_pin", "token": tok, "pin": "DATA2.18", "action": "read"})
+    # DATA3.11 is the SPI clock, wired to the PS in the bitstream: it can not become a GPIO
+    gpio = call({"cmd": "bench_pin", "token": tok, "pin": "DATA3.11", "action": "read"})
     assert not gpio["ok"] or gpio.get("dir") != "out"
     atten = call({"cmd": "bench_atten", "token": tok, "db": 31.5, "confirm": True})
     assert atten["ok"] and atten["attenuation_db"] == 31.5
@@ -173,7 +176,7 @@ def test_bbb_bench_rejects_ebaz_pins():
     daemon = Sweepd(cfg, build_sim_engine(cfg), Bench(fake_backend(), cfg))
     daemon.running = False
     tok = daemon.apply({"cmd": "bench_open"})["token"]
-    reply = daemon.apply({"cmd": "bench_pin", "token": tok, "pin": "DATA2.14", "action": "read"})
+    reply = daemon.apply({"cmd": "bench_pin", "token": tok, "pin": "DATA3.14", "action": "read"})
     assert not reply["ok"] and "BeagleBone" in reply["error"]
 
 
@@ -226,7 +229,7 @@ def test_ebaz_connectors_do_not_overlap():
 
 
 def test_pin_page_names_the_gpio_the_way_the_board_does():
-    assert "GPIO: EMIO 0 (Linux line 54)" in bench_core.describe_pin(pinmap_ebaz.EBAZ.pins["DATA2.14"])
+    assert "GPIO: EMIO 0 (Linux line 54)" in bench_core.describe_pin(pinmap_ebaz.EBAZ.pins["DATA3.14"])
     assert "GPIO: EMIO 7 (Linux line 61)" in bench_core.describe_pin(pinmap_ebaz.EBAZ.pins["DATA3.8"])
-    assert "GPIO: none" in bench_core.describe_pin(pinmap_ebaz.EBAZ.pins["DATA2.18"])
+    assert "GPIO: none" in bench_core.describe_pin(pinmap_ebaz.EBAZ.pins["DATA3.11"])
     assert "GPIO: GPIO2_2 (number 66)" in bench_core.describe_pin(pinmap.BBB.pins["P8.7"])

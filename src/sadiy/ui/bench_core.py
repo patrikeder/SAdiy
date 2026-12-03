@@ -511,7 +511,7 @@ def _block(board: pinmap.BoardBlock, x: float, y: float, w: float, anchor_right:
 
 def blocks(pm: pinmap.PinMap = pinmap.BBB) -> Tuple[Block, ...]:
     """The boards beside the headers, placed as `pm.layout.blocks` says (BBB: ADF4351, PCF8574 and AIN0 right of
-    P9; EBAZ: ADF4351 and PCF8574 left of DATA2)."""
+    P9; EBAZ: ADF4351 and PCF8574 left of DATA3)."""
     by = {b.title: b for b in pm.boards}
     return tuple(_block(by[title], x, y, w, right, pm) for title, x, y, w, right in pm.layout.blocks)
 
