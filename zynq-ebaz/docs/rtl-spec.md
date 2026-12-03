@@ -368,9 +368,13 @@ I2C port expander (the board is an I2C-to-LCD adapter) on the same I2C bus (`i2c
 |---|---|---|---|---|---|---|---|---|
 | signal | V1 (0.5 dB) | V2 | V3 | backlight LED (`ATT_I2C.p3`) | V4 | V5 | V6 (16 dB) | spare (`ATT_I2C.p7`) |
 
-`ATT_I2C.addr` is the address. It resets to 0x27, but the expander on the board in use answers at **0x25** (A1
-jumper closed, user 2026-12-01), so every program that lets the engine use the bus writes the configured address
-first (`[attenuator] pcf8574_address`: `ebaz_pl.py`, `pl_bringup.py`). `ATT_I2C_DIV` the quarter bit period (reset 250 = 100 kHz, the
+`ATT_I2C.addr` is the address. It resets to 0x27, and the boards in use answer elsewhere (**0x25** with A1 closed,
+0x23 with A2 closed), so every program that lets the engine use the bus writes the address first (`ebaz_pl.py`,
+`pl_bringup.py`). `[attenuator] pcf8574_address` is `"auto"` by default (or one fixed address): the software then
+tries 0x25, 0x23, 0x26, 0x27 and the PCF8574A addresses 0x3D, 0x3B, 0x3E, 0x3F and takes the first that
+acknowledges. The engine can only write, so `reg_offload.find_att` does this per address: release the pins,
+`soft_reset` (clears `err_nack`), take the pins (one byte) and read `ATT_STAT.err_nack`; no RTL support is
+involved, and it is only done while no sweep runs. `ATT_I2C_DIV` the quarter bit period (reset 250 = 100 kHz, the
 PCF8574 maximum). The PCF8574 takes a byte at its acknowledge, so a transaction `S addr+W b0 b1 P` puts `b0` on
 the ports for one byte time (9 SCL periods, 90 us at 100 kHz) and then `b1`.
 
