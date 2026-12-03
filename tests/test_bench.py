@@ -446,7 +446,7 @@ def test_ain_raw_and_volts(opened):
 def test_missing_i2c_bus_is_a_warning_not_a_failure():
     rig = Rig()
 
-    def no_bus():
+    def no_bus(address=None):
         raise OSError("no /dev/i2c-2")
 
     rig.backend.i2c = no_bus
@@ -831,7 +831,7 @@ def test_nothing_on_the_i2c_bus_closes_it_and_only_warns():
     rig = Rig()
     rig.backend.pcf.present = False
     r = rig.open()
-    assert r["ok"] and any("no answer from the PCF8574 at I2C address 0x25" in w for w in r["warnings"])
+    assert r["ok"] and any("no PCF8574 answers at 0x25, 0x23, 0x26, 0x27" in w for w in r["warnings"])
     assert rig.backend.pcf.closed and "not available" in rig.cmd("atten", db=1.0, confirm=True)["error"]
     assert rig.cmd("close")["ok"]
 
@@ -952,3 +952,23 @@ def test_daemon_status_reports_the_lo_and_the_synth(opened):
     opened.daemon.step()
     sw = opened.daemon.apply({"cmd": "status"})["synth"]
     assert sw["source"] == "sweep" and sw["f_out_hz"] > 40e6 and sw["ld"] == 1
+
+
+@pytest.mark.parametrize("address", [0x25, 0x23, 0x26, 0x3B])
+def test_bench_finds_the_expander_at_any_searched_address(address):
+    rig = Rig()
+    rig.backend.pcf.address = address
+    r = rig.open()
+    assert r["ok"] and r["attenuator"] and r["pcf_address"] == address and not any("PE4302" in w for w in r["warnings"])
+    assert rig.backend.pcf.writes == [bytes([0xFF])]
+
+
+def test_bench_with_one_configured_address_does_not_search():
+    cfg = config.load()
+    cfg["attenuator"]["pcf8574_address"] = 0x23
+    from sadiy.server.bench import Bench
+
+    backend = FakeBackend()                                     # its expander sits at 0x25
+    bench = Bench(backend, cfg)
+    r = bench.handle({"cmd": "bench_open"})
+    assert r["pcf_address"] is None and any("no PCF8574 answers at 0x23" in w for w in r["warnings"])

@@ -7,7 +7,7 @@
 #   - gpioget of the EMIO lines 54..61: reads the pad levels. This requests the lines as INPUT, which they
 #     already are after boot (output enable is 0), so nothing changes. 54..59 are spare lines (the PE4302 lines
 #     until 2026-11-25; with nothing wired their level means nothing), LD (61) = 0 with no synthesiser attached.
-#   - i2cdetect on bus 0: probes 0x03..0x77. The PCF8574 (attenuator) should show at 0x25 if it is wired.
+#   - i2cdetect on bus 0: probes 0x03..0x77. The PCF8574 (attenuator) should show at one of 0x23, 0x25..0x27 (PCF8574A: 0x3B, 0x3D..0x3F) if it is wired.
 # What it must NOT do: read or write 0x43C00000. The Phase 1 bitstream has no AXI slave there and the access
 # would stall the CPU.
 chip=gpiochip0

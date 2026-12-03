@@ -32,7 +32,7 @@ Facts for the evaluation:
   (old and new stages in) is on the ports for one byte time (90 us), then the final one; the attenuation never drops
   below the lower of old and new. `T_ATT_GAP_CYC` x 10 ns of hold follows. Decode SCL / SDA on the analyzer.
 - `err_nack` (ATT_STAT): wiring, the level shifter and both supplies (the expander runs on 5 V since 2026-12-01), its
-  address (0x25 on this board; a PCF8574A is 0x38..0x3F; `./bringup.sh --att-address 0x.. att`), I2C pull-ups. The
+  address (0x25 or 0x23 on the user's boards, searched; a PCF8574A is 0x38..0x3F; `./bringup.sh --att-address 0x.. att`), I2C pull-ups. The
   2.2 kohm pull-ups on V1..V6 are not seen by it: check V high at 2.3 to 3.6 V with a DMM. The PE4302 itself must not
   be powered from 5 V (datasheet absolute maximum 4.0 V).
 - `if` stage: every result word must equal the Python reference; the first tone lands on point 12, the second

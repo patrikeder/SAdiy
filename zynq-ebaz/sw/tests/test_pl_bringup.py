@@ -83,7 +83,8 @@ def test_missing_pcf8574_is_reported(capsys):
     m = locking_model(False)
     m.pcf_address = None
     assert run(m, "att") == 1
-    assert "FAIL  the PCF8574 answers at 0x25" in capsys.readouterr().out
+    assert "no PCF8574 answers at 0x25, 0x23" in (out := capsys.readouterr().out)
+    assert "FAIL  the PCF8574 answers at 0x25" in out
 
 
 def test_configured_address_replaces_the_reset_value(capsys):
@@ -107,13 +108,14 @@ def test_address_without_a_config_file_is_the_driver_default(monkeypatch):
         raise FileNotFoundError("config/default.toml")
 
     monkeypatch.setattr(config, "load", missing)
-    assert pl_bringup.configured_att_address() == 0x25
+    assert pl_bringup.configured_att_addresses()[:3] == (0x25, 0x23, 0x26)
+    assert pl_bringup.configured_att_addresses(0x23) == (0x23,)
 
 
 def test_pcf8574_at_another_address_is_reported(capsys):
     m = locking_model(False)
-    m.pcf_address = 0x3F                                       # a PCF8574A board
-    assert run(m, "att") == 1
+    m.pcf_address = 0x3F                                       # a PCF8574A board, but 0x25 asked for
+    assert pl_bringup.run(["--no-prompt", "--att-address", "0x25", "att"], model=m) == 1
     assert "PCF8574A is 0x38..0x3F" in capsys.readouterr().out
 
 
@@ -226,3 +228,13 @@ def test_adc_leaves_the_clock_off_and_reports_a_clock_left_on(capsys):
     out = capsys.readouterr().out
     assert "adc_clk ON (enable = 1" in out and "FE_CFG.enable cleared at exit" in out
     assert m.read(REGS["FE_CFG"].offset) & 1 == 0
+
+
+@pytest.mark.parametrize("stages", [("att",), ("all",)])
+def test_the_expander_is_searched(capsys, stages):
+    m = locking_model(False)
+    m.pcf_address = 0x23                                       # A2 closed
+    assert run(m, *stages) == 0
+    out = capsys.readouterr().out
+    assert "PCF8574 found at 0x23" in out and out.count("PCF8574 found") == 1
+    assert REGS["ATT_I2C"].fields["addr"].get(m.read(REGS["ATT_I2C"].offset)) == 0x23

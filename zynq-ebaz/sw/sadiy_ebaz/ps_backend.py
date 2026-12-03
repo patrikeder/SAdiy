@@ -84,10 +84,11 @@ class EbazPsBackend(BenchBackend):
         except OSError as exc:
             raise OSError(f"could not open /dev/spidev{bus}.{device} ({exc}); run sweepd as root") from exc
 
-    def i2c(self) -> I2cBus:
+    def i2c(self, address: Optional[int] = None) -> I2cBus:
         if self._engine_has_bus:
             raise OSError("the PL engine owns the I2C bus (it still owns the pins)")
-        bus, address = self._i2c_args
+        bus, default = self._i2c_args
+        address = default if address is None else address
         try:
             return LinuxI2c(bus, address)
         except OSError as exc:

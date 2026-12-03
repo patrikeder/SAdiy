@@ -40,7 +40,7 @@ BBB = BeagleBone Black headers P8 and P9. RPi = 40-pin header (physical pin numb
 | ADF4351 | PDR | 3V3 | RF power-down pin (PDBRF): high = RF outputs on. Tied high on the adapter board (JP5); remove JP5 if the eval board already pulls it up |
 | ADF4351 | AOUT- / AOUT+ | 50 ohm on the unused output | differential outputs, use one for the LO and terminate the other; MCLK is the external reference input (25 MHz oscillator fitted) |
 | PCF8574 | VCC | 5 V | behind a level shifter board (this expander did not work at 3.3 V): SDA / SCL must go through it, the controller pins are 3.3 V only |
-| PCF8574 | A0, A1, A2 | A1 closed (low), A0 and A2 open (high) | I2C address 0x25 (all open would be 0x27; a PCF8574A with the same jumpers is 0x3D); [attenuator] pcf8574_address |
+| PCF8574 | A0, A1, A2 | jumpers of the board: open = high, closed = low | A1 closed 0x25, A2 closed 0x23, A0 closed 0x26, none 0x27 (PCF8574A: 0x3D, 0x3B, 0x3E, 0x3F); [attenuator] pcf8574_address = "auto" searches them |
 | PCF8574 | P3 | backlight transistor of the LCD adapter board | not part of the attenuator; [attenuator] pcf8574_backlight. There is no V0; P7 is written high |
 | Detector | VCC pad | 5 V (verify) | about 68 mA at 5 V per the listing; the board has its own regulator (SOT-223), read its marking for the allowed input range |
 | Detector | OUT header | check with a DMM | 2-pin header: find which pin is OUT and which is GND before connecting |

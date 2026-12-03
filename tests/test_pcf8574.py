@@ -89,3 +89,31 @@ def test_no_acknowledge_and_empty_write():
         PE4302Pcf8574(Pcf8574(chip))
     with pytest.raises(ValueError):
         Pcf8574(FakePcf8574()).write()
+
+
+def test_address_setting():
+    assert pcf8574.addresses("auto") == pcf8574.addresses(None) == pcf8574.SEARCH_ADDRESSES
+    assert pcf8574.SEARCH_ADDRESSES[:3] == (0x25, 0x23, 0x26)               # A1, A2, A0 closed
+    assert pcf8574.addresses(0x23) == pcf8574.addresses("0x23") == (0x23,)
+    assert pcf8574.addresses([0x23, "0x27"]) == (0x23, 0x27)
+    for bad in ([], 0x80, "automatic"):
+        with pytest.raises(ValueError):
+            pcf8574.addresses(bad)
+
+
+def test_find_takes_the_first_that_answers_without_writing():
+    chips = {a: FakePcf8574() for a in (0x25, 0x23, 0x26)}
+    chips[0x25].present = False
+    address, bus = pcf8574.find(chips.__getitem__, (0x25, 0x23, 0x26))
+    assert address == 0x23 and bus is chips[0x23] and not bus.writes and chips[0x25].closed
+    chips[0x23].present = chips[0x26].present = False
+    with pytest.raises(OSError, match="no PCF8574 answers at 0x25, 0x23, 0x26"):
+        pcf8574.find(chips.__getitem__, (0x25, 0x23, 0x26))
+
+
+def test_find_passes_on_a_bus_that_cannot_be_opened():
+    def no_bus(address):
+        raise OSError("no /dev/i2c-0")
+
+    with pytest.raises(OSError, match="no /dev/i2c-0"):
+        pcf8574.find(no_bus, pcf8574.SEARCH_ADDRESSES)

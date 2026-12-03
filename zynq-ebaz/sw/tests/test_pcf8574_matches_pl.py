@@ -15,8 +15,9 @@ def test_same_port_byte_as_the_engine_model():
         assert model.port_byte(levels) == pcf8574.port_byte(levels), levels
 
 
-def test_software_default_is_the_configured_address():
-    assert pcf8574.DEFAULT_ADDRESS == config.load()["attenuator"]["pcf8574_address"] == 0x25
+def test_the_configured_address_is_searched():
+    assert config.load()["attenuator"]["pcf8574_address"] == "auto"
+    assert pcf8574.DEFAULT_ADDRESS == pcf8574.SEARCH_ADDRESSES[0] == 0x25
 
 
 def test_engine_model_sits_at_the_reset_address():

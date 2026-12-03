@@ -44,7 +44,7 @@ import re
 import sys
 import time
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # zynq-ebaz/sw (or set PYTHONPATH on the board)
 
@@ -61,15 +61,17 @@ AUTO = ["ident", "regs", "gen", "push", "owner", "ctrl", "lock", "att", "if", "f
 LA_STAGES = ["spi"]
 
 
-def configured_att_address() -> int:
-    """`[attenuator] pcf8574_address` of the configuration next to the deployed code; without that file (bring-up
-    package) the driver's default."""
+def configured_att_addresses(option: Optional[int] = None) -> Tuple[int, ...]:
+    """The PCF8574 addresses to try: --att-address, else `[attenuator] pcf8574_address` of the configuration next to
+    the deployed code ("auto" = search); without that file (bring-up package) the search."""
     from sadiy import config
-    from sadiy.drivers.pcf8574 import DEFAULT_ADDRESS
+    from sadiy.drivers.pcf8574 import addresses
+    if option is not None:
+        return addresses(option)
     try:
-        return int(config.load().get("attenuator", {}).get("pcf8574_address", DEFAULT_ADDRESS))
+        return addresses(config.load().get("attenuator", {}).get("pcf8574_address"))
     except OSError:
-        return DEFAULT_ADDRESS
+        return addresses(None)
 
 
 def port_byte(levels: int, p3: int = 1, p7: int = 1) -> int:
@@ -140,6 +142,7 @@ class Ctx:
     def __init__(self, r: Regs, rep: Report, args: argparse.Namespace, model=None) -> None:
         self.r, self.rep, self.args, self.model = r, rep, args, model
         self.core_ok = False                    # set by the ident stage; nothing else writes before that
+        self.att_searched = False
 
     @property
     def real(self) -> bool:
@@ -149,7 +152,33 @@ class Ctx:
     def reset(self) -> None:
         self.r.ctrl(soft_reset=1)
 
+    def find_att(self) -> None:
+        """Once per run, when several PCF8574 addresses are possible: take the pins with each of them until one is
+        acknowledged and leave ATT_I2C.addr there (on the first one when none answers). The pins end up released."""
+        candidates = configured_att_addresses(self.args.att_address)
+        if self.att_searched or len(candidates) == 1 or self.r.rd("VERSION") >> 16 < 2:
+            return
+        self.att_searched = True
+        self.r.put("PE4302", "manual", ALL_IN)
+        found = None
+        for address in candidates:
+            self.release_pins()
+            self.reset()                        # clears the sticky ATT_STAT.err_nack
+            self.r.put("ATT_I2C", "addr", address)
+            self.r.ctrl(pin_owner=1)
+            if self.wait_att() and not self.r.get("ATT_STAT", "err_nack"):
+                found = address
+                break
+        self.release_pins()
+        self.reset()
+        if found is None:
+            self.r.put("ATT_I2C", "addr", candidates[0])
+            self.rep.info("no PCF8574 answers at " + ", ".join(f"0x{a:02X}" for a in candidates))
+        else:
+            self.rep.info(f"PCF8574 found at 0x{found:02X}")
+
     def take_pins(self) -> bool:
+        self.find_att()
         self.r.put("PE4302", "manual", ALL_IN)
         self.r.ctrl(pin_owner=1)
         return bool(self.r.status()["pin_owner_act"])
@@ -253,7 +282,7 @@ def stage_ident(c: Ctx) -> None:
     rep.check("fabric clock = 100 MHz (the microsecond timing assumes it)", clk == 100, f"{clk} MHz")
     if version >> 16 == MAP_MAJOR:
         # ATT_I2C resets to the bitstream's address; the engine writes the PCF8574 whenever it takes the pins
-        r.put("ATT_I2C", "addr", c.args.att_address if c.args.att_address is not None else configured_att_address())
+        r.put("ATT_I2C", "addr", configured_att_addresses(c.args.att_address)[0])     # searched when the pins are used
     st = r.status()
     rep.info("STATUS = " + ", ".join(f"{k}={v}" for k, v in st.items()))
     rep.info(f"PE4302 reg = 0x{r.rd('PE4302'):08X} (active_high={r.get('PE4302', 'active_high')}), "
@@ -949,6 +978,7 @@ def stage_att(c: Ctx) -> None:
         rep.skip("this bitstream drives the PE4302 pins directly (register map 1.x): no PCF8574")
         return
     levels = [int(x, 0) for x in c.args.att_levels.split(",")]
+    c.find_att()
     c.reset()
     try:
         addr, p3, p7 = r.get("ATT_I2C", "addr"), r.get("ATT_I2C", "p3"), r.get("ATT_I2C", "p7")
@@ -1029,7 +1059,7 @@ def make_parser() -> argparse.ArgumentParser:
     p.add_argument("--words", default="", help="SPI words of the spi stage, comma separated (control bits 111 set)")
     p.add_argument("--repeat", type=int, default=3, help="repetitions per SPI_DIV in the spi stage (3)")
     p.add_argument("--att-address", type=lambda x: int(x, 0), default=None,
-                   help="PCF8574 address (default: [attenuator] pcf8574_address of the config, 0x25)")
+                   help="PCF8574 address (default: [attenuator] pcf8574_address of the config; \"auto\" searches)")
     p.add_argument("--att-levels", default="0x00,0x20,0x01,0x1F", help="PE4302 level sequence of the att stage")
     p.add_argument("--gen-div", type=int, default=4, help="clocks per generator sample in the if stage (4 = 25 MSPS)")
     p.add_argument("--adc-div", type=int, default=2, help="FE_CFG.div of the adc stage (2 = 50 MS/s; a larger div gives more capture phases)")
@@ -1057,7 +1087,7 @@ def run(argv: Optional[Sequence[str]] = None, model=None) -> int:
     if args.model and model is None:
         from sadiy_ebaz.ebaz_pl_model import PlModel
         model = PlModel()
-        model.pcf_address = args.att_address if args.att_address is not None else configured_att_address()
+        model.pcf_address = configured_att_addresses(args.att_address)[0]
         model.lock_model = lambda idx, word, m=model: bool(m.ld_now)
     if model is not None:
         regs = Regs(model.read, model.write)

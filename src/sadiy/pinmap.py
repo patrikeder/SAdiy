@@ -255,7 +255,7 @@ PCF8574_STRAPS = ("VCC 5 V; SDA/SCL level-shifted", "P0 P1 P2 -> PE4302 V1 V2 V3
 
 
 BOARDS: Tuple[BoardBlock, ...] = (
-    BoardBlock("PCF8574", "I2C 0x25, drives the PE4302", ("I2C_SCL", "I2C_SDA"), PCF8574_STRAPS),
+    BoardBlock("PCF8574", "I2C, drives the PE4302", ("I2C_SCL", "I2C_SDA"), PCF8574_STRAPS),
     BoardBlock("ADF4351", "LO, 25 MHz reference", ("SYN_LE", "SYN_DATA", "SYN_CLK", "SYN_LD", "SYN_CE"),
                ("PDR: tied high (JP5)", "CE: J12 jumper picks 3V3 or P9.27", "5 V jack; never feed 3V3 pin")),
     BoardBlock("AIN0", "on-chip ADC input", ("ADC_GND", "DET_ADC"),

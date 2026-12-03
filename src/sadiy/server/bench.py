@@ -32,7 +32,7 @@ from .. import logs, patterns, pinmap, platforms
 from ..core.freqplan import LO_MAX_HZ
 from ..drivers.adf4351 import (POWER_CODE, Adf4351, Output, Outputs, decode_registers, r4_enables_output,
                                r4_with_outputs, register_of)
-from ..drivers.pcf8574 import DEFAULT_ADDRESS, Pcf8574, levels_of
+from ..drivers.pcf8574 import Pcf8574, addresses, find, levels_of
 from ..drivers.pe4302 import PE4302Pcf8574
 from ..hal.base import BenchBackend, GpioLine
 from ..hal.fake import FakeBackend
@@ -78,7 +78,7 @@ def linux_backend(cfg: dict) -> BenchBackend:
     b = cfg.get("bench", {})
     return LinuxBackend(
         spi_bus=int(b.get("spi_bus", 1)), spi_device=int(b.get("spi_device", 0)), spi_hz=int(b.get("spi_hz", 1_000_000)),
-        i2c_bus=int(b.get("i2c_bus", 2)), i2c_address=int(cfg["attenuator"].get("pcf8574_address", DEFAULT_ADDRESS)),
+        i2c_bus=int(b.get("i2c_bus", 2)), i2c_address=addresses(cfg["attenuator"].get("pcf8574_address"))[0],
         iio_device=str(b.get("iio_device", "iio:device0")),
     )
 
@@ -124,7 +124,8 @@ class Bench:
         att = cfg["attenuator"]
         self.weights_db = tuple(att["weights_db"])
         self.active_high = bool(att["active_high"])
-        self.pcf_address = int(att.get("pcf8574_address", DEFAULT_ADDRESS))
+        self.pcf_candidates = addresses(att.get("pcf8574_address"))
+        self.pcf_address: Optional[int] = None    # where the expander answered when bench mode opened
         self.pcf_backlight = int(att.get("pcf8574_backlight", 1))
         self.pfd_hz = cfg["synth"]["pfd_hz"]
         self.mod_max = cfg["synth"]["mod_max"]
@@ -144,6 +145,7 @@ class Bench:
         self._dir: Dict[str, str] = {}
         self._gpio_mode: set = set()      # bus pins switched to GPIO
         self._att: Optional[PE4302Pcf8574] = None
+        self.pcf_address = None
         self._spi_bus = None
         self._spi_problem = ""
         self._adf: Optional[Adf4351] = None
@@ -254,17 +256,21 @@ class Bench:
     def _open_attenuator(self) -> List[str]:
         """The PE4302 behind the PCF8574, set to maximum attenuation. Returns warnings."""
         try:
-            bus = self.backend.i2c()
-        except (OSError, ImportError) as exc:
+            address, bus = find(self.backend.i2c, self.pcf_candidates)
+        except ImportError as exc:
             return [f"I2C not available, so no PE4302 attenuator: {exc}"]
+        except OSError as exc:                  # no bus, or nothing on it
+            return [f"PE4302 not available: {exc}. Check wiring, the expander's supply and its address "
+                    "([attenuator] pcf8574_address)"]
         try:
             self._att = PE4302Pcf8574(Pcf8574(bus, self.pcf_backlight), self.weights_db, self.active_high)
             warning = self._readback_warning()
-        except OSError as exc:                  # expected with nothing on the bus
+        except OSError as exc:
             self._att = None
             bus.close()
-            return [f"PE4302 not available: no answer from the PCF8574 at I2C address 0x{self.pcf_address:02X} ({exc}). "
-                    "Check wiring, its 3.3 V supply and the address ([attenuator] pcf8574_address)"]
+            return [f"PE4302 not available: the PCF8574 at I2C address 0x{address:02X} stopped answering ({exc})"]
+        self.pcf_address = address
+        log.info("PCF8574 at I2C address 0x%02X", address)
         return [warning] if warning else []
 
     def _readback_warning(self) -> str:
@@ -469,6 +475,7 @@ class Bench:
             "att_levels": None if seen is None else [(seen >> i) & 1 for i in range(6)],
             "att_ok": None if seen is None else seen == self._att.port.levels,
             "attenuator": self._att is not None,
+            "pcf_address": None if self._att is None else self.pcf_address,
             "rf": {"main": self._outputs.main.enabled, "aux": self._outputs.aux.enabled},
             "synth": self.synth_state(),
             "pattern": self._pattern_status(), "last_error": self.last_error,

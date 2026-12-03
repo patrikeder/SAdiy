@@ -146,6 +146,22 @@ class RegOffload:
         if i2c_div is not None:
             self._wr(_off("ATT_I2C_DIV"), _fld("ATT_I2C_DIV", "div").put(i2c_div))
 
+    def find_att(self, addresses: Sequence[int], p3: int = 1, p7: int = 1) -> Optional[int]:
+        """Search the PCF8574. The engine can only write, so for each address: give the pins back, clear the sticky
+        `ATT_STAT.err_nack` (soft reset), take the pins again (one byte, the attenuator's current levels) and see
+        whether it was acknowledged. Returns the first address that answered, or None with ATT_I2C.addr back on the
+        first one. The engine owns the pins afterwards. Only while no sweep runs."""
+        for address in list(addresses) + [None]:
+            if self._status()["pin_owner_act"]:
+                self.release_pins()
+            self._pulse("soft_reset")
+            self.configure_att(addresses[0] if address is None else address, p3, p7)
+            self.acquire_pins()
+            answered = not self.wait_att()["err_nack"]
+            if address is None or answered:
+                return address
+        return None
+
     def release_pins(self) -> None:
         """Give the pins and the I2C bus back to the PS. The PCF8574 keeps the levels of `pin_levels()`; call only
         when the PS SPI is idle."""

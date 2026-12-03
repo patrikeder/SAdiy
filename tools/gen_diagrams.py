@@ -50,7 +50,7 @@ STRAPS = [
     ("ADF4351", "AOUT- / AOUT+", "50 ohm on the unused output",
      "differential outputs, use one for the LO and terminate the other; MCLK is the external reference input (25 MHz oscillator fitted)"),
     ("PCF8574", "VCC", "5 V", "behind a level shifter board (this expander did not work at 3.3 V): SDA / SCL must go through it, the controller pins are 3.3 V only"),
-    ("PCF8574", "A0, A1, A2", "A1 closed (low), A0 and A2 open (high)", "I2C address 0x25 (all open would be 0x27; a PCF8574A with the same jumpers is 0x3D); [attenuator] pcf8574_address"),
+    ("PCF8574", "A0, A1, A2", "jumpers of the board: open = high, closed = low", "A1 closed 0x25, A2 closed 0x23, A0 closed 0x26, none 0x27 (PCF8574A: 0x3D, 0x3B, 0x3E, 0x3F); [attenuator] pcf8574_address = \"auto\" searches them"),
     ("PCF8574", "P3", "backlight transistor of the LCD adapter board", "not part of the attenuator; [attenuator] pcf8574_backlight. There is no V0; P7 is written high"),
     ("Detector", "VCC pad", "5 V (verify)",
      "about 68 mA at 5 V per the listing; the board has its own regulator (SOT-223), read its marking for the allowed input range"),
@@ -379,7 +379,7 @@ def left_devices(svg: Svg, x: int, y: int, adapter: bool = False):
 def attenuator_cards(svg: Svg, sbc_ports):
     """The PCF8574 right of the SBC card, the PE4302 right of it, and their wires. Returns the lower edge."""
     x, y = 1010, sbc_ports["sda"][1] - 64
-    pcf, b1 = card(svg, x, y, 240, "PCF8574 board", "I2C 0x25 (LCD adapter board)", [
+    pcf, b1 = card(svg, x, y, 240, "PCF8574 board", "I2C, address searched (LCD adapter board)", [
         dict(t="sig", label="SDA", kind="i2c", side="L", key="sda"),
         dict(t="sig", label="SCL", kind="i2c", side="L", key="scl"),
         dict(t="pwr", label="VCC", note="5 V, shifted", kind="v5"),
@@ -740,7 +740,7 @@ def gen_bbb() -> list:
            BBB_P9, "bbb",
            ["AIN pins: 0 to 1.8 V absolute maximum. VDD_ADC (P9.32) is a 1.8 V reference output, do not load it.",
             "P9.17, P9.18 and P9.22 are SPI0 (ADF4351). P9.17 is CS0, which is /dev/spidevN.0 (N = bus number).",
-            "P9.19 and P9.20 are I2C2: the PCF8574 that drives the PE4302 attenuator (address 0x25). P9.11-P9.16 stay free.",
+            "P9.19 and P9.20 are I2C2: the PCF8574 that drives the PE4302 attenuator (address searched: 0x25, 0x23, ...). P9.11-P9.16 stay free.",
             "Check the pin modes on your image (the Trixie image has no config-pin). SPI0 is the only hardware SPI used.",
             "P9.34 (GNDA_ADC) and P9.39 (AIN0) are the on-chip ADC input, the only detector ADC left."],
            "P9 header (odd pins left, even pins right)")
