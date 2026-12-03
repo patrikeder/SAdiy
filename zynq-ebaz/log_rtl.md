@@ -24,6 +24,29 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 **2026-11-25: register map 2.0 built (not on the board): PE4302 through a PCF8574 on the I2C bus, ADS1115 reader and direct PE4302 pins removed; xsim, pytest (1007), lint pass; bitstream timing met. Map 1.3 ran on the board on 2026-11-24 (`fe` 19/19, `lock adc` with a real ADF4351 LD, virtual spectrum). Not tested: map 2.0 on the board, a real PCF8574, the AD9226 module and its pins, RF through the chain.**
 
+## 2026-12-03 HDMI balls terminated: AD9226 block moved from DATA1 to DATA2, SPI clock and SCL to DATA3
+
+- **Finding (user):** the 1.5 V idle level on `adc_clk` (A20) and the constant AD9226 data have one cause: the carrier's HDMI socket
+  terminates its eight TMDS balls A20 B19 B20 C20 D19 D20 F19 F20 (the four differential pairs L2N/L2P, L1N/L1P, L4N/L4P, L15N/L15P of
+  bank 35) with 49.9 ohm to 3.3 V, and E19 measured terminated too. Vendor schematic of the carrier (`EBAZ4205_tutorial/documents/
+  adapter/adapter_board_SCH.pdf`): R1..R8 = 49.9 ohm to 3.3 V; on the user's board the eight SMD resistors beside the socket read
+  "49R9" (R15, R8 legible). A module low (100 ohm series + driver) against 49.9 ohm to 3.3 V is 2.2..2.5 V = above VIH, so 7 of 12 data
+  bits read 1 in both runs (0xFFE, 0xBAF); the clock pad's low in the same divider is 1.5..1.8 V. The vendor schematic also loads the
+  other DATA1 balls: E19 K17 H18 = LEDs (2k), D18 = buzzer transistor (2k), H16 / H17 = CH340 UART.
+- **New map (pins.toml, session L's master, changed at the user's request):** AD9226 block = DATA2 pins 5..20, long header rows 9..16
+  (G20 clk, J18 D0, G19 D1, H20 D2, J19 D3, K18 D4, K19 D5, J20 D6, L16 D7, L19 D8, M18 D9, L20 D10, M20 D11, L17 OTR; same pin numbers
+  and row order as before, so the wire block moves down eight rows), all in bank 35. `adf4351_clk` L20 -> P20 (DATA3-11),
+  `i2c_scl` L17 -> N17 (DATA3-9, next to SDA P18). The six spare GPIO `pe4302_v[0..5]` moved from DATA2 to DATA3: R19 R18 P19 T19 U20
+  U19 (EMIO 0..5 unchanged). `spare_d2_6` is gone. DATA1 carries nothing. `gen_xdc.py` refuses the nine terminated balls
+  (`FORBIDDEN_BALLS`), `test_pins_xdc.py` checks it. Data-ball package delays 58.2..132.3 ps (spread 74.1 ps = 0.37 % of 20 ns; DATA1 had
+  25 ps), CLK G20 61.3 ps, OTR L17 90.3 ps. Regenerated: `pinmap.md`, the three pin SVGs, `blockdiagram.svg`, `ebaz4205.xdc`,
+  the `data2_pins.xdc` snapshot; `adc_pins.xdc` rewritten; `adc-module.md` section 4 and `rtl-spec.md` updated.
+- **Needs:** a new bitstream (SPI clock, SCL, spare GPIO and ADC pads changed; the default build too), nothing in Linux numbering. A
+  `BOOT.BIN` built before this still drives L20 as the SPI clock and L17 as SCL until the new bitstream is loaded at runtime (a short
+  contention with the module's D10 / OTR outputs at boot; rebuild the image for a clean boot).
+- **Open on the board:** resistance (board off) of each DATA2 ball and of N17, P20 to 3.3 V and GND; PDR of the ADF4351 module to its 3V3
+  pin; ADF4351 module powered from its 5 V jack, not through the 3V3 pin (not proven to be the lock problem).
+
 ## 2026-12-02 `adc` stage in pl_bringup.py (module on the pins)
 
 - `./run.sh adc`: with `FE_CFG.src` = 2 it reads `FE_STAT` `--adc-reads` times (4000): the clock counter must advance over the reads

@@ -139,13 +139,13 @@ device(DX, 1090, DW, 44, "Ethernet PHY (EBAZ4205)", ["MII, 25 MHz clock from the
 
 # =============================================================== pads
 PR = 20 + PADW  # 155
-pad(165, "adf4351_clk/dat/le", "3 output pads", "L20  M19  N20")
+pad(165, "adf4351_clk/dat/le", "3 output pads", "P20  M19  N20")
 pad(230, "adf4351_ce", "IOBUF u_ce, EMIO n=6", "V20")
 pad(295, "adf4351_ld", "input, also EMIO n=7", "M17")
-pad(360, "pe4302_v[5:0]: spare", "IOBUF g_pe, EMIO 0..5", "J20 L16 L19 M18 K19 M20", dashed=True)
-pad(425, "i2c_scl", "IOBUF u_scl", "L17")
+pad(360, "pe4302_v[5:0]: spare", "IOBUF g_pe, EMIO 0..5", "R19 R18 P19 T19 U20 U19", dashed=True)
+pad(425, "i2c_scl", "IOBUF u_scl", "N17")
 pad(490, "i2c_sda", "IOBUF u_sda", "P18")
-pad(920, "adc_clk, adc_d, otr", "ADC_PADS build only", "DATA1 (long header rows 1..8)", dashed=True)
+pad(920, "adc_clk, adc_d, otr", "ADC_PADS build only", "DATA2 (long header rows 9..16)", dashed=True)
 pad(1112, "ENET0 MII, MDIO", "direct, IOBUF u_mdio", "U14..Y19, W15, Y14")
 
 # =============================================================== engine blocks

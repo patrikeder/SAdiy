@@ -112,8 +112,8 @@ former HelloFPGA adapter EBAZ4205_ZJB05. The user's new adapter board of 2026-12
 and keys end at a `LED_KEY` header), and only functions of the new board are mapped (user, 2026-12-01), so the top has no
 ports for them any more and `pins.toml` / the XDCs do not list them. The PS7 is unchanged (EMIO width 18, PS SPI1 on EMIO,
 so the boot image stays): lines 8..17 and SPI1 have no pad, their outputs are unconnected and `emio_tri_i[17:8]` reads 1.
-Linux does not use them (session L removed the LCD, LED and key support). The AD9226 block is DATA1 (long header rows
-1..8 of the new board), see `pinmap.md`.
+Linux does not use them (session L removed the LCD, LED and key support). The AD9226 block is DATA2 (long header rows
+9..16 of the new board; DATA1's balls include the carrier's terminated HDMI eight), see `pinmap.md`.
 
 Not routed through `sadiy_top` (the board top wires them straight between EMIO and the pads): lock detect to
 the PS (EMIO GPIO 7, in parallel to `adf4351_ld`), Ethernet. Since register
@@ -347,7 +347,7 @@ stream when `DET_CFG.stream = 0` (the stream port `det_ext_*` of other adapters 
 (`DET_CFG.mode = 1`, `src = 2`) set `IF_NCO` to the tone increment of the signal to see it, as with the generator.
 
 Pins: in `ebaz_sadiy_top.sv` the ports `adc_clk`, `adc_d[11:0]`, `adc_otr` exist only with `ADC_PADS` (build with
-`SADIY_ADC_PADS=1`, constraints `rtl/fpga/constraints/adc_pins.xdc`, DATA1 balls of pins.toml in the pairs of the
+`SADIY_ADC_PADS=1`, constraints `rtl/fpga/constraints/adc_pins.xdc`, DATA2 balls of pins.toml in the pairs of the
 module's header P2 (CLK next to D0 / D1) on the new adapter board, `pinmap.md`). Without it the data lines are tied to 0x800 / 0 and `adc_clk` has no pad: sources 0 and 1 work in
 every build, source 2 reads the tie. The capture phase is verified on the bench against the module's output
 transition (`adc_ad9226.sv`); each data pad has a register in the I/O cell (`adc_d_q`, `adc_otr_q` in the board top,

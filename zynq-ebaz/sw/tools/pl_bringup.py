@@ -721,7 +721,7 @@ def stage_fe(c: Ctx) -> None:
 
 
 def stage_adc(c: Ctx) -> None:
-    """The AD9226 module on the pins (FE_CFG.src = 2; needs the SADIY_ADC_PADS=1 bitstream and the module on DATA1).
+    """The AD9226 module on the pins (FE_CFG.src = 2; needs the SADIY_ADC_PADS=1 bitstream and the module on DATA2).
     Part A reads FE_STAT only: no pin ownership, so no I2C traffic. Part B (only with --tone-hz) takes the pins, which makes
     the engine write the PE4302 byte to the PCF8574 once (NACKed when no expander is wired), and measures a tone
     through the IF path at every capture phase."""
@@ -769,7 +769,7 @@ def stage_adc(c: Ctx) -> None:
             t0 = time.monotonic()
             if a.adc_hold > 0:
                 rep.info(f"HOLD: adc_clk runs for {a.adc_hold:g} s with FE_CFG.src = 2: probe it now (module header, next to D0; "
-                         f"adapter DATA1-5)")
+                         f"adapter DATA2-5)")
             n = 0
             while True:
                 s = stat()
@@ -787,7 +787,7 @@ def stage_adc(c: Ctx) -> None:
             dt = time.monotonic() - t0
             c1 = stat()["count"]
             # The counter is the fabric's own: it proves that the clock generator ran during the reads (en = 1, div, phase),
-            # not that the adc_clk pad toggles (DATA1-5, the scope shows that).
+            # not that the adc_clk pad toggles (DATA2-5, the scope shows that).
             rep.check("ADC clock ran while the codes were read (sample counter advanced over the reads)",
                       (c1 - c0) & 0xFFFF != 0, f"count {c0} -> {c1} (mod 65536), {n} reads in {dt:.2f} s")
             lo, hi = min(hist), max(hist)
@@ -815,9 +815,9 @@ def stage_adc(c: Ctx) -> None:
             common = hist.most_common(5)
             rep.info("most common codes: " + ", ".join(f"0x{k:03X} x{v}" for k, v in common))
             if not rep.check("data lines change (module powered and wired, input not open)", span > 0,
-                             f"constant code 0x{lo:03X}: " + ("the no-pads fallback (0x800, OTR 0): no pads in this bitstream or no module on DATA1"
+                             f"constant code 0x{lo:03X}: " + ("the no-pads fallback (0x800, OTR 0): no pads in this bitstream or no module on DATA2"
                              if lo == 0x800 and not otr else
-                             "input saturated or open, module not clocked or not powered, or the lines are stuck: look at adc_clk (DATA1-5) and D0..D11 with the scope")):
+                             "input saturated or open, module not clocked or not powered, or the lines are stuck: look at adc_clk (DATA2-5) and D0..D11 with the scope")):
                 return
             rep.info(f"offset: mean {mean:.0f} against mid scale 2048 ({mean - 2048:+.0f} codes; the module is offset binary)")
             if span >= a.min_span:

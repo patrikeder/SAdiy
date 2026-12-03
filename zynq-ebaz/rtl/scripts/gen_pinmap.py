@@ -20,6 +20,9 @@ from pathlib import Path
 
 RTL = Path(__file__).resolve().parents[1]
 EBAZ = RTL.parent
+sys.path.insert(0, str(RTL / "vivado"))
+import gen_xdc                                    # FORBIDDEN_BALLS: the carrier's HDMI balls (49.9 ohm to 3.3 V) and E19
+HDMI = gen_xdc.FORBIDDEN_BALLS
 OUT_MD, OUT_SVG = EBAZ / "docs/pinmap.md", EBAZ / "docs/pinmap.svg"
 OUT_BALLS = EBAZ / "docs/pinmap-fpga.svg"
 OUT_ADAPTER = EBAZ / "docs/pinmap-adapter.svg"
@@ -136,6 +139,14 @@ MODULE_PAIR = {n: f"{label_of_adc(a)} / {label_of_adc(b)}" for a, b in MODULE_RO
 MOVED = [("adf4351_clk", "G20", "L20"), ("adf4351_dat", "G19", "M19"), ("adf4351_le", "H20", "N20"),
          ("adf4351_ld", "J19", "M17"), ("adf4351_ce", "K19", "V20"), ("i2c_sda", "K18", "P18"),
          ("pe4302_v[4]", "L20", "K19")]
+# What moved on 2026-12-03 (the carrier's HDMI balls are terminated to 3.3 V; the AD9226 block went from DATA1 to DATA2).
+MOVED_1203 = [("adf4351_clk", "L20", "P20"), ("i2c_scl", "L17", "N17"),
+              ("pe4302_v[0]", "J20", "R19"), ("pe4302_v[1]", "L16", "R18"), ("pe4302_v[2]", "L19", "P19"),
+              ("pe4302_v[3]", "M18", "T19"), ("pe4302_v[4]", "K19", "U20"), ("pe4302_v[5]", "M20", "U19"),
+              ("adc_clk", "A20", "G20"), ("adc_d[0]", "H16", "J18"), ("adc_d[1]", "B19", "G19"), ("adc_d[2]", "B20", "H20"),
+              ("adc_d[3]", "C20", "J19"), ("adc_d[4]", "H17", "K18"), ("adc_d[5]", "D20", "K19"), ("adc_d[6]", "D18", "J20"),
+              ("adc_d[7]", "H18", "L16"), ("adc_d[8]", "D19", "L19"), ("adc_d[9]", "F20", "M18"), ("adc_d[10]", "E19", "L20"),
+              ("adc_d[11]", "F19", "M20"), ("adc_otr", "K17", "L17")]
 # Functions of the former HelloFPGA adapter that the new board does not have on a ball: dropped from pins.toml.
 REMOVED = [("display (LCD CS, DC, SCL, SDA, RES)", "T20 R18 R19 P20 N17"), ("KEY1..KEY4", "T19 P19 U20 U19"),
            ("KEY5", "J19 (V20 before)"), ("LED1..LED3", "G20 H20 G19 (H18 K17 E19 before)")]
@@ -184,6 +195,8 @@ def new_board_md(rows, pk):
         if ball in ("3V3", "GND"):
             return ball
         n = pb.get(ball)
+        if ball in HDMI:
+            return f"**unused** ({HDMI[ball]}, 49.9 ohm to 3.3 V)"
         return f"`{n}`" if n else "free"
 
     def dly(ball):
@@ -199,14 +212,25 @@ def new_board_md(rows, pk):
          "the long header says P18 next to M17). The board also has an HDMI socket, four LEDs, four keys with a "
          "`LED_KEY` pin header, a 5 V input with a 3.3 V regulator and a switch; how those are wired to FPGA balls "
          "is not known from the photo (check with a meter before trusting any ball of the long header).", "",
-         "Allocation (user wish 2026-12-01: ADC data together and straight on the long header, SPI and I2C on the "
-         "short connector, the rest of the long header for expansion):", "",
-         "- **DATA1 block (rows 1..8, bank 35) = the AD9226**: 14 signals in one block, row by row as the module's header pairs, nothing else "
-         "constrained on those balls.",
-         "- **Short connector = control**: ADF4351 SPI and lock detect, I2C, CE; the balls of it that carry nothing "
-         "are free.",
-         "- **DATA2 block = spare GPIO** (names `pe4302_v[n]`); every ball that has no signal in the tables is "
-         "unconstrained and free for expansion.",
+         "**The HDMI balls are terminated (user finding 2026-12-03).** The socket on the carrier ties eight balls to 3.3 V with "
+         "49.9 ohm each (the eight SMD resistors beside it; the schematic of the HelloFPGA carrier, `EBAZ4205_tutorial/documents/"
+         "adapter/adapter_board_SCH.pdf`, has them as R1..R8): A20 B19 B20 C20 D19 D20 F19 F20, which are the four differential pairs "
+         "A20 / B19 (`IO_L2N` / `IO_L2P`), B20 / C20 (`L1N` / `L1P`), D20 / D19 (`L4N` / `L4P`) and F20 / F19 (`L15N` / `L15P`) of bank 35; "
+         "E19 (`L5N`) was measured terminated, too. A driven low from the AD9226 (through its 100 ohm series resistor) then arrives "
+         "as 2.2 to 2.5 V, above the LVCMOS33 VIH, so seven of the twelve data bits read 1 whatever the module sent, and the clock "
+         "pad idled at 1.5 V (the FPGA's low in a divider with the 49.9 ohm). **These nine balls carry no signal any more** "
+         "(`gen_xdc.py` refuses them, `tests/test_pins_xdc.py` checks it). The remaining DATA1 balls (H16 H17 D18 H18 K17) are loaded "
+         "by a UART chip, a buzzer and LEDs on the vendor carrier and stay free.", "",
+         "Allocation (2026-12-03; user wish of 2026-12-01 kept: ADC data together and straight on the long header, SPI and I2C "
+         "on the short connector):", "",
+         "- **DATA2 block (long header rows 9..16, bank 35) = the AD9226**: 14 signals in one block, with the same pin numbers and the same "
+         "row-by-row order as the first version on DATA1, so the wire block just moves down eight rows; nothing else constrained "
+         "on those balls.",
+         "- **DATA3 = control and spare GPIO, on the short connector** (it carries all 14 balls of DATA3): ADF4351 SPI "
+         "(`adf4351_clk` on P20 now), lock detect, CE and I2C (`i2c_scl` on N17 now, next to SDA on P18); the six spare GPIO "
+         "(names `pe4302_v[n]`) are on R19 R18 P19 T19 U20 U19. L20 and L17 are on the short connector too but are AD9226 balls "
+         "now: leave those two sockets unwired.",
+         "- **DATA1 carries nothing** (the HDMI eight, E19 and five loaded balls).",
          "- Only functions that exist on the new board are mapped (user, 2026-12-01): the former adapter's display, "
          "LEDs and keys are gone from the pin map (table \"Dropped\" below).", "",
          "### Long header, row by row", "",
@@ -227,24 +251,34 @@ def new_board_md(rows, pk):
           "| Column | Pin (lower row) | Ball | Signal | Pin (upper row) | Ball | Signal |", "|---|---|---|---|---|---|---|"]
     for c, (lo, up) in enumerate(SHORT, 1):
         L.append(f"| {c} | {2 * c - 1} | {lo} | {sig(lo)} | {2 * c} | {up} | {sig(up)} |")
-    L += ["", "Control signals: ADF4351 clock and data in column 2, I2C clock and data in column 3 (one column each), "
-          "latch enable in column 4 and lock detect in column 5 (lower row), CE in column 9 (upper row). The ADF4351 "
-          "module takes CE, LE, CLK, LD and DAT; PDR and CE are normally strapped high on it, so the CE wire is optional.", "",
-          "### What moved on 2026-12-01", "",
+    L += ["", "Control signals (2026-12-03): ADF4351 data in column 2 (upper row), I2C data in column 3 (upper row) and I2C clock in "
+          "column 4 (upper row, next to SDA), latch enable in column 4 (lower row), lock detect in column 5 (lower row) and the "
+          "SPI clock in column 5 (upper row), CE in column 9 (upper row). Columns 2 and 3 lower row (L20, L17) are AD9226 balls: "
+          "do not wire them here. The ADF4351 module takes CE, LE, CLK, LD and DAT; PDR must be high (tie it to the module's 3V3 pin, "
+          "CE is normally strapped high, so its wire is optional).", "",
+          "### What moved on 2026-12-03", "",
           "| Signal | Old ball | New ball | New place |", "|---|---|---|---|"]
     where = {}
     for conn, d in CONN_BALLS.items():
         for pin, ball in d.items():
             where[ball] = f"{conn}-{pin}"
+    for name, old, new in MOVED_1203:
+        L.append(f"| `{name}` | {old} ({where[old]}) | {new} ({where[new]}) | "
+                 f"{'AD9226 block, long header DATA2' if name.startswith('adc_') else 'DATA3, short connector'} |")
+    L += ["", "No Linux-side number changes (EMIO lines, device tree, boot image): only the pads of the SPI clock, the I2C clock and "
+          "the six spare GPIO changed, so a new bitstream is needed; a `BOOT.BIN` built before 2026-12-03 still drives L20 "
+          "(SPI clock) and holds the old pads until the new bitstream is loaded at runtime.", "",
+          "### What moved on 2026-12-01", "",
+          "| Signal | Old ball | New ball | New place |", "|---|---|---|---|"]
     for name, old, new in MOVED:
         L.append(f"| `{name}` | {old} ({where[old]}) | {new} ({where[new]}) | "
                  f"{'short connector' if new in {x for pair in SHORT for x in pair} else 'long header, DATA2 block'} |")
-    L += ["", "The AD9226 pins (`adc_d[0..11]`, `adc_otr`, `adc_clk`) moved to DATA1 as the next table says (they were "
-          "not in a bitstream). Only the balls changed: the EMIO numbers, the PS7 configuration and the boot image "
-          "stay as they are, so the new bitstream is the only thing that has to be loaded.", ""]
+    L += ["", "The AD9226 pins (`adc_d[0..11]`, `adc_otr`, `adc_clk`) were first on DATA1 (2026-12-02) and are on DATA2 since 2026-12-03 "
+          "(next table; they were not in a hardware bitstream before). Only the balls changed: the EMIO numbers, the PS7 configuration "
+          "and the boot image stay as they are, so the new bitstream is the only thing that has to be loaded.", ""]
 
     # AD9226 block
-    L += ["### The AD9226 block (DATA1, long header rows 1..8)", "",
+    L += ["### The AD9226 block (DATA2, long header rows 9..16)", "",
           "Built only with `SADIY_ADC_PADS=1` (constraints `rtl/fpga/constraints/adc_pins.xdc`); the default bitstream "
           "has no ADC pins and its front end runs on the tie-off or the traffic generator. Package delay = Vivado's "
           "`MAX_DELAY` of the package pin (femtoseconds in the 7 series database, read as ps); it is the flight time "
@@ -255,15 +289,15 @@ def new_board_md(rows, pk):
     row = 0
     for left, right in ROW_PINS:
         row += 1
-        side[CONN_BALLS["DATA1"][right]] = (row, "right", right)
+        side[CONN_BALLS["DATA2"][right]] = (row, "right", right)
         if left not in LONG_POWER:
-            side[CONN_BALLS["DATA1"][left]] = (row, "left", left)
+            side[CONN_BALLS["DATA2"][left]] = (row, "left", left)
     rb_ = {r["name"]: r for r in rows}
     data_delays = []
     for n in ADC_ORDER:
         b = rb_[n]["ball"]
         r_, sd, pin = side[b]
-        L.append(f"| `{n}` | {MODULE_PAIR[n]} | {b} | {r_} {sd} | DATA1-{pin} | {pk[b][0]} | {pk[b][1]} | {dly(b)} |")
+        L.append(f"| `{n}` | {MODULE_PAIR[n]} | {b} | {r_} {sd} | DATA2-{pin} | {pk[b][0]} | {pk[b][1]} | {dly(b)} |")
         if n.startswith("adc_d["):
             data_delays.append(dl[b][1])
     allb = [dl[rb_[n]["ball"]][1] for n in ADC_ORDER]
@@ -276,25 +310,26 @@ def new_board_md(rows, pk):
           f"column has only six free balls and its pair D4 | D3 is split by the 3.3 V / GND rows (row 3 and 4). "
           f"The balance: the twelve data balls have a package delay of {min(data_delays):.1f} to {max(data_delays):.1f} ps, "
           f"a spread of {max(data_delays) - min(data_delays):.1f} ps (the whole block {min(allb):.1f} to {max(allb):.1f} ps). "
-          f"The worst ball, K17, carries OTR, which is only a flag. The sample period is 20 ns, so the spread is "
+          f"The two worst balls are M18 and M20 (the far end of the block), carrying D9 and D11; putting them on CLK and OTR would cut the "
+          f"spread to 48.9 ps but break the module's row order, which is not worth it. The sample period is 20 ns, so the spread is "
           f"{(max(data_delays) - min(data_delays)) / 200:.2f} % of it, and `FE_CFG.phase` absorbs any fixed offset. "
           "Each data pad has its own register in the I/O cell (`adc_d_q`, `adc_otr_q` in `ebaz_sadiy_top.sv`, IOB), so the "
           "pad-to-register path is the same short one on every line whatever the routing; the register behind the source "
           "mux of `adc_fe` could not be packed that way (Vivado refused it with 13 critical warnings in the first "
           "ADC_PADS build). It costs one clock of latency against sources 0 and 1, which `FE_CFG.phase` absorbs. "
-          "The clock output is on A20 (79.8 ps), its fixed offset is covered by `FE_CFG.phase` like all others. What the "
+          "The clock output is on G20 (61.3 ps), its fixed offset is covered by `FE_CFG.phase` like all others. What the "
           "traces of the EBAZ and the adapter add is not known and is not matched. The module's power pins (+5V, GND) are not "
           "on this header: 5 V from its terminal block, GND from a GND pin of the adapter, never the 3.3 V pin.", "",
-          "Why DATA1: it is the only block of the long header with 14 signals in one bank and eight consecutive rows "
-          "that holds nothing else; DATA2 has L20 and L17 on the short connector (control signals), DATA3 is the short "
-          "connector. Package delay per ball of the whole header: see the ball map `pinmap-fpga.svg` and "
-          "`rtl/fpga/clg400_pins.csv`.", "",
-          "**To check before wiring the module:** (1) continuity of each DATA1 ball on the long header to the "
-          "adapter's HDMI socket (on the former adapter eight of these balls were the HDMI pairs; this board has an "
-          "HDMI socket, too, with eight SMD resistors beside it); a wired HDMI path only adds a stub, but it must not "
-          "reach a plug with a sink behind it; (2) the module's header P2 is read from the photo of 2026-12-02 (silk "
-          "only; check D0 / CLK with a meter before the first power-up); (3) 5 V for the module from its terminal block or a "
-          "separate supply, GND from an adapter GND pin (row 4 left), never from the 3.3 V pin of the header (row 3).", ""]
+          "Why DATA2: DATA1's balls are the HDMI eight (terminated to 3.3 V), E19 (measured terminated) and five that the vendor carrier "
+          "loads with a UART chip, a buzzer and LEDs, so no block of the long header is left with 14 clean balls in one bank except "
+          "DATA2 (all of bank 35). Its balls L20 and L17 were the SPI and I2C clocks; those two moved to DATA3 (the control block). "
+          "Package delay per ball of the whole header: see the ball map `pinmap-fpga.svg` and `rtl/fpga/clg400_pins.csv`.", "",
+          "**To check before wiring the module:** (1) with the board off, resistance of each DATA2 ball on the long header to the 3.3 V pin "
+          "and to GND (the same test that found the HDMI resistors): nothing below some hundred kohm on any of the 14, and the same for N17 "
+          "and P20 of DATA3 (on the vendor carrier they go to the LCD connector only); (2) the module's header P2 is read from the photo "
+          "of 2026-12-02 (silk only; check D0 / CLK with a meter before the first power-up) and the adapter's 3.3 V (pin 10) must "
+          "not reach any P2 pin; (3) 5 V for the module from its terminal block or a separate supply, GND from an adapter GND pin (row 4 "
+          "left), never from the 3.3 V pin of the header (row 3).", ""]
 
     # dropped functions of the former adapter
     L += ["### Dropped: display, keys, LEDs of the former HelloFPGA adapter", "",
@@ -303,8 +338,8 @@ def new_board_md(rows, pk):
           "these ports (`lcd_*`, `led[0..2]`, `keys[0..4]`) are no longer in `pins.toml`, in any constraint file or at "
           "the top level; their balls are free. EMIO GPIO 8..17 and PS SPI1 stay in the PS7 configuration (the boot "
           "image is unchanged) and have no pad: outputs go nowhere, inputs read 1. When the new board's LEDs or keys "
-          "are wired to balls, those balls are chosen then and added to `pins.toml`. The former adapter's UART header "
-          "(H16 / H17), buzzer (D18) and HDMI pairs (D19 D20 C20 B20 B19 A20 F19 F20) are on no constrained pad "
+          "are wired to balls, those balls are chosen then and added to `pins.toml` (never one of the HDMI balls or E19: see "
+          "above). The former adapter's UART header (H16 / H17) and buzzer (D18) are on no constrained pad "
           "either.", "",
           "| Dropped function | Balls it had |", "|---|---|"]
     L += [f"| {n} | {b} |" for n, b in REMOVED]
@@ -342,8 +377,8 @@ def md(rows):
           "Package ball map: `pinmap-fpga.svg`.", ""]
     L += new_board_md(rows, pk)
     L += ["", "## PE4302 through a PCF8574 (I2C)", "",
-          "The attenuator is on a PCF8574 port expander (an I2C-to-LCD adapter board) on `i2c_scl` (DATA2-20, ball L17, "
-          "short connector pin 5) and `i2c_sda` (DATA3-7, ball P18, short connector pin 6), address 0x25 (A1 jumper closed on the board in use; a PCF8574A answers at "
+          "The attenuator is on a PCF8574 port expander (an I2C-to-LCD adapter board) on `i2c_scl` (DATA3-9, ball N17, "
+          "short connector pin 8) and `i2c_sda` (DATA3-7, ball P18, short connector pin 6), address 0x25 (A1 jumper closed on the board in use; a PCF8574A answers at "
           "0x38..0x3F; `[attenuator] pcf8574_address`). Register map: `ATT_I2C`, `ATT_STAT`.",
           "", "| PCF8574 | P0 | P1 | P2 | P3 | P4 | P5 | P6 | P7 |", "|---|---|---|---|---|---|---|---|---|",
           "| Connected to | V1 (0.5 dB) | V2 (1 dB) | V3 (2 dB) | LCD backlight LED | V4 (4 dB) | V5 (8 dB) | "
@@ -353,8 +388,8 @@ def md(rows):
           "- The PCF8574 board runs on 5 V (it did not work at 3.3 V) behind a level shifter that carries SDA, SCL "
           "and V1..V6. The EBAZ side of SDA / SCL must stay at 3.3 V: the FPGA pins are not 5 V tolerant.",
           "- DATA2-14..19 (J20 L16 L19 M18 L20 M20) carried V1..V6 until 2026-11-25. The six ports are spare GPIO now "
-          "(EMIO 0..5, names `pe4302_v[n]`) on J20 L16 L19 M18 K19 M20 since 2026-12-01 (L20 is the ADF4351 clock now); "
-          "do not drive them while old attenuator wires are still connected.", ""]
+          "(EMIO 0..5, names `pe4302_v[n]`): on J20 L16 L19 M18 K19 M20 from 2026-12-01 and, since 2026-12-03 (DATA2 is the AD9226 "
+          "block), on the DATA3 balls R19 R18 P19 T19 U20 U19; do not drive them while old attenuator wires are still connected.", ""]
     L += ["", "## EMIO line map (Linux GPIO line = 54 + n on the Zynq gpiochip)", "",
           "| n | Signal |", "|---|---|"]
     emio = [f"spare GPIO {i} (`pe4302_v[{i}]`)" for i in range(6)] + ["adf4351_ce", "adf4351_ld"]
@@ -420,6 +455,9 @@ def svg(rows):
                     tx = x0 + 82 - 10 if side == "L" else x0 + 158 + 10
                     anchor = "end" if side == "L" else "start"
                     txt = {1: "supply", 2: "supply", 3: "GND", 4: "GND", 12: "GND", 10: "NC (adapter: 3.3 V)"}.get(pin, "free")
+                    ball_ = CONN_BALLS[conn].get(pin)
+                    if ball_ in HDMI:
+                        txt = f"unused: {HDMI[ball_]}, 49.9R to 3.3 V [{ball_}]"
                     o.append(f'<text x="{tx}" y="{y + 4}" text-anchor="{anchor}" font-size="11" '
                              f'fill="#bfe3cb">{txt}</text>')
     # legend + fixed pins panel
@@ -508,10 +546,12 @@ def ball_svg(rows):
             if ball in sig:
                 txt, col = sig[ball]
                 fill, stroke = col, col
+            elif ball in HDMI:
+                txt, stroke, fill = "HDMI", "#c0392b", "#f6d5d1"
             elif ball in planned:
                 txt, stroke, dash = planned[ball], "#6b6b6b", ' stroke-dasharray="3 2"'
             o.append(f'<rect x="{x + 1}" y="{y + 1}" width="{cw - 2}" height="{ch - 2}" rx="3" fill="{fill}" '
-                     f'stroke="{stroke}" stroke-width="{2 if ball in sig or ball in planned else 1}"{dash}/>')
+                     f'stroke="{stroke}" stroke-width="{2 if ball in sig or ball in planned or ball in HDMI else 1}"{dash}/>')
             tcol = "#fff" if ball in sig else "#222"
             o.append(f'<text x="{x + cw / 2}" y="{y + 17}" text-anchor="middle" font-size="11" font-weight="bold" '
                      f'fill="{tcol if ball in sig else "#222"}">{txt[:11]}</text>')
@@ -520,7 +560,7 @@ def ball_svg(rows):
     lx, ly = x0 + 20 * cw + 24, y0
     o.append(f'<text x="{lx}" y="{ly}" font-size="14" font-weight="bold">Legend</text>')
     items = [(c, n, "") for n, c in [(v[0], v[1]) for v in FUNC.values() if v[0] not in ("AD9226 (SADIY_ADC_PADS build)", "spare")]]
-    items += [("#8a4fbf", "Ethernet PHY (board)", ""),
+    items += [("#f6d5d1", "HDMI / terminated to 3.3 V: unused", ""), ("#8a4fbf", "Ethernet PHY (board)", ""),
               ("#8c6d00", "PS MIO: SD0 boot card, UART1 console", ""),
               ("#fff", "planned, not constrained", "d")]
     for k, (col, name, d) in enumerate(items):
@@ -551,6 +591,8 @@ def adapter_svg(rows):
     def col_of(ball):
         if ball in ("3V3", "GND"):
             return "#c0392b" if ball == "3V3" else "#777"
+        if ball in HDMI:
+            return "#c0392b"
         n = pb.get(ball)
         if n is None:
             return "#9a9a9a"
@@ -577,8 +619,9 @@ def adapter_svg(rows):
                      f'fill="#ddd">{"3.3 V" if ball == "3V3" else "GND"}</text>')
             return
         n = pb.get(ball)
+        shown = f"unused: {HDMI[ball]}, 49.9R" if ball in HDMI else label_of(n)
         o.append(f'<text x="{x}" y="{y - 1}" text-anchor="{anchor}" font-size="12" font-weight="bold" '
-                 f'fill="{"#fff" if n else "#bbb"}">{label_of(n)}</text>')
+                 f'fill="{"#f1948a" if ball in HDMI else "#fff" if n else "#bbb"}">{shown}</text>')
         # "BALL · bank N" exactly: the GUI (bench_core.adapter_regions) finds the clickable pins by this text, with the
         # signal name directly above it. The package delay is a separate text further out.
         o.append(f'<text x="{x}" y="{y + 11}" text-anchor="{anchor}" font-size="9" fill="#9ad">{ball} · bank '
@@ -596,8 +639,8 @@ def adapter_svg(rows):
              f'fill="#000" stroke="#aaa"/>')
     o.append(f'<text x="{(cxl + cxr) // 2}" y="{y0 - 34}" text-anchor="middle" fill="#fff" font-size="14" '
              f'font-weight="bold">Long header 2x24</text>')
-    blocks = (("DATA1", "AD9226 block", "#6a3d9a"), ("DATA2", "spare GPIO; L20 / L17 control", "#e07b00"),
-              ("DATA3", "control (short connector)", "#2f6fdb"))
+    blocks = (("DATA1", "HDMI eight + E19: unused", "#c0392b"), ("DATA2", "AD9226 block (rows 9..16)", "#6a3d9a"),
+              ("DATA3", "control + spare GPIO (short connector)", "#2f6fdb"))
     i = 0
     for bi, (conn, note, bc) in enumerate(blocks):
         ytop = y0 + (bi * 8) * dy + bi * gap - 16
@@ -651,7 +694,7 @@ def adapter_svg(rows):
         y += 22
     # AD9226 table
     y += 14
-    o.append(f'<text x="{px}" y="{y}" font-size="16" font-weight="bold">AD9226 on DATA1 (rows 1..8, bank 35)</text>')
+    o.append(f'<text x="{px}" y="{y}" font-size="16" font-weight="bold">AD9226 on DATA2 (rows 9..16, bank 35)</text>')
     y += 20
     data = []
     for n in ADC_ORDER:
@@ -669,19 +712,24 @@ def adapter_svg(rows):
                f"({(max(dd_) - min(dd_)) / 200:.2f} % of 20 ns).",
                "Rows = pairs of the module's header P2 (photo of 2026-12-02):",
                "D0|CLK  D2|D1  D4|D3 (split by 3.3 V / GND)  D6|D5  D8|D7  D10|D9  OTR|D11",
-               "OTR sits on the worst ball of the block (K17, 87.9 ps).",
-               "Check first: HDMI socket continuity; module 5 V from its own terminal, GND to an adapter GND pin."):
+               "Worst balls: M18 / M20 (130.7 / 132.3 ps, D9 and D11); CLK on G20 (61.3 ps).",
+               "Check first: resistance of each DATA2 ball to 3.3 V / GND (HDMI resistors were 49.9 ohm);",
+               "module 5 V from its own terminal, GND to an adapter GND pin; L20 / L17 sockets of the short connector stay unwired."):
         o.append(f'<text x="{px}" y="{yy}" font-size="11" fill="#555">{ln}</text>')
         yy += 16
     # what moved
     yy += 14
-    o.append(f'<text x="{px}" y="{yy}" font-size="16" font-weight="bold">Moved on 2026-12-01</text>')
+    o.append(f'<text x="{px}" y="{yy}" font-size="16" font-weight="bold">Moved on 2026-12-03 (HDMI balls terminated)</text>')
     yy += 20
-    for i2, (n, old, new) in enumerate(MOVED):
+    short_moves = [m for m in MOVED_1203 if not m[0].startswith("adc_")]
+    for i2, (n, old, new) in enumerate(short_moves):
         x = px + (i2 % 2) * 300
         y2 = yy + (i2 // 2) * 17
-        o.append(f'<text x="{x}" y="{y2}" font-size="11"><tspan font-weight="bold">{label_of(n)}</tspan>  {old} to {new}</text>')
-    y2 = yy + ((len(MOVED) + 1) // 2) * 17 + 12
+        o.append(f'<text x="{x}" y="{y2}" font-size="11" font-weight="bold">{label_of(n)}</text>'
+                 f'<text x="{x + 100}" y="{y2}" font-size="11">{old} to {new}</text>')
+    y2 = yy + ((len(short_moves) + 1) // 2) * 17 + 4
+    o.append(f'<text x="{px}" y="{y2}" font-size="11">AD9226 block: DATA1 rows 1..8 to DATA2 rows 9..16, same pin numbers.</text>')
+    y2 += 16
     o.append(f'<text x="{px}" y="{y2}" font-size="11" fill="#555">Dropped (no ball on this board): display, LEDs, keys.</text>')
     o.append("</svg>")
     return "\n".join(o)
