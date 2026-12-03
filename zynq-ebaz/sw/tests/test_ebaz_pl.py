@@ -168,3 +168,29 @@ def test_sweepd_runs_sweeps_on_the_platform():
     assert frame is not None and m.read(REGS["SWEEP_COUNT"].offset) == before + 1
     assert m.read(REGS["POINT_COUNT"].offset) == 21
     assert d.last_error == ""
+
+
+@pytest.mark.parametrize("address", [0x25, 0x23, 0x26, 0x27, 0x3B])
+def test_the_engine_searches_the_expander(address, caplog):
+    m = model(pcf=address)
+    plat = platform(m)
+    assert plat.pcf_address == address
+    assert REGS["ATT_I2C"].fields["addr"].get(m.read(REGS["ATT_I2C"].offset)) == address
+    assert plat.offload().status()["pin_owner_act"] == 1
+    assert not plat.offload().att_status()["err_nack"] and m.att_bytes == [(0xFF,)]
+    assert "does not answer" not in caplog.text
+
+
+def test_the_engine_searches_again_when_it_already_owns_the_pins():
+    m = model(pcf=0x23)
+    platform(m)
+    m.pcf_address = 0x25                                       # the other board, the engine still holds the pins
+    assert platform(m).pcf_address == 0x25
+
+
+def test_a_search_without_an_expander_leaves_the_first_address(caplog):
+    m = model(pcf=None)
+    plat = platform(m)
+    assert plat.pcf_address is None and plat.offload().status()["pin_owner_act"] == 1
+    assert REGS["ATT_I2C"].fields["addr"].get(m.read(REGS["ATT_I2C"].offset)) == 0x25
+    assert plat.offload().att_status()["err_nack"]

@@ -173,8 +173,9 @@ class LinuxBackend(BenchBackend):
             raise OSError(f"could not open /dev/spidev{bus}.{device} ({exc}). Present: {found}. "
                           "Set spi_bus and spi_device under [bench] in local.toml, then restart sweepd") from exc
 
-    def i2c(self) -> LinuxI2c:
-        return LinuxI2c(*self._i2c_args)
+    def i2c(self, address: Optional[int] = None) -> LinuxI2c:
+        bus, default = self._i2c_args
+        return LinuxI2c(bus, default if address is None else address)
 
     def ain(self, channel: int) -> IioChannel:
         return IioChannel(channel, self._iio_device)

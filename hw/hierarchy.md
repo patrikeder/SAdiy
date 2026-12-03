@@ -9,7 +9,7 @@ Generated diagrams (source: `tools/gen_diagrams.py`). Dashed orange boxes are pa
 | Parent | Child | Interface | Direction | Rail of the child |
 |---|---|---|---|---|
 | Viewer PC | SBC | Ethernet, ZeroMQ: PUB 5556, REP 5557 | both | n/a |
-| SBC | PCF8574 board | I2C (SCL, SDA) through the level shifter, address 0x25 | both | 3.3 V at the SBC, 5 V at the expander |
+| SBC | PCF8574 board | I2C (SCL, SDA) through the level shifter, address 0x25 or 0x23 (searched) | both | 3.3 V at the SBC, 5 V at the expander |
 | PCF8574 board | PE4302 board | V1..V6 from P0..P2 and P4..P6, 2.2 kohm pull-ups (parallel control, the module has no serial interface), through the level shifter | expander to board | 3.3 V at the PE4302 (never above 3.6 V) |
 | SBC | ADF4351 board | SPI (CLK, DAT, LE) + LD GPIO | SBC to board, LD back | 5 V on the DC jack (3.3 V regulated on the board) |
 | Detector board (AD8318) | SBC | analog voltage through the adapter's divider to the BBB AIN0 (the ADS1115 was removed). **The module is dead and not replaced** (user decision 2026-11-23: no log detector is bought) | board to SBC | 5 V |

@@ -16,7 +16,7 @@ Scripts (all in `zynq-ebaz/sw/tools/`, deployed to `~/sadiy/zynq-ebaz/sw/tools/`
 
 Facts: EMIO line n = Linux line 54 + n (54..59 spare, the PE4302 lines until 2026-11-25; CE 60, LD 61; the former adapter's LCD, LED and key lines 62..71 are no longer used by Linux since 2026-12-01); the
 interface is `enx000a35001e53`; `/dev/spidev0.0`, `/dev/i2c-0` (root only); the Cadence I2C controller has no SMBus quick
-write, so use `i2cdetect -y -r 0`: the PCF8574 of the PE4302 attenuator answers at 0x25 (A1 jumper closed; a PCF8574A at 0x38..0x3F).
+write, so use `i2cdetect -y -r 0`: the PCF8574 of the PE4302 attenuator answers at 0x25 (A1 closed) or 0x23 (A2 closed); a PCF8574A at 0x38..0x3F.
 It needs 3.3 V and 2.2 kohm pull-ups on V1..V6; do not use `/dev/i2c-0` while the PL engine owns the pins. The ADS1115
 was removed (2026-11-25). Keep the PE4302 at 31.5 dB and no RF connected until each step passes. A statement about the board needs a pasted measurement.
 

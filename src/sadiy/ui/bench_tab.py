@@ -564,7 +564,8 @@ class PinsTab(QtWidgets.QWidget):
         self.writes_label.setFont(_mono())
         self.writes_label.setWordWrap(True)
         g.addWidget(self.writes_label, 5, 0, 1, 6)
-        col.addWidget(_group("PE4302 (through the PCF8574)", g))
+        self.att_group = _group("PE4302 (through the PCF8574)", g)
+        col.addWidget(self.att_group)
 
         col.addStretch(1)
         return page
@@ -715,6 +716,9 @@ class PinsTab(QtWidgets.QWidget):
         self._update_pin_level()
         ld = status.get("ld")
         self.ld_label.setText(f"LD: {'-' if ld is None else ld}")
+        address = status.get("pcf_address")
+        self.att_group.setTitle("PE4302 (through the PCF8574)" if address is None
+                                else f"PE4302 (through the PCF8574 at 0x{address:02X})")
         att = status.get("attenuation_db")
         if att is not None:
             note = "" if status.get("att_ok", True) else " (pins differ from what was written: V pull-ups to 3.3 V?)"

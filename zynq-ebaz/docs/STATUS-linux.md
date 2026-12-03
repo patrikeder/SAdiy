@@ -1,5 +1,10 @@
 # STATUS (session L, Linux) - 2026-11-14
 
+## Update 2026-12-03: second PCF8574 board at 0x23, address search; image with the ADC pads (newest)
+- User: another PCF8574 board with A2 closed (0x23). `[attenuator] pcf8574_address` is now `"auto"`: 0x25, 0x23, 0x26, 0x27, then 0x3D, 0x3B, 0x3E, 0x3F, first that answers. Linux paths probe with a one-byte read; the PL path takes the pins once per address and reads `ATT_STAT.err_nack` (`RegOffload.find_att`, no RTL or register change). The Pins tab's PE4302 box shows the address. Tests only, no board.
+- Image: `BOOT.BIN` (md5 2a0919fb…) now holds the ADC_PADS bitstream (G20 = adc_clk output from power-up, rest of the AD9226 block inputs); `image.ub` unchanged. Not on the board yet.
+- For R: `pl_bringup.py` searches too (`configured_att_addresses`, `Ctx.find_att`). Your `rtl-spec.md` section 9, the `ATT_I2C.addr` doc in `regmap.toml` , a comment in `make_bringup_pkg.sh` and the attenuator paragraph that `gen_pinmap.py` writes into `docs/pinmap.md` still say the board is at 0x25.
+
 ## Update 2026-12-03 (latest): the HDMI terminations of the carrier; pins moved again
 - **Finding (user, bench; L and R agreed with the schematic and the photos):** the carrier's HDMI socket ties A20 B19 B20 C20 D19 D20 F19 F20 (and, measured, E19) to 3.3 V with 49.9 ohm. On the AD9226 block (DATA1) this pulled seven data bits high whatever the module sent (codes 0xFFE and 0xBAF) and the clock pad A20 idled at 1.5 V. Also on the carrier (vendor schematic, R): H16 / H17 = CH340 UART, D18 = buzzer transistor, H18 / K17 / E19 = LEDs through 2 kohm, so **DATA1 carries nothing any more**.
 - R moved the signals in `rtl/vivado/pins.toml`: AD9226 = DATA2 pins 5..20 (same pin numbers and row order as before), ADF4351 CLK L20 -> P20 (DATA3-11), I2C SCL L17 -> N17 (DATA3-9), spare GPIO `pe4302_v[0..5]` to DATA3 R19 R18 P19 T19 U20 U19 (DATA3-14, -13, -15, -18, -17, -20). New bitstream needed; EMIO numbers, device tree and boot image unchanged (a BOOT.BIN built earlier still drives L20 / L17 as SPI clock / SCL until the new bitstream is loaded).

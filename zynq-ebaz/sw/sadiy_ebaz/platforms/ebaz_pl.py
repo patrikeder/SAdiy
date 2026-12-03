@@ -9,7 +9,8 @@ Detector source, `[platform] detector`:
   "test"  (default) the test generator of the PL (DET_CFG.src = 1): a ramp, no RF. The ADS1115 is gone (map 2.0);
           the detector of the real chain will be the IF path behind the AD9226 front end (not wired yet).
 
-PCF8574 (`[attenuator]`): `pcf8574_address` (default 0x25), `pcf8574_backlight` (P3, default 1 = LED on).
+PCF8574 (`[attenuator]`): `pcf8574_address` (default "auto": the first of `drivers.pcf8574.SEARCH_ADDRESSES` that
+acknowledges; or one address), `pcf8574_backlight` (P3, default 1 = LED on).
 Other `[platform]` keys: `base` (register base), `require_lock` (default true: without lock detect the RF outputs
 stay off), `det_test_base`. Needs a bitstream with register map 2.x.
 """
@@ -24,6 +25,7 @@ from sadiy.core.detector import Detector
 from sadiy.core.sweep import SweepEngine
 from sadiy.drivers.adc import Adc
 from sadiy.drivers.adf4351 import Adf4351, Outputs
+from sadiy.drivers import pcf8574
 from sadiy.drivers.pe4302 import PE4302, STEP_DB
 from sadiy.hal.base import GpioLine, SpiBus
 
@@ -96,7 +98,7 @@ class PlAdc(Adc):
 class EbazPlPlatform:
     def __init__(self, reg_read: Callable[[int], int], reg_write: Callable[[int, int], None], *,
                  detector: str = "test", full_scale_v: float = 4.096, det_test_base: int = 10000,
-                 pcf8574_address: int = 0x25, backlight: int = 1, poll_s: float = 0.001,
+                 pcf8574_address="auto", backlight: int = 1, poll_s: float = 0.001,
                  close: Optional[Callable[[], None]] = None) -> None:
         if detector in REMOVED_DETECTORS:
             raise ValueError(f"[platform] detector {detector!r}: the ADS1115 was removed (register map 2.0); "
@@ -109,13 +111,22 @@ class EbazPlPlatform:
                                    det_src=DETECTORS[detector], det_test_base=det_test_base, poll_s=poll_s)
         o = self._offload
         self.capabilities = Capabilities("ebaz_pl", True, 16, o.max_entries, o.max_points)
-        o.configure_att(pcf8574_address, p3=int(bool(backlight)))
+        candidates = pcf8574.addresses(pcf8574_address)
+        p3 = int(bool(backlight))
         o.set_ce(1)
-        if not o.status()["pin_owner_act"]:
-            o.acquire_pins()                      # sends PE4302.manual (reset: all stages in, 31.5 dB)
-        if o.wait_att()["err_nack"]:
-            log.warning("PCF8574 attenuator does not answer at I2C address 0x%02X: the attenuation is not set "
-                        "(wiring, pull-ups, address; [attenuator] pcf8574_address)", pcf8574_address)
+        if len(candidates) == 1:
+            o.configure_att(candidates[0], p3=p3)
+            if not o.status()["pin_owner_act"]:
+                o.acquire_pins()                  # sends PE4302.manual (reset: all stages in, 31.5 dB)
+            found = None if o.wait_att()["err_nack"] else candidates[0]
+        else:
+            found = o.find_att(candidates, p3=p3)      # takes the pins; each try sends PE4302.manual
+        self.pcf_address = found
+        if found is None:
+            log.warning("PCF8574 attenuator does not answer at I2C address %s: the attenuation is not set "
+                        "(wiring, pull-ups, address; [attenuator] pcf8574_address)", pcf8574.describe(candidates))
+        else:
+            log.info("PCF8574 at I2C address 0x%02X", found)
         self._spi = PlSpi(o)
         self._port = PlAttenPort(o, reg_read)
         self._adc = PlAdc(o)
@@ -200,7 +211,7 @@ def build_engine(cfg: dict) -> SweepEngine:
     regs = DevMemRegs(int(pcfg.get("base", DEFAULT_BASE)))
     plat = EbazPlPlatform(regs.read, regs.write, detector=detector,
                           det_test_base=int(pcfg.get("det_test_base", 10000)),
-                          pcf8574_address=int(att.get("pcf8574_address", 0x25)),
+                          pcf8574_address=att.get("pcf8574_address", "auto"),
                           backlight=int(att.get("pcf8574_backlight", 1)), close=regs.close)
     log.info("EBAZ PL engine: register map %d.%d, detector source %s", plat.offload().version >> 16,
              plat.offload().version & 0xFFFF, detector)

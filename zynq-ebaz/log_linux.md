@@ -242,3 +242,10 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - Built from R's default (no-pads) XSA, copied to `xsa/ebaz_sadiy_20261203_2045.xsa` in the PetaLinux project, 0 errors; `strace`, `tcpdump`, `file` added to `rootfs_config` (backup `rootfs_config.before-20261203`; project outside the repo). New `BOOT.BIN`, `image.ub`, `rootfs.tar.gz`, wic in `images/linux/`; not on the board yet.
 - New `sw/deploy/deploy_rootfs_delta.sh`: updates a running rootfs from `rootfs.tar.gz` without reflashing (README section there). Tried on a damaged copy of the rootfs on the PC (dry run, apply, second run "nothing to do"); not run over ssh against a board.
 - The pin map entry above is committed and on main (3e9a6d1).
+
+## 2026-12-03 PCF8574 address search (second board at 0x23), uncommitted
+- `[attenuator] pcf8574_address = "auto"` (0x25, 0x23, 0x26, 0x27, 0x3D, 0x3B, 0x3E, 0x3F): `drivers/pcf8574.find` for the Linux paths, `RegOffload.find_att` for the engine (takes the pins per address, soft reset clears `err_nack`), `Ctx.find_att` in `pl_bringup.py`. GUI Pins tab shows the address. 992 tests passed; not run on a board.
+
+## 2026-12-03 PetaLinux image with the ADC_PADS bitstream
+- R relayed the user's request. XSA = main's `build/fpga/ebaz_sadiy.xsa` (md5 309fc2b8…), copied to `xsa/ebaz_sadiy_20261203_2042_adcpads.xsa`; 0 errors. `BOOT.BIN` md5 2a0919fbb7a0ccf32603ad2b97565f97 carries that bitstream (bit md5 a10b1ed0…, checked in the file): **G20 = adc_clk output from power-up, the rest of the AD9226 block inputs.**
+- `image.ub`, `system.dtb`, `boot.scr` are byte-identical to the no-pads build; `strace`, `tcpdump`, `file` are still in the rootfs. Previous outputs: `images/linux/previous-20261203-noadc/`. Not on the board yet.

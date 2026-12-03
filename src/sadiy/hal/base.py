@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from typing import Optional
 
 # Rough figures for what the Python sysfs / spidev paths can do on a BBB. Estimates, NOT measured on the
 # board: the bench reports the rate it really achieved while a pattern runs.
@@ -74,8 +75,8 @@ class BenchBackend(ABC):
         """The SPI bus of the ADF4351."""
 
     @abstractmethod
-    def i2c(self) -> I2cBus:
-        """The PCF8574 of the attenuator on its I2C bus."""
+    def i2c(self, address: Optional[int] = None) -> I2cBus:
+        """The PCF8574 of the attenuator on its I2C bus, at `address` (None: the backend's configured one)."""
 
     @abstractmethod
     def ain(self, channel: int) -> AnalogInput:

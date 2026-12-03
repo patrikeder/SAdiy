@@ -13,16 +13,19 @@ levels of the pins. A pin written high is only pulled up weakly (about 100 uA) a
 pull-downs on V1..V6, so every V line needs a pull-up to 3.3 V (2.2 kohm). Without it the read shows a low.
 It powers up with all pins high: all stages in, 31.5 dB, the safe state.
 
-Address 0x25 on the board in use (A1 jumper closed, A0 and A2 open; all three open would be 0x27); a PCF8574A
-answers at 0x38..0x3F.
+The address depends on the jumpers of the board (open = high, closed = low): all open 0x27, A0 closed 0x26, A1
+closed 0x25, A2 closed 0x23; a PCF8574A with the same jumpers is at 0x3F, 0x3E, 0x3D, 0x3B. `[attenuator]
+pcf8574_address = "auto"` (the default) searches these and uses the first that answers (`find`).
 """
 from __future__ import annotations
 
-from typing import List, Sequence
+from typing import Callable, List, Sequence, Tuple
 
 from ..hal.base import GpioLine, I2cBus
 
 DEFAULT_ADDRESS = 0x25
+# search order of "auto": one of A1, A2, A0 closed, then none; the same for a PCF8574A
+SEARCH_ADDRESSES = (0x25, 0x23, 0x26, 0x27, 0x3D, 0x3B, 0x3E, 0x3F)
 V_BITS = (0, 1, 2, 4, 5, 6)          # port bit of V1..V6
 BACKLIGHT_BIT = 3
 SPARE_BIT = 7
@@ -40,6 +43,39 @@ def port_byte(levels: int, p3: int = 1, p7: int = 1) -> int:
 def levels_of(byte: int) -> int:
     """V1..V6 levels (bit 0 = V1) in a port byte."""
     return sum(((byte >> bit) & 1) << i for i, bit in enumerate(V_BITS))
+
+
+def addresses(setting=None) -> Tuple[int, ...]:
+    """The addresses to try for `[attenuator] pcf8574_address`: "auto" (or None) is `SEARCH_ADDRESSES`; a number
+    (or a string like "0x23") is that address only; a list is tried in its order."""
+    if setting is None or (isinstance(setting, str) and setting.strip().lower() == "auto"):
+        return SEARCH_ADDRESSES
+    items = setting if isinstance(setting, (list, tuple)) else [setting]
+    out = tuple(int(x, 0) if isinstance(x, str) else int(x) for x in items)
+    if not out or any(not 0x03 <= a <= 0x77 for a in out):
+        raise ValueError(f"pcf8574_address: \"auto\" or 7-bit I2C addresses, not {setting!r}")
+    return out
+
+
+def describe(candidates: Sequence[int]) -> str:
+    return ", ".join(f"0x{a:02X}" for a in candidates)
+
+
+def find(open_bus: Callable[[int], I2cBus], candidates: Sequence[int]) -> Tuple[int, I2cBus]:
+    """The first of `candidates` that acknowledges a one byte read (which leaves the outputs as they are), as
+    (address, open bus). An error of `open_bus` is the bus's own and is passed on; no answer anywhere raises
+    OSError."""
+    last = None
+    for address in candidates:
+        bus = open_bus(address)
+        try:
+            bus.read(1)
+        except OSError as exc:
+            bus.close()
+            last = exc
+            continue
+        return address, bus
+    raise OSError(f"no PCF8574 answers at {describe(candidates)} ({last})")
 
 
 class Pcf8574:

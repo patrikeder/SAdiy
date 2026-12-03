@@ -63,7 +63,8 @@ class FakeSpi(SpiBus):
 
 class FakePcf8574(I2cBus):
     """Model of a PCF8574: each byte of a write sets the port; a read returns the pin levels. `pulled_down` is a
-    mask of pins that read low although written high (a missing pull-up); with `present` False nobody answers."""
+    mask of pins that read low although written high (a missing pull-up); with `present` False nobody answers.
+    `address` is where it sits on the bus of the fake board."""
 
     def __init__(self) -> None:
         self.port = 0xFF                          # power-up: all pins high
@@ -72,6 +73,7 @@ class FakePcf8574(I2cBus):
         self.pulled_down = 0
         self.present = True
         self.closed = False
+        self.address = 0x25
 
     def _check(self) -> None:
         if not self.present:
@@ -142,7 +144,11 @@ class FakeBackend(BenchBackend):
         self.spi_bus = FakeSpi(self._on_xfer)
         return self.spi_bus
 
-    def i2c(self) -> FakePcf8574:
+    def i2c(self, address: Optional[int] = None) -> I2cBus:
+        if address is not None and address != self.pcf.address:
+            nobody = FakePcf8574()
+            nobody.present = False
+            return nobody
         self.pcf.closed = False
         return self.pcf
 
