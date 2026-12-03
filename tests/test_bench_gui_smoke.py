@@ -93,14 +93,14 @@ def test_controls_follow_the_pin_kind_and_the_mode(rig):
     assert not tab.drive1_btn.isEnabled()                           # bench mode off
     enter(tab, daemon)
     assert tab.drive1_btn.isEnabled() and not tab.bus_btn.isEnabled()
-    tab.select_pin("DATA2.18")                                      # the SPI clock: no pin mux on the EBAZ4205
+    tab.select_pin("DATA3.11")                                      # the SPI clock: no pin mux on the EBAZ4205
     assert not tab.bus_btn.isEnabled()                              # nothing to hand back to a bus
     for display in ("DATA2.1", "DATA2.12"):                         # supply and ground
         tab.select_pin(display)
         assert not tab.drive1_btn.isEnabled() and not tab.read_btn.isEnabled()
     tab.select_pin("DATA3.8")                                       # lock detect: input only
     assert not tab.drive1_btn.isEnabled() and tab.read_btn.isEnabled()
-    tab.select_pin("DATA2.14")                                      # a spare GPIO: expert only
+    tab.select_pin("DATA3.14")                                      # a spare GPIO: expert only
     assert not tab.drive1_btn.isEnabled()
     tab.expert_chk.setChecked(True)
     assert tab.drive1_btn.isEnabled()

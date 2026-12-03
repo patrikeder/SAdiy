@@ -3,7 +3,7 @@
 # high and low through sysfs GPIO (the same path hal/linux.py uses) and reads the level back from the PS GPIO
 # data register (DATA_2_RO, 0xE000A068). The readback passes through the IOBUF in the PL, so a PASS shows:
 #   - line number mapping 54 + n <-> bit n,   - the PL pin buffers follow the PS output enable and data.
-# It does NOT show that the pad sits on the right DATA2 pin: that needs a DMM or the DSLogic at the connector.
+# It does NOT show that the pad sits on the right DATA3 pin: that needs a DMM or the DSLogic at the connector.
 #
 #   sudo sh ~/sadiy/tools/ebaz_s4_readback.sh > /tmp/s4_readback.txt 2>&1
 #

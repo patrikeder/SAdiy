@@ -334,11 +334,11 @@ def sbc_rows_ebaz():
 
     return [
         dict(t="group", label="EMIO SPI0 to ADF4351 board"),
-        r("DATA2.18", "clk", "L"), r("DATA3.5", "data", "L"), r("DATA3.6", "le", "L", "spidev0.0"), r("DATA3.8", "ld", "L", "input"),
+        r("DATA3.11", "clk", "L"), r("DATA3.5", "data", "L"), r("DATA3.6", "le", "L", "spidev0.0"), r("DATA3.8", "ld", "L", "input"),
         dict(t="group", label="EMIO GPIO, optional CE"),
         r("DATA3.19", "ce", None, "module strapped high"),
         dict(t="group", label="EMIO I2C0 to PCF8574 (attenuator)"),
-        r("DATA3.7", "sda", "R"), r("DATA2.20", "scl", "R"),
+        r("DATA3.7", "sda", "R"), r("DATA3.9", "scl", "R"),
         dict(t="group", label="Ground and supply"),
         dict(t="sig", label="DATA3.3 / .4 / .12  GND", note="star point", kind="gnd", side=None, key=None),
         dict(t="sig", label="DATA3.1 / .2  VCC in", note="5 to 12 V, not used", kind="power", side=None, key=None),
@@ -468,18 +468,18 @@ def wiring_bbb(path: Path) -> None:
 def wiring_ebaz(path: Path) -> None:
     W = 1560
     svg = Svg(W, 900, "EBAZ4205 wiring (proposed)",
-              "3.3 V logic on the short connector of the adapter board (DATA3 balls plus DATA2-18 and DATA2-20). SPI0, I2C0 and the GPIO are Zynq EMIO signals routed to the pins in the bitstream. No on-chip ADC input.")
+              "3.3 V logic on the short connector of the adapter board (the 14 balls of DATA3). SPI0, I2C0 and the GPIO are Zynq EMIO signals routed to the pins in the bitstream. No on-chip ADC input.")
     legend(svg, 24, 76, ["spi", "gpio", "i2c", "gnd", "v33"])
     top = 110
     p1, bl = left_devices(svg, 40, top, adapter=True)
     sbc_x, sbc_w = 560, 380
-    sp, sb = card(svg, sbc_x, top, sbc_w, "EBAZ4205 (Zynq-7010)", "short connector (DATA3, DATA2-18, DATA2-20), sweepd runs here", sbc_rows_ebaz(),
+    sp, sb = card(svg, sbc_x, top, sbc_w, "EBAZ4205 (Zynq-7010)", "short connector (DATA3), sweepd runs here", sbc_rows_ebaz(),
                   fill="#e7f5ff", stroke="#1864ab")
     draw_left_wires(svg, sp, p1)
     att_bottom = attenuator_cards(svg, sp)
     y_bar = max(bl, sb, att_bottom) + 50
     ground_bus(svg, 20, 20, y_bar, [p1["gnd"]], [], sbc_x + sbc_w / 2, sb)
-    svg.text(24, y_bar + 40, "Supplies are not wired from the SBC. The pins of DATA1 (AD9226, later) and the rest of DATA2 and DATA3 are not used by the sweep: see ebaz-data1-pinout.svg, ebaz-data2-pinout.svg and ebaz-data3-pinout.svg.",
+    svg.text(24, y_bar + 40, "Supplies are not wired from the SBC. The AD9226 (DATA2) and the rest of DATA3 are not used by the sweep, DATA1 is unusable (HDMI terminations of the carrier): see ebaz-data1-pinout.svg, ebaz-data2-pinout.svg and ebaz-data3-pinout.svg.",
              size=11.5, fill=MUTED)
     svg.h = int(y_bar + 70)
     svg.save(path)
@@ -537,7 +537,7 @@ def hierarchy(path: Path) -> None:
         (30, "PCF8574 + PE4302", "6-bit attenuator, parallel control\nV1..V6 from a port expander", "i2c", "I2C", "v33", "3.3 V"),
         (365, "ADF4351 board", "LO synthesizer (eval board, 25 MHz osc.)\nSPI + lock-detect GPIO", "spi", "SPI + LD", "v5", "5 V jack"),
         (700, "Detector board (AD8318: dead)", "log detector, analog out via RC + clamp\nto BBB AIN0 only; not replaced", "analog", "analog in", "v5", "5 V"),
-        (1035, "AD9226 module (EBAZ PL only)", "12 bit ADC, 50 MS/s used, 50 ohm SMA in\n12 data + OTR in, clock out (DATA1)", "gpio", "DATA1 x14", "v5", "5 V"),
+        (1035, "AD9226 module (EBAZ PL only)", "12 bit ADC, 50 MS/s used, 50 ohm SMA in\n12 data + OTR in, clock out (DATA2)", "gpio", "DATA2 x14", "v5", "5 V"),
     ]
     for x, t, s_, kind, lab, rail, rtxt in kids:
         box(svg, x, cy, cw, ch, t, s_, badge=(rtxt, rail))
@@ -600,7 +600,7 @@ def rf_chain(path: Path) -> None:
     svg.label(mx - 330, iy - 40, "IF = 10.7 MHz (LO = RF + 10.7 MHz)", color=n)
     dy = 590
     dchain = [("IF low-pass x2", "30 MHz, 7th order Cheb.\n50 ohm SMA, 1-2 dB each", True, None),
-              ("AD9226 module", "12 bit, 50 MS/s, 50 ohm in\n10 Vpp = +24 dBm full scale", False, ("DATA1", "gpio")),
+              ("AD9226 module", "12 bit, 50 MS/s, 50 ohm in\n10 Vpp = +24 dBm full scale", False, ("DATA2", "gpio")),
               ("adc_fe (PL)", "clock, capture, OTR\ntie-off / traffic gen / pins", False, None),
               ("IF path (PL)", "NCO, mixer, CIC by R\nI^2 + Q^2 = digital RBW", False, None),
               ("Result memory", "4096 points -> sweepd\n(register map 1.3)", False, None)]
@@ -692,7 +692,7 @@ def netlist_md(sel: str = "all") -> str:
         L.append(f"| {dev} | {pin} | {tie} | {why} |")
     free = {"bbb": "- BBB: P9.11-P9.16, P8.7 to P8.19 and P8.26 (GPIO; the adapter board as drawn still routes P8.7-P8.12 to the PE4302 header), SPI1 (P9.28-31), AIN1-AIN6, UART1 (P9.24/26).",
             "rpi": "- RPi: SPI0 CE1 (pin 26), GPIO 17/27/22/23/24/25, UART (pins 8/10).",
-            "ebaz": "- EBAZ: DATA2.14 to 17, .13 and .19 are spare EMIO GPIO 0..5 (the former PE4302 lines); DATA2.5 to .9 and .11 and every free pin of DATA3 are spare PL IOs (not in the bitstream); DATA1 is the AD9226 module (Phase 4)."}
+            "ebaz": "- EBAZ: DATA3.14, .13, .15, .18, .17 and .20 are spare EMIO GPIO 0..5 (the former PE4302 lines); the other free pins of DATA3 are spare PL IOs (not in the bitstream); DATA2 is the AD9226 module (Phase 4); DATA1 carries nothing (HDMI terminations of the carrier)."}
     gnd = {"bbb": "- BBB: GND P9.1, P9.2, P9.43-46 and P8.1, P8.2; GNDA_ADC P9.34 (analog return of AIN0); ADC reference VDD_ADC P9.32 (1.8 V, do not load).",
            "rpi": "- RPi: GND pins 6, 9, 14, 20, 25, 30, 34, 39.",
            "ebaz": "- EBAZ: GND pins 3, 4 and 12 of each DATA connector; pins 1 and 2 are the board supply input (5 to 12 V), pin 10 is not connected on the EBAZ (the new adapter board puts 3.3 V there)."}
@@ -773,18 +773,16 @@ def gen_rpi_and_shared() -> list:
 
 def gen_ebaz() -> list:
     notes = {
-        "DATA2": ["The ADF4351 SPI clock (18) and the I2C0 clock (20, PCF8574 of the attenuator) are on this connector, on the adapter's short connector.",
-                  "The other control signals are on DATA3. SPI and I2C are hardware controllers of the Zynq PS wired to the pins in the bitstream:",
-                  "unlike a pin-muxed SBC they can not be turned into GPIO.",
-                  "EMIO GPIO line n is Linux GPIO 54 + n: spares 54..59 on pins 14, 15, 16, 17, 13, 19; CE = 60, LD = 61 (both on DATA3). Inputs until driven.",
-                  "Pins 13 to 17 and 19 carried the PE4302 inputs until 2026-11-25: take old wires to the PE4302 off before driving them.",
-                  "Pins 5, 6, 7, 8, 9 and 11 are spare PL IOs (the old adapter's LEDs and key are gone, no port is constrained there).",
+        "DATA2": ["The AD9226 module (Phase 4): 12 data bits, OTR and the clock, in the order of the module's header P2 (CLK 5, D0 6, D1 7, D2 8, D3 9, D4 11, ...).",
+                  "Built only with the ADC pads, so the default bitstream does not drive any of these pins. Pins 18 (L20) and 20 (L17) are also on the short connector: leave those two sockets unwired.",
+                  "Moved here from DATA1 on 2026-12-03: the carrier's HDMI socket terminates the DATA1 balls with 49.9 ohm to 3.3 V.",
                   "Pins 1 and 2 are the supply input (5 to 12 V): do not connect them. Pins 3, 4, 12 ground; pin 10 is NC on the EBAZ (3.3 V on the adapter)."],
-        "DATA1": ["The AD9226 module (Phase 4): 12 data bits, OTR and the clock, in the order of the module's header P2 (CLK 5, D0 6, D1 7, D2 8, D3 9, D4 11, ...).",
-                  "Built only with the ADC pads, so the default bitstream does not drive any of these pins.",
-                  "Pins 1 and 2 are the supply input, pins 3, 4 and 12 ground, pin 10 is NC on the EBAZ (3.3 V on the adapter)."],
-        "DATA3": ["ADF4351 SPI data (5), latch enable (6), lock detect (8), CE (19) and the I2C0 data line (7): the adapter's short connector.",
-                  "Pins 9, 11, 13 to 18 and 20 are spare PL IOs (the old adapter's display and keys are gone, no port is constrained there).",
+        "DATA1": ["No signal: the HDMI socket of the HelloFPGA carrier ties A20 B19 B20 C20 D19 D20 F19 F20 (and E19) to 3.3 V with 49.9 ohm; H16 / H17 are the carrier's UART, D18 its buzzer, H18 / K17 LEDs.",
+                  "Nothing is constrained here (gen_xdc.py refuses the HDMI balls). Pins 1 and 2 are the supply input, pins 3, 4 and 12 ground, pin 10 is NC on the EBAZ (3.3 V on the adapter)."],
+        "DATA3": ["The adapter's short connector: ADF4351 SPI data (5), latch enable (6), clock (11), lock detect (8), CE (19) and the I2C0 data (7) and clock (9) lines.",
+                  "SPI and I2C are hardware controllers of the Zynq PS wired to the pins in the bitstream: unlike a pin-muxed SBC they can not be turned into GPIO.",
+                  "EMIO GPIO line n is Linux GPIO 54 + n: spares 54..59 on pins 14, 13, 15, 18, 17, 20; CE = 60, LD = 61. Inputs until driven.",
+                  "Pins 13 to 15, 17, 18 and 20 carried the PE4302 inputs until 2026-11-25 (on DATA2): take old wires off before driving them. On the vendor carrier they may have a 10 kohm pull-up (keys): check with a meter.",
                   "Pins 1 and 2 are the supply input, pins 3, 4 and 12 ground, pin 10 is NC on the EBAZ (3.3 V on the adapter)."],
     }
     made = []

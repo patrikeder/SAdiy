@@ -16,10 +16,10 @@ from typing import Dict, Optional, Tuple
 from .drivers import pcf8574
 
 # One entry per SBC-to-board signal (what the PCF8574 drives is not one: see EXPANDER_LINKS). bbb is a P9 pin number or a string like "P8.7"; rpi is the physical
-# pin (None = not used there); ebaz is a pin id on the EBAZ4205 DATA connectors, "DATA2.18" (None = not used there;
+# pin (None = not used there); ebaz is a pin id on the EBAZ4205 DATA connectors, "DATA3.11" (None = not used there;
 # the balls are in zynq-ebaz/rtl/vivado/pins.toml, see pinmap_ebaz.py). mux is the `config-pin` mode of a bus pin, restored when it stops being a GPIO.
 NETS = [
-    dict(id="SYN_CLK", dev="ADF4351", dpin="CLK", kind="spi", dir="SBC to board", bbb=22, rpi=23, mux="spi_sclk", ebaz="DATA2.18",
+    dict(id="SYN_CLK", dev="ADF4351", dpin="CLK", kind="spi", dir="SBC to board", bbb=22, rpi=23, mux="spi_sclk", ebaz="DATA3.11",
          note="SPI mode 0, MSB first"),
     dict(id="SYN_DATA", dev="ADF4351", dpin="DAT", kind="spi", dir="SBC to board", bbb=18, rpi=19, mux="spi", ebaz="DATA3.5",
          note="32-bit words"),
@@ -39,7 +39,7 @@ NETS = [
          note="attenuator port expander (PE4302 behind it). BBB: I2C2 on the adapter board, which already has pull-ups (4.7k on the adapter not fitted)",
          note_bbb="attenuator port expander (PE4302 behind it). I2C2 on the adapter board, which already has pull-ups (4.7k on the adapter not fitted)",
          note_ebaz="attenuator port expander (PE4302 behind it). PS I2C0 through EMIO (/dev/i2c-0), pulled up inside the FPGA; the PL engine takes the bus while it owns the pins"),
-    dict(id="I2C_SCL", dev="PCF8574", dpin="SCL", kind="i2c", dir="SBC to board", bbb=19, rpi=5, mux="i2c", ebaz="DATA2.20",
+    dict(id="I2C_SCL", dev="PCF8574", dpin="SCL", kind="i2c", dir="SBC to board", bbb=19, rpi=5, mux="i2c", ebaz="DATA3.9",
          note="attenuator port expander. BBB: I2C2 on the adapter board; 100 kHz maximum",
          note_bbb="attenuator port expander. I2C2 on the adapter board; 100 kHz maximum",
          note_ebaz="attenuator port expander. PS I2C0 through EMIO (/dev/i2c-0), pulled up inside the FPGA; 100 kHz maximum"),

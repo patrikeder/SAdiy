@@ -38,7 +38,7 @@ def test_ebaz_only(gen, tmp_path):
         assert not OTHER_BBB.search(text), (name, OTHER_BBB.search(text).group(0))
     net = files["netlist-ebaz.md"]
     assert "DET_ADC" not in net and "ADC_GND" not in net          # nets this board does not have
-    assert "| SYN_CLK | ADF4351 | CLK | SBC to board | DATA2.18 L20  adf4351_clk |" in net
+    assert "| SYN_CLK | ADF4351 | CLK | SBC to board | DATA3.11 P20  adf4351_clk |" in net
 
 
 def test_bbb_only(gen, tmp_path):

@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="920" height="566" viewBox="0 0 920 566"><defs></defs>
-<rect x="0" y="0" width="920" height="566" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="512" viewBox="0 0 920 512"><defs></defs>
+<rect x="0" y="0" width="920" height="512" fill="#ffffff"/>
 <text x="24.0" y="34.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="22" text-anchor="start" font-weight="bold" fill="#212529">EBAZ4205 connector DATA2: pinout and use</text>
 <text x="24.0" y="58.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" text-anchor="start" font-weight="normal" fill="#6c757d">Highlighted pins are used by SAdiy. Odd pins left, even pins right as in the other pinouts; confirm pin 1 and the orientation on the board.</text>
 <rect x="24.0" y="76.0" width="16.0" height="16.0" rx="4" fill="#d0ebff" stroke="#1971c2" stroke-width="1.8"/>
@@ -40,23 +40,23 @@
 <rect x="416.0" y="170.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
 <text x="434.0" y="186.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">5</text>
 <rect x="30.0" y="170.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
-<text x="400.0" y="186.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">G20  PL IO, spare</text>
+<text x="400.0" y="186.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">G20  adc_clk (AD9226)</text>
 <rect x="468.0" y="170.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
 <text x="486.0" y="186.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">6</text>
 <rect x="512.0" y="170.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
-<text x="520.0" y="186.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#212529">J18  PL IO, spare</text>
+<text x="520.0" y="186.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#212529">J18  adc_d[0] (AD9226)</text>
 <rect x="416.0" y="195.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
 <text x="434.0" y="211.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">7</text>
 <rect x="30.0" y="195.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
-<text x="400.0" y="211.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">G19  PL IO, spare</text>
+<text x="400.0" y="211.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">G19  adc_d[1] (AD9226)</text>
 <rect x="468.0" y="195.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
 <text x="486.0" y="211.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">8</text>
 <rect x="512.0" y="195.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
-<text x="520.0" y="211.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#212529">H20  PL IO, spare</text>
+<text x="520.0" y="211.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#212529">H20  adc_d[2] (AD9226)</text>
 <rect x="416.0" y="220.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
 <text x="434.0" y="236.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">9</text>
 <rect x="30.0" y="220.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
-<text x="400.0" y="236.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">J19  PL IO, spare</text>
+<text x="400.0" y="236.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">J19  adc_d[3] (AD9226)</text>
 <rect x="468.0" y="220.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
 <text x="486.0" y="236.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">10</text>
 <rect x="512.0" y="220.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
@@ -64,48 +64,45 @@
 <rect x="416.0" y="245.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
 <text x="434.0" y="261.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">11</text>
 <rect x="30.0" y="245.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
-<text x="400.0" y="261.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">K18  PL IO, spare</text>
+<text x="400.0" y="261.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">K18  adc_d[4] (AD9226)</text>
 <rect x="468.0" y="245.0" width="36.0" height="22.0" rx="4" fill="#495057" stroke="#495057" stroke-width="1.2"/>
 <text x="486.0" y="261.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">12</text>
 <rect x="512.0" y="245.0" width="378.0" height="22.0" rx="4" fill="#e9ecef" stroke="#495057" stroke-width="0.8"/>
 <text x="520.0" y="261.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#212529">GND</text>
-<rect x="416.0" y="270.0" width="36.0" height="22.0" rx="4" fill="#e9ecef" stroke="#adb5bd" stroke-width="1.2"/>
-<text x="434.0" y="286.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#212529">13</text>
-<rect x="30.0" y="270.0" width="378.0" height="22.0" rx="4" fill="#ffffff" stroke="#adb5bd" stroke-width="0.8"/>
-<text x="400.0" y="286.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">K19  spare EMIO 4</text>
-<rect x="468.0" y="270.0" width="36.0" height="22.0" rx="4" fill="#e9ecef" stroke="#adb5bd" stroke-width="1.2"/>
-<text x="486.0" y="286.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#212529">14</text>
-<rect x="512.0" y="270.0" width="378.0" height="22.0" rx="4" fill="#ffffff" stroke="#adb5bd" stroke-width="0.8"/>
-<text x="520.0" y="286.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#212529">J20  spare EMIO 0</text>
-<rect x="416.0" y="295.0" width="36.0" height="22.0" rx="4" fill="#e9ecef" stroke="#adb5bd" stroke-width="1.2"/>
-<text x="434.0" y="311.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#212529">15</text>
-<rect x="30.0" y="295.0" width="378.0" height="22.0" rx="4" fill="#ffffff" stroke="#adb5bd" stroke-width="0.8"/>
-<text x="400.0" y="311.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">L16  spare EMIO 1</text>
-<rect x="468.0" y="295.0" width="36.0" height="22.0" rx="4" fill="#e9ecef" stroke="#adb5bd" stroke-width="1.2"/>
-<text x="486.0" y="311.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#212529">16</text>
-<rect x="512.0" y="295.0" width="378.0" height="22.0" rx="4" fill="#ffffff" stroke="#adb5bd" stroke-width="0.8"/>
-<text x="520.0" y="311.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#212529">L19  spare EMIO 2</text>
-<rect x="416.0" y="320.0" width="36.0" height="22.0" rx="4" fill="#e9ecef" stroke="#adb5bd" stroke-width="1.2"/>
-<text x="434.0" y="336.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#212529">17</text>
-<rect x="30.0" y="320.0" width="378.0" height="22.0" rx="4" fill="#ffffff" stroke="#adb5bd" stroke-width="0.8"/>
-<text x="400.0" y="336.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">M18  spare EMIO 3</text>
-<rect x="468.0" y="320.0" width="36.0" height="22.0" rx="4" fill="#1971c2" stroke="#1971c2" stroke-width="1.2"/>
+<rect x="416.0" y="270.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
+<text x="434.0" y="286.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">13</text>
+<rect x="30.0" y="270.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
+<text x="400.0" y="286.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">K19  adc_d[5] (AD9226)</text>
+<rect x="468.0" y="270.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
+<text x="486.0" y="286.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">14</text>
+<rect x="512.0" y="270.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
+<text x="520.0" y="286.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#212529">J20  adc_d[6] (AD9226)</text>
+<rect x="416.0" y="295.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
+<text x="434.0" y="311.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">15</text>
+<rect x="30.0" y="295.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
+<text x="400.0" y="311.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">L16  adc_d[7] (AD9226)</text>
+<rect x="468.0" y="295.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
+<text x="486.0" y="311.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">16</text>
+<rect x="512.0" y="295.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
+<text x="520.0" y="311.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#212529">L19  adc_d[8] (AD9226)</text>
+<rect x="416.0" y="320.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
+<text x="434.0" y="336.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">17</text>
+<rect x="30.0" y="320.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
+<text x="400.0" y="336.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">M18  adc_d[9] (AD9226)</text>
+<rect x="468.0" y="320.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
 <text x="486.0" y="336.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">18</text>
-<rect x="512.0" y="320.0" width="378.0" height="22.0" rx="4" fill="#d0ebff" stroke="#1971c2" stroke-width="1.2"/>
-<text x="520.0" y="336.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="bold" fill="#212529">L20  adf4351_clk   &gt;   ADF4351 CLK</text>
-<rect x="416.0" y="345.0" width="36.0" height="22.0" rx="4" fill="#e9ecef" stroke="#adb5bd" stroke-width="1.2"/>
-<text x="434.0" y="361.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#212529">19</text>
-<rect x="30.0" y="345.0" width="378.0" height="22.0" rx="4" fill="#ffffff" stroke="#adb5bd" stroke-width="0.8"/>
-<text x="400.0" y="361.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">M20  spare EMIO 5</text>
-<rect x="468.0" y="345.0" width="36.0" height="22.0" rx="4" fill="#0b7285" stroke="#0b7285" stroke-width="1.2"/>
+<rect x="512.0" y="320.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
+<text x="520.0" y="336.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#212529">L20  adc_d[10] (AD9226)</text>
+<rect x="416.0" y="345.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
+<text x="434.0" y="361.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">19</text>
+<rect x="30.0" y="345.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
+<text x="400.0" y="361.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="end" font-weight="normal" fill="#212529">M20  adc_d[11] (AD9226)</text>
+<rect x="468.0" y="345.0" width="36.0" height="22.0" rx="4" fill="#868e96" stroke="#868e96" stroke-width="1.2"/>
 <text x="486.0" y="361.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" text-anchor="middle" font-weight="bold" fill="#ffffff">20</text>
-<rect x="512.0" y="345.0" width="378.0" height="22.0" rx="4" fill="#c5f6fa" stroke="#0b7285" stroke-width="1.2"/>
-<text x="520.0" y="361.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="bold" fill="#212529">L17  i2c_scl   &gt;   PCF8574 SCL</text>
-<text x="24.0" y="394.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">The ADF4351 SPI clock (18) and the I2C0 clock (20, PCF8574 of the attenuator) are on this connector, on the adapter's short connector.</text>
-<text x="24.0" y="412.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">The other control signals are on DATA3. SPI and I2C are hardware controllers of the Zynq PS wired to the pins in the bitstream:</text>
-<text x="24.0" y="430.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">unlike a pin-muxed SBC they can not be turned into GPIO.</text>
-<text x="24.0" y="448.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">EMIO GPIO line n is Linux GPIO 54 + n: spares 54..59 on pins 14, 15, 16, 17, 13, 19; CE = 60, LD = 61 (both on DATA3). Inputs until driven.</text>
-<text x="24.0" y="466.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">Pins 13 to 17 and 19 carried the PE4302 inputs until 2026-11-25: take old wires to the PE4302 off before driving them.</text>
-<text x="24.0" y="484.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">Pins 5, 6, 7, 8, 9 and 11 are spare PL IOs (the old adapter's LEDs and key are gone, no port is constrained there).</text>
-<text x="24.0" y="502.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">Pins 1 and 2 are the supply input (5 to 12 V): do not connect them. Pins 3, 4, 12 ground; pin 10 is NC on the EBAZ (3.3 V on the adapter).</text>
+<rect x="512.0" y="345.0" width="378.0" height="22.0" rx="4" fill="#f1f3f5" stroke="#868e96" stroke-width="0.8"/>
+<text x="520.0" y="361.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#212529">L17  adc_otr (AD9226)</text>
+<text x="24.0" y="394.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">The AD9226 module (Phase 4): 12 data bits, OTR and the clock, in the order of the module's header P2 (CLK 5, D0 6, D1 7, D2 8, D3 9, D4 11, ...).</text>
+<text x="24.0" y="412.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">Built only with the ADC pads, so the default bitstream does not drive any of these pins. Pins 18 (L20) and 20 (L17) are also on the short connector: leave those two sockets unwired.</text>
+<text x="24.0" y="430.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">Moved here from DATA1 on 2026-12-03: the carrier's HDMI socket terminates the DATA1 balls with 49.9 ohm to 3.3 V.</text>
+<text x="24.0" y="448.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">Pins 1 and 2 are the supply input (5 to 12 V): do not connect them. Pins 3, 4, 12 ground; pin 10 is NC on the EBAZ (3.3 V on the adapter).</text>
 </svg>

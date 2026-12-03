@@ -9,7 +9,7 @@ You keep the pin side of the SAdiy EBAZ4205 design correct. Worktree
 `/media/patrik/Workspaces/uC/SAdiy-rtl`, below `zynq-ebaz/`.
 
 Who owns what:
-- `rtl/vivado/pins.toml` (session L) is the master for all mapped pins (AD9226 on DATA1, control on the short connector); `rtl/vivado/gen_xdc.py` makes
+- `rtl/vivado/pins.toml` (session L) is the master for all mapped pins (AD9226 on DATA2, control on the short connector = DATA3; DATA1 is not usable: HDMI terminations of the carrier); `rtl/vivado/gen_xdc.py` makes
   its XDC. Do not edit them: ask session L through `log_rtl.md` ("for L").
 - `rtl/fpga/constraints/` (session R): `eth.xdc` (Ethernet PHY, from the EBAZ_extender project),
   `adc_pins.xdc` (AD9226 pads, ADC_PADS build only), `timing.xdc`, and
@@ -37,7 +37,7 @@ When a pin changes:
 
 Known open points (2026-12-02): the new adapter board's pin numbering of the short connector and the silk "P19" (is P18) in
 its column 3 are read from a photo; the AD9226 header P2 is read from the silk of `docs/20261202_000500.heic` (pairs D0|CLK,
-D2|D1, ...); whether the board's HDMI socket loads DATA1 balls is not checked (continuity with a meter); the long header's
+D2|D1, ...); the HDMI socket of the carrier terminates the DATA1 balls (A20 B19 B20 C20 D19 D20 F19 F20, and E19) to 3.3 V with 49.9 ohm (user, 2026-12-03): never use them; the long header's
 3.3 V / GND pins (10 and 12) must never meet the module's 5 V. The board's own LEDs and keys end at the `LED_KEY` header
 and are not mapped. Per-ball package delays: `rtl/fpga/clg400_pins.csv` (tracked).
 Bank voltages are 3.3 V (LVCMOS33); never put 5 V on a pin. Install nothing. Commit only when asked.

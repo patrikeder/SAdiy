@@ -42,7 +42,7 @@ The status bar warns when the step is larger than RBW/2 (narrow signals read low
 
 ## Pins tab
 
-**Board.** The tab draws the EBAZ4205 (connectors DATA3, DATA2, DATA1; pin ids like `DATA2.14`). The BeagleBone Black was removed from the GUI on 2026-12-02 (user decision): there is no platform selector and no `--platform` option. If the `sweepd` it connects to runs on another platform, the GUI says so once and bench mode is refused.
+**Board.** The tab draws the EBAZ4205 (connectors DATA3, DATA2, DATA1; pin ids like `DATA3.14`). The BeagleBone Black was removed from the GUI on 2026-12-02 (user decision): there is no platform selector and no `--platform` option. If the `sweepd` it connects to runs on another platform, the GUI says so once and bench mode is refused.
 
 For wiring tests on the EBAZ4205. Everything goes through `sweepd`, so it works from a PC against a remote board. With `--sim` it drives a fake board; the top of the tab says SIMULATED.
 
@@ -61,7 +61,7 @@ Without the board:
 python -m sadiy.ui.sa_gui --sim                                  # the EBAZ board drawing against a simulated sweepd (try the whole tab)
 python -m sadiy.server.sweepd --sim --platform ebaz &            # the same without a GUI, then
 python -m sadiy.ui.sa_gui --host 127.0.0.1 --connect
-python tools/bringup.py --platform ebaz gpio-map                 # DATA2 pin, EMIO number and Linux GPIO number of every net
+python tools/bringup.py --platform ebaz gpio-map                 # DATA3 pin, EMIO number and Linux GPIO number of every net
 ```
 
 Other scripts that run on the board: `zynq-ebaz/sw/tools/ebaz_s4_readonly.sh` and `ebaz_s4_readback.sh` (EMIO and pad levels), and the checklist in `zynq-ebaz/docs/ebaz-bringup.md`. Deployment to the board: `zynq-ebaz/sw/deploy/README.md`. The EBAZ's address is the one on its Ethernet port.
@@ -69,10 +69,10 @@ Other scripts that run on the board: `zynq-ebaz/sw/tools/ebaz_s4_readonly.sh` an
 What is particular to the EBAZ4205, all visible in the tab:
 
 - A **View** selector (EBAZ4205 only) switches the left part between the **Adapter board** (default: the picture `zynq-ebaz/docs/pinmap-adapter.svg` made by `rtl/scripts/gen_pinmap.py`: the board's parts and its connectors with the signals, FPGA ball and bank for each; re-read from the file at each start of the GUI; drawn on the window's own colours, not on a white page: the file's white background is left out and its plain text takes the window's text colour; pins are clickable here too: a click on a circle or label selects the pin, as in the connectors view, the selected one gets a red frame, and the regions are read from the picture itself, so a regenerated picture keeps working) and the **Connectors** drawing described next, where pins are clicked. Power and ground pins and NC have no region there; choose those in the connectors view. Without the file (a GUI started away from the checkout) the connectors drawing is shown and the selector is hidden. Qt's SVG module is not needed: without it (a PyQt6 on Raspberry Pi OS has none unless `python3-pyqt6.qtsvg` is installed) the same picture is painted by hand from the shapes in the file (`bench_core.adapter_shapes`), looking almost the same. The BeagleBone has no such picture.
-- The drawing shows DATA3 and DATA2 (the signals of the adapter's short connector and the spare GPIO; pins without a net are shown only, they can not be driven here) and DATA1 (AD9226, shown only) with lines to the PCF8574 and the ADF4351. There is no AIN0 and no on-chip ADC, so the Raw access page has no ADC box.
-- No pin mux: SPI (DATA2.18, DATA3.5, .6) and I2C (DATA2.20, DATA3.7) are wired to the PS in the bitstream, so they can not be driven as GPIO and **Back to bus** is not needed. SYN_CE (DATA3.19) and lock detect (DATA3.8, read only) are EMIO GPIO and work as on the BBB. The former PE4302 pins DATA2.14 to .17, .13 and .19 are spare EMIO GPIO.
+- The drawing shows DATA3 (the signals of the adapter's short connector and the spare GPIO), DATA2 (AD9226, shown only) and DATA1 (no signal: the carrier's HDMI terminations; shown only); pins without a net can not be driven here with lines to the PCF8574 and the ADF4351. There is no AIN0 and no on-chip ADC, so the Raw access page has no ADC box.
+- No pin mux: SPI (DATA3.11, DATA3.5, .6) and I2C (DATA3.9, DATA3.7) are wired to the PS in the bitstream, so they can not be driven as GPIO and **Back to bus** is not needed. SYN_CE (DATA3.19) and lock detect (DATA3.8, read only) are EMIO GPIO and work as on the BBB. The former PE4302 pins DATA3.14, .13, .15, .18, .17 and .20 are spare EMIO GPIO.
 - Pin ids are `DATA<n>.<pin>`; the pin page shows the FPGA ball in the name, `GPIO: EMIO n (Linux line 54 + n)` and the adapter pin it goes to.
-- **Expert** unlocks only the six spare EMIO pins DATA2.14 to .17, .13 and .19 (do not drive them while old attenuator wires are still connected). Every other connector pin without a net is display-only.
+- **Expert** unlocks only the six spare EMIO pins DATA3.14, .13, .15, .18, .17 and .20 (do not drive them while old attenuator wires are still connected). Every other connector pin without a net is display-only.
 
 **Enter bench mode** takes over the pins, after asking to stop a running sweep. All lines start safe: PE4302 at 31.5 dB, RF outputs off. **Leave bench mode** returns to the safe state, and so do disconnecting, closing the window, a hardware error, or 5 s without contact with the GUI. Press Run afterwards to sweep again; Run is refused while bench mode is on.
 
@@ -84,7 +84,7 @@ What is particular to the EBAZ4205, all visible in the tab:
 |---|---|
 | Wired to a board input | drive, after a confirm the first time per pin |
 | Lock detect, ADC inputs | read only |
-| Free GPIO (EBAZ: the six spare EMIO pins DATA2.13 to .17 and .19) | locked until **Expert** is ticked |
+| Free GPIO (EBAZ: the six spare EMIO pins DATA3.13, .14, .15, .17, .18 and .20) | locked until **Expert** is ticked |
 | Spare PL IOs without a net, power, ground, NC | nothing, display only |
 
 On the BBB, SPI and I2C pins can be driven as GPIO for a wiring check where the image has `config-pin`; otherwise (and always on the EBAZ4205) they stay on their bus and the request is refused (check them with hardware SPI frames and an I2C read instead). This switches their mux with `config-pin`, and they return to the bus when a raw command needs them or with **Back to bus**.
