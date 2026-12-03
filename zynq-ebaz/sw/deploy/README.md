@@ -102,6 +102,19 @@ Fallback if the Ethernet link does not come back after the runtime load: boot wi
 The current `images/linux/BOOT.BIN` of the PetaLinux project already is that (R's 2026-11-15 00:03 engine XSA), so no runtime
 load is needed to get the engine (map 1.2 since the rebuild of 2026-11-15; a card written before has map 1.0, enough for `--bench-only` only); the Phase 1 files are in `images/phase1-backup/`. Rebuild when the bitstream changes.
 
+## Update the rootfs without reflashing: `deploy_rootfs_delta.sh`
+
+After a PetaLinux rebuild, this brings a running board (or its rootfs partition mounted on the PC) up to date with the new `images/linux/rootfs.tar.gz` (`ROOTFS=` names another archive).
+
+```
+sh_dir=zynq-ebaz/sw/deploy
+$sh_dir/deploy_rootfs_delta.sh <ebaz-ip>            # dry run: lists what is missing or differs
+$sh_dir/deploy_rootfs_delta.sh <ebaz-ip> --apply    # installs it, asks for the board's sudo password
+$sh_dir/deploy_rootfs_delta.sh --root <dir>         # card in the PC; with --apply run as root through sudo
+```
+
+It adds and replaces files in `bin`, `sbin`, `lib`, `usr`, only adds missing files in `/etc`, deletes nothing and leaves `home`, `var`, `opt`, `root` alone. `/lib/modules` is compared only with `--with-modules` (use it when `image.ub` is replaced too). `BOOT.BIN`, `image.ub` and `boot.scr` are copied to the boot partition by hand. Tried only on a copy of the rootfs on the PC (2026-12-03), not against a board.
+
 ## Python code is not in the image: deploy it
 
 The rootfs has the interpreter and the modules (python3 3.12, tomllib, pyzmq, numpy, spidev, libgpiod) but none
