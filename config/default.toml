@@ -55,8 +55,9 @@ cic_r = "auto"            # decimation of the IF filter. "auto": its 3 dB width 
                           # missed. A number fixes the width.
 skip = 4                  # filter outputs dropped at the start of a point
 full_scale_dbm = 24.0     # level at the module input for ADC full scale: 10 Vpp into 50 ohm, from the listing (VERIFY)
-chain_gain_db = 0.0       # net gain, analyzer input to ADC module input, fixed attenuators included (NOT MEASURED: until it
-                          # is, the displayed dBm are the levels at the ADC input plus the PE4302 setting)
+chain_gain_db = 8.0       # net gain, analyzer input to ADC module input, fixed attenuators included. Measured 2026-12-05
+                          # at 100 MHz only, PE4302 at 0 dB, SI5351 source read on a scope: about +-1 dB. Measure again
+                          # after any change in the chain (attenuator, filter, amplifier)
 floor_dbm = -53.0         # at the ADC input, at or below: flagged "at floor". A rough hint: the noise follows the filter width
                           # (model: about -53 dBm at r 23, -58 at r 217, -61 at r 1000; VERIFY)
 max_dbm = 23.0            # at or above, or on the ADC's over-range bit: flagged "overload"
