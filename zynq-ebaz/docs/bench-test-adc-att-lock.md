@@ -72,7 +72,7 @@ Also try: Apply twice in a row (must stay locked), and Apply a new frequency whi
 
 ## 4. After
 
-**Leave bench mode** (or close the GUI: the lines go back to safe), stop `sweepd` with Ctrl-C. To sweep again run `./sweep.sh` (needs register map 2.x in the PL; with no detector there is nothing to measure yet).
+**Leave bench mode** (or close the GUI: the lines go back to safe), stop `sweepd` with Ctrl-C. To sweep again run `./sweep.sh` (needs register map 2.x in the PL; since 2026-12-04 the detector is the AD9226, `[platform] detector = "ad9226"`, which needs the bitstream with the ADC pads).
 
 ## Send back
 

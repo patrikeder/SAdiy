@@ -365,6 +365,12 @@ class Sweepd:
 
     def shutdown(self) -> None:
         self._leave_virtual("sweepd is stopping")
+        close = getattr(getattr(self.engine, "offload", None), "close", None)    # e.g. stops the ADC clock of the EBAZ
+        if close is not None:
+            try:
+                close()
+            except Exception as exc:        # the bench lines still have to go back to safe
+                log.warning("closing the sweep engine failed: %s", exc)
         if self.bench is not None:
             self.bench.close("sweepd is stopping")
 
@@ -400,7 +406,8 @@ class Sweepd:
             p_dbm = self.engine.run(self._points, st["atten_db"])
         used_atten = self.engine.last_atten_db
         if st["auto_atten"]:
-            st["atten_db"] = next_atten_db(self.engine.last_peak_det_dbm, used_atten)
+            st["atten_db"] = next_atten_db(self.engine.last_peak_det_dbm, used_atten,
+                                           target_det_dbm=self.engine.detector.target_dbm)
         step_hz = (st["stop_hz"] - st["start_hz"]) / (int(st["points"]) - 1)
         frame = protocol.encode_frame(self.seq, st["start_hz"], step_hz, used_atten, p_dbm, self.engine.last_flags,
                                        image_reject=bool(st["image_reject"]), ideal=self._virtual_ideal())

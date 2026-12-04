@@ -249,3 +249,8 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 ## 2026-12-03 PetaLinux image with the ADC_PADS bitstream
 - R relayed the user's request. XSA = main's `build/fpga/ebaz_sadiy.xsa` (md5 309fc2b8…), copied to `xsa/ebaz_sadiy_20261203_2042_adcpads.xsa`; 0 errors. `BOOT.BIN` md5 2a0919fbb7a0ccf32603ad2b97565f97 carries that bitstream (bit md5 a10b1ed0…, checked in the file): **G20 = adc_clk output from power-up, the rest of the AD9226 block inputs.**
 - `image.ub`, `system.dtb`, `boot.scr` are byte-identical to the no-pads build; `strace`, `tcpdump`, `file` are still in the rootfs. Previous outputs: `images/linux/previous-20261203-noadc/`. Not on the board yet.
+
+## 2026-12-04 AD9226 detector for the sweep (L and R, on the user's word)
+- User saw a sawtooth from `./sweep.sh`: the PL test ramp, the only detector the backend had.
+- L side: `core/sweep.py` takes dBm from an offload with `level_unit = "dbm"` and flags `last_overrange`; `Detector.target_dbm` / `from_level_config`; `Sweepd.shutdown` calls `offload.close()`; `config/default.toml` `[platform] detector = "ad9226"` and `[ad9226]`.
+- Checked in a scratch copy with R's uncommitted tree: 1026 tests; `Sweepd.step` on the PlModel shows the ADC-input level plus the PE4302 setting, over-range flags and auto-ranges, `FE_CFG.enable` clears on shutdown. Not on the board.

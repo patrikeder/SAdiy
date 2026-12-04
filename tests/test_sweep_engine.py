@@ -192,3 +192,42 @@ def test_flag_bits_are_distinct():
     bits = [FLAG_UNLOCKED, FLAG_OVERRANGE, FLAG_UNDERRANGE, FLAG_OUTLIER]
     assert len(set(bits)) == 4 and all(math.log2(b).is_integer() for b in bits)
     assert sweep.FLAGS_UNRELIABLE == FLAG_UNLOCKED | FLAG_OVERRANGE
+
+
+class DbmOffload:
+    """An offload that measures power itself: levels in dBm, over-range per point."""
+    level_unit = "dbm"
+
+    def __init__(self, levels, overrange=None, unlocked=None):
+        self.levels, self.last_overrange = list(levels), overrange
+        self.unlocked = unlocked or [False] * len(self.levels)
+
+    def run_points(self, pts, atten_db, n_avg):
+        return list(self.levels), list(self.unlocked), 6.0
+
+
+def dbm_engine(offload):
+    det = Detector.from_level_config({"floor_dbm": -50.0, "max_dbm": 23.0, "target_dbm": 12.0})
+    return SweepEngine(FakeSynth(), FakeAtten(), None, det, Cal(default_gain_db=10.0), offload=offload)
+
+
+def test_dbm_offload_levels_are_not_converted_from_volts():
+    eng = dbm_engine(DbmOffload([-20.0, 0.0, 12.5]))
+    out = eng.run(points(3), 6.0)
+    assert list(out) == pytest.approx([-24.0, -4.0, 8.5])          # level - gain 10 + attenuator 6
+    assert eng.last_peak_det_dbm == pytest.approx(12.5)
+    assert list(eng.last_flags) == [0, 0, 0]
+
+
+def test_dbm_offload_flags_clipping_range_and_lock():
+    off = DbmOffload([-10.0, 23.0, -50.0, -10.0], overrange=[True, False, False, False],
+                     unlocked=[False, False, False, True])
+    eng = dbm_engine(off)
+    eng.run(points(4), 6.0)
+    assert list(eng.last_flags) == [FLAG_OVERRANGE, FLAG_OVERRANGE, FLAG_UNDERRANGE, FLAG_UNLOCKED]
+    assert (eng.last_stats.overrange, eng.last_stats.underrange, eng.last_stats.unlocked) == (2, 1, 1)
+
+
+def test_dbm_offload_with_a_wrong_overrange_length_fails():
+    with pytest.raises(RuntimeError, match="over-range"):
+        dbm_engine(DbmOffload([0.0, 0.0, 0.0], overrange=[False])).run(points(3), 0.0)
