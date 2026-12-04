@@ -1,6 +1,10 @@
 # STATUS (session L, Linux) - 2026-11-14
 
-## Update 2026-12-04: AD9226 detector for the sweep (with R), not run on the board (newest)
+## Update 2026-12-05: the AD9226 sweep works on the board (newest)
+- User bench: swept a 100 MHz signal, "It works". Trace `trace-20261205-000839_100M.csv` (main checkout, not in git; 98..102 MHz, 736 points, 5.4 kHz step, att 0 dB): peak -4.4 dBm at 99.997 MHz (-20 dB points centred on 100.000 MHz), -3 dB width 22..27 kHz (CIC R 1000 gives 26 kHz), floor median -60.6 dBm (model -61), about 56 dB below the peak.
+- Open: level accuracy (`chain_gain_db` = 0, source level not known), OTR / over-range, filter and auto-range at wide spans, attenuator.
+
+## Update 2026-12-04: AD9226 detector for the sweep (with R), not run on the board then
 - Cause of the user's sawtooth: `sweepd` only had the engine's test ramp as detector. New: `[platform] detector = "ad9226"` (now in `config/default.toml`; `--test-ramp` still forces "test"), settings in `[ad9226]`.
 - L: an offload with `level_unit = "dbm"` / `last_overrange` (core/sweep.py), `Detector.from_level_config`, auto-range target per detector, `Sweepd.shutdown` closes the engine. R: `sadiy_ebaz` (front end, IF path, `cic_r = "auto"`). Combined tree: 1026 tests, end-to-end on the PL model.
 - User bench: the 10 MHz low-pass is replaced by a 30 MHz one; fixed attenuators on the RF input and the ADC input (values not told).
