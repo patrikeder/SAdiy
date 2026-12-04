@@ -6,8 +6,12 @@ spidev, GPIO or I2C device of Linux is needed, and the engine owns the pins and 
 runs.
 
 Detector source, `[platform] detector`:
-  "test"  (default) the test generator of the PL (DET_CFG.src = 1): a ramp, no RF. The ADS1115 is gone (map 2.0);
-          the detector of the real chain will be the IF path behind the AD9226 front end (not wired yet).
+  "test"   (default when the key is missing) the test generator of the PL (DET_CFG.src = 1): a ramp, no RF.
+  "ad9226" the AD9226 module on the pins (bitstream built with SADIY_ADC_PADS=1) through the IF path at [rf] if_hz.
+           Settings in [ad9226]: div, phase (ADC clock and capture), cic_r ("auto" =
+           resolution bandwidth about the point spacing, or a number), skip (filter), full_scale_dbm (level of a
+           full-scale sine at the module input), chain_gain_db (analyzer input -> module input). The sweep returns
+           levels in dBm at the module input (`offload_sweep.IfSweep`); n_avg = filter outputs summed per point.
 
 PCF8574 (`[attenuator]`): `pcf8574_address` (default "auto": the first of `drivers.pcf8574.SEARCH_ADDRESSES` that
 acknowledges; or one address), `pcf8574_backlight` (P3, default 1 = LED on).
@@ -29,13 +33,13 @@ from sadiy.drivers import pcf8574
 from sadiy.drivers.pe4302 import PE4302, STEP_DB
 from sadiy.hal.base import GpioLine, SpiBus
 
-from ..offload_sweep import OffloadSweep
+from ..offload_sweep import IfSweep, OffloadSweep
 from ..platform import Capabilities
-from ..reg_offload import SRC_TEST, RegOffload
+from ..reg_offload import SRC_STREAM, SRC_TEST, RegOffload
 from ..regmap_toml import REGS
 
 log = logging.getLogger("sadiy.ebaz_pl")
-DETECTORS = {"test": SRC_TEST}
+DETECTORS = {"test": SRC_TEST, "ad9226": SRC_STREAM}
 REMOVED_DETECTORS = ("pl", "ps")         # the ADS1115 (PL reader or Linux) until register map 1.3
 
 
@@ -88,10 +92,13 @@ class PlAttenPort:
 class PlAdc(Adc):
     """Detector volts through the engine's sampler (whatever source it is set to)."""
 
-    def __init__(self, offload: RegOffload) -> None:
+    def __init__(self, offload: RegOffload, volts_unavailable: str = "") -> None:
         self._offload = offload
+        self.volts_unavailable = volts_unavailable
 
     def read_volts(self, n: int = 1) -> float:
+        if self.volts_unavailable:
+            raise RuntimeError(f"detector {self.volts_unavailable!r} has no volts: it measures inside a sweep only")
         return self._offload.counts_to_volts(self._offload.read_detector(n))
 
 
@@ -129,7 +136,7 @@ class EbazPlPlatform:
             log.info("PCF8574 at I2C address 0x%02X", found)
         self._spi = PlSpi(o)
         self._port = PlAttenPort(o, reg_read)
-        self._adc = PlAdc(o)
+        self._adc = PlAdc(o, "ad9226" if detector == "ad9226" else "")
 
     def synth_link(self) -> PlSpi:
         return self._spi
@@ -189,13 +196,25 @@ def engine_on(plat: EbazPlPlatform, cfg: dict, *, sleep: Callable[[float], None]
     active_high = bool(att.get("active_high", True))
     atten = PE4302(plat.atten_port(), att["weights_db"], active_high)
     steps = [int(round(w / STEP_DB)) for w in att["weights_db"]]
-    offload = OffloadSweep(plat.offload(), synth, steps, active_high, atten=None)
     sw = cfg["sweep"]
     # the PL does the settling: its T_SETTLE_US register follows [sweep] settle_s
     settle_us = max(1, int(round(float(sw.get("settle_s", 0.0005)) * 1e6)))
     plat.offload()._wr(REGS["T_SETTLE_US"].offset, settle_us)
-    det = Detector.from_config(cfg["detector"])
-    return SweepEngine(synth, atten, plat.detector(), det, Cal(default_gain_db=cfg["cal"]["default_gain_db"]),
+    if plat.detector_kind == "ad9226":
+        adc = cfg.get("ad9226", {})
+        offload = IfSweep(plat.offload(), synth, steps, active_high, atten=None, if_hz=float(rf["if_hz"]),
+                          div=int(adc.get("div", 2)), phase=int(adc.get("phase", 1)),
+                          cic_r=adc.get("cic_r", "auto"), skip=int(adc.get("skip", 4)),
+                          full_scale_dbm=float(adc.get("full_scale_dbm", 24.0)))
+        det = Detector.from_level_config(adc)
+        cal = Cal(default_gain_db=float(adc.get("chain_gain_db", 0.0)))
+        log.info("AD9226: %.3g MS/s, IF %.4g MHz, CIC R %s", offload.fs_hz / 1e6, offload.if_hz / 1e6,
+                 "from the point spacing" if offload.auto_r else offload.cic_r)
+    else:
+        offload = OffloadSweep(plat.offload(), synth, steps, active_high, atten=None)
+        det = Detector.from_config(cfg["detector"])
+        cal = Cal(default_gain_db=cfg["cal"]["default_gain_db"])
+    return SweepEngine(synth, atten, plat.detector(), det, cal,
                        averages=sw["averages"], settle_s=0.0, sleep=lambda s: None, offload=offload,
                        lock=plat.lock_detect(), combine_method=sw.get("combine", "median"),
                        outlier_db=float(sw.get("outlier_db", 3.0)), lock_retries=int(sw.get("lock_retries", 2)))

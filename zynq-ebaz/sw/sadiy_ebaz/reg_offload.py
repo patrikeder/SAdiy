@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Callable, Optional, Sequence
+from typing import Callable, Optional, Sequence, Tuple
 
 from .platform import OffloadResult, TableEntry
 from .regmap_toml import REGS
@@ -186,6 +186,32 @@ class RegOffload:
                 raise TimeoutError(f"attenuator did not reach 0x{levels & 0x3F:02X} (ATT_STAT.levels 0x{att['levels']:02X})")
             self._sleep(min(self._poll_s, 0.0005))
 
+    # ---- IF path on the ADC front end (rtl-spec.md sections 8c, 8d) ----------------------------------------------
+    def configure_if(self, *, nco_inc: int, cic_r: int, cic_shift: int, cic_skip: int, adc_div: int = 2,
+                     adc_phase: int = 1) -> None:
+        """ADC clock on, capture from the pins, and the stream of the front end into the IF path with one fixed IF.
+        Writes every register this mode depends on, so it also undoes what the self-test or the virtual spectrum set.
+        FE_CFG is only written when it differs (a running clock is left alone). Only while idle."""
+        fe, d, cic = REGS["FE_CFG"].fields, REGS["DET_CFG"].fields, REGS["IF_CIC"].fields
+        fe_cfg = fe["enable"].put(1) | fe["src"].put(2) | fe["div"].put(adc_div) | fe["phase"].put(adc_phase)
+        if self._rd(_off("FE_CFG")) != fe_cfg:
+            self._wr(_off("FE_CFG"), fe_cfg)
+        self._wr(_off("DET_CFG"), d["mode"].put(1) | d["src"].put(SRC_STREAM) | d["stream"].put(0))
+        self._wr(_off("IF_NCO"), nco_inc)
+        self._wr(_off("IF_NCO_STEP"), 0)
+        self._wr(_off("IF_CIC"), cic["r"].put(cic_r) | cic["shift"].put(cic_shift) | cic["skip"].put(cic_skip))
+
+    def stop_adc_clock(self) -> None:
+        """FE_CFG.enable = 0: adc_clk pin low (a soft reset does not do this)."""
+        self._wr(_off("FE_CFG"), self._rd(_off("FE_CFG")) & ~REGS["FE_CFG"].fields["enable"].mask)
+
+    def fe_codes(self, reads: int = 64) -> Tuple[bool, list]:
+        """(the sample counter moved, [(raw code, OTR)] of `reads` looks at FE_STAT)."""
+        fields = REGS["FE_STAT"].fields
+        words = [self._rd(_off("FE_STAT")) for _ in range(max(2, reads))]
+        counts = {fields["count"].get(w) for w in words}
+        return len(counts) > 1, [(fields["last_code"].get(w), fields["last_otr"].get(w)) for w in words]
+
     # ---- SweepOffload -----------------------------------------------------------------------------------------
     def upload(self, entries: Sequence[TableEntry]) -> None:
         if len(entries) > self.max_entries:
@@ -251,6 +277,12 @@ class RegOffload:
         from the timing registers. Used as the minimum timeout when the PL takes the samples itself."""
         us = lambda name: self._rd(_off(name)) & 0xFFFFF  # noqa: E731
         sample_us = 1.0
+        d = REGS["DET_CFG"].fields
+        if d["mode"].get(self._rd(_off("DET_CFG"))):    # IF path: n_avg counts decimated outputs, plus the skipped ones
+            cic, fe = REGS["IF_CIC"].fields, REGS["FE_CFG"].fields
+            w = self._rd(_off("IF_CIC"))
+            sample_us = max(1, cic["r"].get(w)) * max(2, fe["div"].get(self._rd(_off("FE_CFG")))) / (self.clk_hz / 1e6)
+            n_avg += cic["skip"].get(w)
         div = max(4, _fld("ATT_I2C_DIV", "div").get(self._rd(_off("ATT_I2C_DIV"))))
         att_us = I2C_BITS_PER_ATT * 4 * div / (self.clk_hz / 1e6) + (self._rd(_off("T_ATT_GAP_CYC")) & 0xFFFF) / (self.clk_hz / 1e6)
         per_point = us("T_MIN_US") + us("T_LOCK_TIMEOUT_US") + us("T_SETTLE_US") + n_avg * sample_us

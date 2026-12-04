@@ -95,6 +95,8 @@ def cic_response(offset_hz: float, fs_hz: float, r: int) -> float:
 class VirtualSweep:
     """`run_points(points, atten_db, n_avg)` like `OffloadSweep`, with the generator and the IF path as the source."""
 
+    level_unit: Optional[str] = None         # "dbm": return the detector level itself, as `IfSweep` does
+
     def __init__(self, offload: RegOffload, detector, cal, *, config: Optional[SpectrumConfig] = None,
                  peaks_dbm: Optional[Sequence[Peak]] = None, floor_dbm: Optional[float] = None) -> None:
         cfg = config or SpectrumConfig()
@@ -252,7 +254,8 @@ class VirtualSweep:
             level = cfg.ref_dbm + 10.0 * math.log10(max(power, 1e-9) / p_full)
             level = max(MIN_DBM, min(MAX_DBM, level))
             p_det = level + self.cal.gain_db(pt.f_rf_hz) - atten
-            volts.append(det.divider_ratio * det.volts_from_dbm(p_det))
+            volts.append(p_det if self.level_unit == "dbm" else det.divider_ratio * det.volts_from_dbm(p_det))
+        self.last_overrange = [False] * n_points
         return volts, [False] * n_points, atten
 
     # ---- what the last sweep should look like -----------------------------------------------------------------------

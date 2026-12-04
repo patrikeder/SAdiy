@@ -5,7 +5,7 @@ Only types and pure functions here: no hardware access, no register map. The tab
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable, List, Optional, Protocol, Sequence, runtime_checkable
 
 from sadiy.drivers.adc import Adc
@@ -19,6 +19,7 @@ W1_USED_MASK = ATT_MASK | (1 << SPI_EN_BIT) | (1 << ATT_EN_BIT) | (1 << MEASURE_
 # Result word (section 5)
 SUM_MASK = 0x0FFF_FFFF
 UNLOCKED_BIT = 31
+OVERRANGE_BIT = 30                  # IF path only (DET_CFG.mode = 1): stream over-range or saturation
 
 
 @dataclass(frozen=True)
@@ -57,13 +58,15 @@ class OffloadResult:
     aborted: bool = False
     err_table: bool = False
     err_lock: bool = False          # at least one point timed out (also true when `unlocked` has a True)
+    overrange: List[bool] = field(default_factory=list)   # per point; IF path only (there `sums` are its 28-bit floats)
 
     @classmethod
     def from_result_words(cls, words: Sequence[int], n_avg: int, aborted: bool = False,
                           err_table: bool = False, err_lock: Optional[bool] = None) -> "OffloadResult":
         unlocked = [bool(w >> UNLOCKED_BIT & 1) for w in words]
         return cls(sums=[w & SUM_MASK for w in words], unlocked=unlocked, n_avg=n_avg, aborted=aborted,
-                   err_table=err_table, err_lock=any(unlocked) if err_lock is None else err_lock)
+                   err_table=err_table, err_lock=any(unlocked) if err_lock is None else err_lock,
+                   overrange=[bool(w >> OVERRANGE_BIT & 1) for w in words])
 
 
 @dataclass(frozen=True)

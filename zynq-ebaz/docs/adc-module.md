@@ -64,6 +64,9 @@ Consequences:
 
 ### 3a. A 10 MHz low-pass module in front of the ADC (user, 2026-12-01)
 
+**Superseded 2026-12-04 (user):** this module is replaced by a 30 MHz low-pass; the IF stays at 10.7 MHz. Fixed attenuators
+were added at the RF input and at the ADC input (values not recorded here).
+
 The user added a 10 MHz low-pass module before the ADC and can add one more 30 MHz module if needed. The module's type is
 not recorded; the ideal numbers below assume the same class as the 30 MHz one (7th order Chebyshev, 1 dB ripple, cutoff =
 ripple edge; if the 10 MHz is the -3 dB point the values are about 2.5 dB worse at 10.7 MHz). Ideal attenuation, real modules

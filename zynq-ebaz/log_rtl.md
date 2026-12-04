@@ -24,6 +24,20 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 **2026-11-25: register map 2.0 built (not on the board): PE4302 through a PCF8574 on the I2C bus, ADS1115 reader and direct PE4302 pins removed; xsim, pytest (1007), lint pass; bitstream timing met. Map 1.3 ran on the board on 2026-11-24 (`fe` 19/19, `lock adc` with a real ADF4351 LD, virtual spectrum). Not tested: map 2.0 on the board, a real PCF8574, the AD9226 module and its pins, RF through the chain.**
 
+## 2026-12-04 AD9226 on the board; sweep detector "ad9226" written (not run on the board)
+
+- **Board (user, `pl_bringup.py adc`, BOOT.BIN with the ADC_PADS bitstream, new pin map):** terminated input mean 2043,
+  rms 0.8 codes. 1 MHz on a High-Z generator: 600 mVpp -> span 126, 2 Vpp -> span 407, every code in the span present,
+  IF path tone 61 dB over the null, 11 / 11. Full scale about 10 Vpp **if** the module input is 50 ohm (scope check open).
+  PCF8574 found at 0x23. Open: order of D8..D10 (needs about 6 Vpp), OTR line never driven high on purpose (flag seen
+  once in a 1 kHz run, clear since). The sweep showed the PL test ramp only: the backend had no ADC detector.
+- **Software (user: build it, with L):** `[platform] detector = "ad9226"` -> `offload_sweep.IfSweep` (levels in dBm at the
+  module input, `last_overrange`, registers written every sweep, clock off on `close` / `safe_state`, log error for a
+  front end without pads or without data). `OffloadResult.overrange`, `RegOffload.configure_if` / `fe_codes`, IF-mode
+  timeout estimate, virtual spectrum returns dBm there. `tests/test_if_sweep.py`; `rtl-spec.md` section 8d.
+  L's side: `Detector.from_level_config`, `level_unit` in `core/sweep.py`, `[ad9226]` config, `close` at sweepd stop.
+- Bench change (user): the 10 MHz low-pass before the ADC is replaced by a 30 MHz one (IF stays 10.7 MHz).
+
 ## 2026-12-03 Documents follow L's PCF8574 address search; adapter photos committed
 
 - `[attenuator] pcf8574_address` is `"auto"` now (L, main `b43f218`): `rtl-spec.md` section 9, the `ATT_I2C.addr` text of the

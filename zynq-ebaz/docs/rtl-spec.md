@@ -359,6 +359,28 @@ X during the output transition, all phases, src 3 = 2); `tb_if` (front end throu
 bit-exact, OTR in result bit 30, tone strength); `tb_axil_regs` (FE registers); `test_adc_fe_model.py` (model);
 `pl_bringup.py fe` (on the board and against the model).
 
+### Sweeping with the AD9226 (`[platform] detector = "ad9226"`, `offload_sweep.IfSweep`)
+
+Software only, on an `ADC_PADS` bitstream. Written at the start of every sweep (the self-test and the virtual spectrum
+change them): `FE_CFG` = enable, src 2, `div`, `phase` (0x00010205 at 50 MS/s); `DET_CFG` = mode 1, src 2, stream 0
+(0x12); `IF_NCO` = increment of `[rf] if_hz`, `IF_NCO_STEP` = 0; `IF_CIC` = `cic_r`, `shift_for(cic_r) - 1`, `skip`
+(`[ad9226]`). `N_AVG` counts filter outputs; a point takes `(skip + N_AVG) * cic_r / fs` after the settling.
+
+The resolution bandwidth is the 3 dB width of the filter, `0.523 * fs / cic_r`. `cic_r = "auto"` (default) takes it
+about equal to the point spacing, `R = round(0.523 * fs / step)` within 8 .. 1000 (3.3 MHz .. 26 kHz at 50 MS/s;
+single point 217): a signal midway between two points then reads about 3 dB low. A step wider than 3.3 MHz leaves
+gaps. A wider filter has more noise.
+
+Level in dBm at the module input = `10 log10(S / N_AVG / tone_power(32768, cic_r, shift)) + full_scale_dbm`, with `S`
+the power sum of the result word and 24 dBm for the module's listed 10 Vpp into 50 ohm (the 50 ohm is not verified).
+Over-range = result bit 30. The ADC clock is stopped by `close()` / `safe_state()`.
+
+**Floor (from the bit-exact reference):** the mixer takes `(x * c) >> 15`, which always rounds down. Its mean error is
+a constant at the CIC input, about -87 dBFS (-63 dBm at the module input), that no narrower filter removes. Rounding
+in `if_power` and in the reference would remove it (new bitstream; not done). With the 0.8 code rms noise measured on
+the module the reference reads about -58 dBm at `cic_r` 217; the board's null in `pl_bringup.py adc` (about -56 dBm at
+`cic_r` 64) agrees.
+
 ## 9. PE4302 through the PCF8574 (`pcf8574_att`, `i2c_wr`) and pin owner (`pin_mux`)
 
 Register map 2.0 (user decision 2026-11-25): the PE4302 has no FPGA pins. Its inputs V1..V6 hang on a PCF8574
