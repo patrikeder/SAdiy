@@ -11,7 +11,9 @@ Per point the engine does what only the BBB side can:
   point: a tone stays, its low-IF image (which moves from 2 IF below to 2 IF above the tone) drops out.
 
 With an `offload` (platform sweep engine, see zynq-ebaz/docs/handover-F1.md) `run()` lets it do the per-point
-work and only evaluates the volts it returns; there is no median or outlier flag then.
+work and only evaluates the volts it returns; there is no median or outlier flag then. An offload that measures
+power itself (EBAZ4205: AD9226 and the IF path) sets `level_unit = "dbm"`: its values are the detector level in
+dBm, and `last_overrange` (one bool per point, from the last `run_points`) marks points where the ADC clipped.
 
 `run()` still returns the dBm values. The flags and counts of the last sweep are in `last_flags` and
 `last_stats`; `sweepd` sends the flags with the frame and reports the counts in its log.
@@ -111,7 +113,7 @@ class SweepEngine:
         self.outlier_db = outlier_db
         self._lock = lock if lock is not None else getattr(synth, "locked", None)
         self.lock_retries = lock_retries
-        self.offload = offload      # duck-typed: run_points(points, atten_db, n_avg) -> (volts, unlocked, atten_db_set)
+        self.offload = offload      # duck-typed: run_points(points, atten_db, n_avg) -> (volts or dBm, unlocked, atten_db_set)
         self.last_atten_db = 0.0
         self.last_peak_det_dbm = float("-inf")
         self.last_flags = np.zeros(0, dtype=np.uint8)
@@ -149,14 +151,19 @@ class SweepEngine:
     def _run_offloaded(self, points: Sequence[SweepPoint], atten_db: float) -> np.ndarray:
         """Same result as `run`, with the platform's sweep engine doing the per-point work (it sums the
         samples, so there is no median and no outlier flag; lock gating is the engine's)."""
-        volts, unlocked, self.last_atten_db = self.offload.run_points(points, atten_db, self.averages)
+        values, unlocked, self.last_atten_db = self.offload.run_points(points, atten_db, self.averages)
+        in_dbm = getattr(self.offload, "level_unit", "volts") == "dbm"
+        overrange = getattr(self.offload, "last_overrange", None) if in_dbm else None
+        if overrange is not None and len(overrange) != len(points):
+            raise RuntimeError(f"offload reports over-range for {len(overrange)} of {len(points)} points")
         out = np.empty(len(points))
         flags = np.zeros(len(points), dtype=np.uint8)
         stats = SweepStats(points=len(points), lock_checked=True)
         peak_det = float("-inf")
         for i, pt in enumerate(points):
             flag = self._mark_unlocked(pt, stats) if unlocked[i] else 0
-            flag, p_det, out[i] = self._evaluate(pt, volts[i], flag, stats)
+            flag, p_det, out[i] = self._evaluate(pt, values[i], flag, stats, in_dbm=in_dbm,
+                                                 clipped=overrange is not None and bool(overrange[i]))
             if not flag & FLAG_UNLOCKED:
                 peak_det = max(peak_det, p_det)
             flags[i] = flag
@@ -172,16 +179,18 @@ class SweepEngine:
             stats.first_unlocked_hz = pt.f_rf_hz
         return FLAG_UNLOCKED
 
-    def _evaluate(self, pt: SweepPoint, v: float, flag: int, stats: SweepStats, samples: Sequence[float] = ()):
-        """Per-point step shared by `run` and `_run_offloaded`: detector power from the ADC volts `v`, outlier
-        and range flags (added to `flag`), input-referred dBm. Returns (flag, detector dBm, dBm)."""
+    def _evaluate(self, pt: SweepPoint, v: float, flag: int, stats: SweepStats, samples: Sequence[float] = (),
+                  *, in_dbm: bool = False, clipped: bool = False):
+        """Per-point step shared by `run` and `_run_offloaded`: detector power from the ADC volts `v` (or `v` itself
+        when `in_dbm`), outlier and range flags (added to `flag`), input-referred dBm. `clipped`: the ADC over-ranged
+        in this point, whatever its level says. Returns (flag, detector dBm, dBm)."""
         det = self.detector
-        p_det = det.dbm_from_adc_volts(v)
+        p_det = float(v) if in_dbm else det.dbm_from_adc_volts(v)
         volts_per_db = abs(det.slope_v_per_db) * det.divider_ratio
         if len(samples) >= 3 and max(abs(x - v) for x in samples) / volts_per_db > self.outlier_db:
             flag |= FLAG_OUTLIER
             stats.outliers += 1
-        if p_det >= det.max_dbm:
+        if clipped or p_det >= det.max_dbm:
             flag |= FLAG_OVERRANGE
             stats.overrange += 1
         elif p_det <= det.floor_dbm:

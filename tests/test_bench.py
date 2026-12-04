@@ -972,3 +972,19 @@ def test_bench_with_one_configured_address_does_not_search():
     bench = Bench(backend, cfg)
     r = bench.handle({"cmd": "bench_open"})
     assert r["pcf_address"] is None and any("no PCF8574 answers at 0x23" in w for w in r["warnings"])
+
+
+def test_shutdown_closes_the_sweep_engine_and_survives_a_failing_close(opened):
+    calls = []
+
+    class Offload:
+        def close(self):
+            calls.append("close")
+            raise OSError("registers gone")
+
+    class Engine:
+        offload = Offload()
+
+    opened.daemon.engine = Engine()
+    opened.daemon.shutdown()
+    assert calls == ["close"] and not opened.bench.active

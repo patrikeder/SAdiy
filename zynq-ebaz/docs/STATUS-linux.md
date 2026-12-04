@@ -1,6 +1,12 @@
 # STATUS (session L, Linux) - 2026-11-14
 
-## Update 2026-12-03: second PCF8574 board at 0x23, address search; image with the ADC pads (newest)
+## Update 2026-12-04: AD9226 detector for the sweep (with R), not run on the board (newest)
+- Cause of the user's sawtooth: `sweepd` only had the engine's test ramp as detector. New: `[platform] detector = "ad9226"` (now in `config/default.toml`; `--test-ramp` still forces "test"), settings in `[ad9226]`.
+- L: an offload with `level_unit = "dbm"` / `last_overrange` (core/sweep.py), `Detector.from_level_config`, auto-range target per detector, `Sweepd.shutdown` closes the engine. R: `sadiy_ebaz` (front end, IF path, `cic_r = "auto"`). Combined tree: 1026 tests, end-to-end on the PL model.
+- User bench: the 10 MHz low-pass is replaced by a 30 MHz one; fixed attenuators on the RF input and the ADC input (values not told).
+- Open: `chain_gain_db` not measured (dBm are ADC-input levels plus the PE4302 setting), 50 ohm full scale, capture phase at 10.7 MHz, nothing of this run on the board.
+
+## Update 2026-12-03: second PCF8574 board at 0x23, address search; image with the ADC pads
 - User: another PCF8574 board with A2 closed (0x23). `[attenuator] pcf8574_address` is now `"auto"`: 0x25, 0x23, 0x26, 0x27, then 0x3D, 0x3B, 0x3E, 0x3F, first that answers. Linux paths probe with a one-byte read; the PL path takes the pins once per address and reads `ATT_STAT.err_nack` (`RegOffload.find_att`, no RTL or register change). The Pins tab's PE4302 box shows the address. Tests only, no board.
 - Image: `BOOT.BIN` (md5 2a0919fb…) now holds the ADC_PADS bitstream (G20 = adc_clk output from power-up, rest of the AD9226 block inputs); `image.ub` unchanged. Not on the board yet.
 - For R: `pl_bringup.py` searches too (`configured_att_addresses`, `Ctx.find_att`). Your `rtl-spec.md` section 9, the `ATT_I2C.addr` doc in `regmap.toml` , a comment in `make_bringup_pkg.sh` and the attenuator paragraph that `gen_pinmap.py` writes into `docs/pinmap.md` still say the board is at 0x25.
