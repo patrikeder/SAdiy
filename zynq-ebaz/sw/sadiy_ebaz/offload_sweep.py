@@ -2,12 +2,16 @@
 the sums to volts. Provides the `run_points` call the engine uses when it has an offload."""
 from __future__ import annotations
 
+import logging
+import math
 from typing import List, Optional, Sequence, Tuple
 
 from sadiy.drivers.pe4302 import DEFAULT_WEIGHTS_DB, STEP_DB
 
+from . import ifpath
 from .platform import SweepOffload, TableEntry, att_pins_for, point_words, table_from_words
 
+log = logging.getLogger("sadiy.ebaz_pl")
 DEFAULT_STEPS = tuple(int(round(w / STEP_DB)) for w in DEFAULT_WEIGHTS_DB)
 
 
@@ -95,6 +99,7 @@ class OffloadSweep:
             self._plan_key = key
         volts: List[float] = []
         unlocked: List[bool] = []
+        self._begin_sweep()
         self.chunks = len(self._plan)
         for n_points, table in self._plan:
             if len(self._plan) > 1 or key != self._key:
@@ -107,9 +112,16 @@ class OffloadSweep:
                 self._key = None
                 raise RuntimeError(f"offloaded sweep incomplete: {len(volts) + len(res.sums)} of {len(points)} points"
                                    f"{', aborted' if res.aborted else ''}")
-            volts += [self.offload.counts_to_volts(x / res.n_avg) for x in res.sums]
+            volts += self._levels(res)
             unlocked += list(res.unlocked)
         return volts, unlocked, code * STEP_DB
+
+    def _begin_sweep(self) -> None:
+        """Before the first run of every sweep: what a subclass has to set up in the core."""
+
+    def _levels(self, res) -> List[float]:
+        """Result of one run -> what `run_points` returns for its points: volts at the detector ADC."""
+        return [self.offload.counts_to_volts(x / res.n_avg) for x in res.sums]
 
     def self_test(self, **params):
         """Ramp self-test on the core of this engine (`ramp_test.run_on_core`), for the sweepd `selftest` command.
@@ -139,3 +151,125 @@ class OffloadSweep:
         if self.atten is not None and release is not None:
             self.atten.safe_state()       # the PS lines only matter once the pins are handed back
             release()
+
+
+FULL_SCALE_STREAM = 32768        # peak of a full-scale tone in stream units ((code - 2048) << 4)
+MIN_LEVEL_DBM = -150.0           # what a point with a power sum of zero reads
+NO_PADS_CODE = 0x800             # the front end's data lines in a bitstream without ADC pads
+CIC3_WIDTH = 0.523               # full 3 dB width of the 3-stage CIC is this times fs / R
+AUTO_R_MIN = 8                   # about fs / 15 wide; the filter's first null (fs / R) stays below a 10.7 MHz IF
+AUTO_R_MAX = 1000                # 26 kHz at 50 MS/s: narrower, and the LO's frequency error (reference, FRAC
+                                 # rounding) can put the signal outside the filter; also 160 us per point at N_AVG 4
+SINGLE_POINT_R = 217
+
+
+def auto_cic_r(step_hz: float, fs_hz: float) -> int:
+    """CIC decimation whose 3 dB width is about the point spacing, within AUTO_R_MIN .. AUTO_R_MAX."""
+    if step_hz <= 0:
+        return SINGLE_POINT_R
+    return max(AUTO_R_MIN, min(AUTO_R_MAX, int(round(CIC3_WIDTH * fs_hz / step_hz))))
+
+
+class IfSweep(OffloadSweep):
+    """Sweep with the AD9226 as the detector: the engine's IF path (NCO, CIC, power) on the ADC front end, at the
+    fixed IF `if_hz`. `run_points` returns levels in dBm at the ADC module input (`level_unit`), not volts, and sets
+    `last_overrange` (one bool per point: ADC over-range or saturation in the filter).
+
+    `cic_r` sets the resolution bandwidth (`width_hz`): a number, or "auto" = from the spacing of the points of
+    each sweep (`auto_cic_r`), so that a signal between two points is not lost."""
+
+    level_unit = "dbm"
+
+    def __init__(self, offload, synth, atten_steps: Sequence[int] = DEFAULT_STEPS, active_high: bool = True, *,
+                 if_hz: float, div: int = 2, phase: int = 1, cic_r="auto", skip: int = 4,
+                 full_scale_dbm: float = 24.0, **kw) -> None:
+        super().__init__(offload, synth, atten_steps, active_high, **kw)
+        fs_hz = offload.clk_hz / div if 2 <= div <= 255 else 0.0
+        if not fs_hz:
+            raise ValueError(f"[ad9226] div = {div}: 2..255")
+        if not 0 <= phase < div:
+            raise ValueError(f"[ad9226] phase = {phase}: 0..{div - 1} (below div)")
+        self.auto_r = cic_r == "auto"
+        if not self.auto_r and not (isinstance(cic_r, int) and 1 <= cic_r <= 0xFFFF):
+            raise ValueError(f'[ad9226] cic_r = {cic_r!r}: "auto" or 1..65535')
+        if not 3 <= skip <= 15:
+            raise ValueError(f"[ad9226] skip = {skip}: 3..15 (the filter needs 3 outputs to fill)")
+        if not 0 < if_hz < fs_hz / 2:
+            raise ValueError(f"[rf] if_hz = {if_hz:g}: above 0 and below half the sample rate ({fs_hz / 2:g} Hz)")
+        self.if_hz, self.fs_hz, self.full_scale_dbm = float(if_hz), fs_hz, float(full_scale_dbm)
+        self._setup = dict(nco_inc=ifpath.inc_for(if_hz, fs_hz), cic_skip=skip, adc_div=div, adc_phase=phase)
+        self._logged: Optional[tuple] = None
+        self._use_r(SINGLE_POINT_R if self.auto_r else cic_r)
+        self.last_overrange: List[bool] = []
+        self.offload.configure_if(**self._setup)
+        self.check_adc()
+
+    def _use_r(self, r: int) -> None:
+        # one bit less shift than `shift_for`: a full-scale tone then uses half of the 18 bit instead of a quarter,
+        # which moves the truncation floor 6 dB down
+        self.cic_r = r
+        self.shift = max(0, ifpath.shift_for(r) - 1)
+        self.width_hz = CIC3_WIDTH * self.fs_hz / r
+        self._setup.update(cic_r=r, cic_shift=self.shift)
+        self._p_full = ifpath.tone_power(FULL_SCALE_STREAM, r, self.shift)
+
+    def run_points(self, points: Sequence, atten_db: float, n_avg: int) -> Tuple[List[float], List[bool], float]:
+        step = abs(points[1].f_rf_hz - points[0].f_rf_hz) if len(points) > 1 else 0.0
+        if self.auto_r:
+            self._use_r(auto_cic_r(step, self.fs_hz))
+        plan = (self.cic_r, round(step))
+        if plan != self._logged:
+            self._logged = plan
+            log.info("AD9226: CIC R %d, resolution bandwidth %.4g kHz (point spacing %.4g kHz)%s", self.cic_r,
+                     self.width_hz / 1e3, step / 1e3,
+                     ": wider spacing than the filter, signals between points can be missed"
+                     if step > 1.5 * self.width_hz else "")
+        return super().run_points(points, atten_db, n_avg)
+
+    def check_adc(self) -> bool:
+        """Look at the raw codes and say what is plainly wrong (a flat trace alone would not). True when plausible."""
+        running, codes = self.offload.fe_codes()
+        if not running:
+            log.error("AD9226: the sample counter does not advance: the ADC front end is not running")
+            return False
+        if all(code == NO_PADS_CODE and not otr for code, otr in codes):
+            log.error("AD9226: every sample reads 0x800 exactly: the bitstream has no ADC pads (build with "
+                      "SADIY_ADC_PADS=1) or the data lines are not connected. The trace will be empty")
+            return False
+        if len(set(codes)) == 1:
+            log.error("AD9226: every sample reads code 0x%03X: module not powered or not clocked, or the input is "
+                      "saturated. Check with pl_bringup.py adc", codes[0][0])
+            return False
+        return True
+
+    def level_dbm(self, power_sum: float, n_avg: int) -> float:
+        """Power sum of `n_avg` filter outputs -> dBm at the ADC module input."""
+        if power_sum <= 0:
+            return MIN_LEVEL_DBM
+        dbfs = 10.0 * math.log10(power_sum / max(1, n_avg) / self._p_full)
+        return max(MIN_LEVEL_DBM, dbfs + self.full_scale_dbm)
+
+    def _begin_sweep(self) -> None:
+        self.offload.configure_if(**self._setup)      # the self-test and the virtual spectrum rewrite these
+        self.last_overrange = []
+
+    def _levels(self, res) -> List[float]:
+        self.last_overrange += list(res.overrange)
+        return [self.level_dbm(ifpath.decode(x)[0], res.n_avg) for x in res.sums]
+
+    def virtual(self, detector, cal):
+        vs = super().virtual(detector, cal)
+        if vs is not None:
+            vs.level_unit = self.level_unit
+        return vs
+
+    def close(self) -> None:
+        """ADC clock off. Never raises; the next `run_points` switches it on again."""
+        try:
+            self.offload.stop_adc_clock()
+        except Exception as exc:                      # noqa: BLE001 - closing must not fail
+            log.warning("AD9226: could not stop the ADC clock: %s", exc)
+
+    def safe_state(self) -> None:
+        super().safe_state()
+        self.close()
