@@ -24,6 +24,14 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 **2026-11-25: register map 2.0 built (not on the board): PE4302 through a PCF8574 on the I2C bus, ADS1115 reader and direct PE4302 pins removed; xsim, pytest (1007), lint pass; bitstream timing met. Map 1.3 ran on the board on 2026-11-24 (`fe` 19/19, `lock adc` with a real ADF4351 LD, virtual spectrum). Not tested: map 2.0 on the board, a real PCF8574, the AD9226 module and its pins, RF through the chain.**
 
+## 2026-12-05 First AD9226 sweep on the board works
+
+- **Board (user: "It works"), `sweepd` with detector "ad9226", 100 MHz signal:** sweep 98..102 MHz, 736 points, step 5442 Hz,
+  PE4302 0 dB (trace `trace-20261205-000839_100M.csv` in the main checkout, git-ignored). Peak -4.4 dBm at 99.997 MHz, the
+  -20 dB points centred on 100.000 MHz; 3 dB width 27 kHz (auto `cic_r` 1000 at this step: 26.2 kHz), -20 dB 65 kHz; floor
+  median -60.6 dBm (model at R 1000: -61 dBm), about 56 dB under the peak, nothing else clearly above the noise.
+- Not shown by it: level accuracy (`chain_gain_db` is 0, source level not recorded), other frequencies and filter widths.
+
 ## 2026-12-04 AD9226 on the board; sweep detector "ad9226" written (not run on the board)
 
 - **Board (user, `pl_bringup.py adc`, BOOT.BIN with the ADC_PADS bitstream, new pin map):** terminated input mean 2043,
