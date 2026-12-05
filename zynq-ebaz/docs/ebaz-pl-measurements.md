@@ -4,11 +4,41 @@ Newest first. What was measured, with which setup, and what is still open. Sourc
 EBAZ4205 with a logic analyzer (recorded by session R from the user's reports, 2026-11-14); no raw captures are in the repo.
 
 Register map 2.0 (2026-11-25: PE4302 through a PCF8574 on I2C, ADS1115 reader removed) runs on the board since
-2026-12-04, map 2.1 (point groups) since 2026-12-05 (entries below; the grouping itself has not run).
+2026-12-04, map 2.1 (point groups) since 2026-12-05 (entries below; grouping measured 2026-12-05).
 The `adc` stage and the `PIN_STATE.pe_*` readings below belong to maps 1.1 to 1.3 and no longer exist.
 
 The 2026-11-23 entry is map 1.3 (`VERSION` 0x00010003, stage `fe`). Everything below the 2026-11-16 entry was measured with register map 1.0. The 2026-11-16 entry is map 1.2
 (`VERSION` 0x00010002): `lock`, `adc` and `if` have run; `owner`, `ce` and `ctrl` have not been repeated on map 1.2.
+
+## 2026-12-05 several points per LO setting (L3)
+
+Setup: user at the board, software commit b0ab3a5, register map 2.1, `group_window_hz` 1.5 MHz, 100 MHz source through a
+10 dB attenuator, PE4302 at 0 dB, 5 sweeps per reading, `sw/tools/pl_group_check.py --mhz 100`.
+
+Level of the signal at five places in a group (31 points, 100 kHz step):
+
+| IF offset | One LO setting per point | Grouped | Difference |
+|---|---|---|---|
+| +1.5 MHz | -10.20 dBm | -10.27 dBm | -0.07 dB |
+| +0.8 MHz | -10.21 dBm | -10.23 dBm | -0.02 dB |
+| 0 | -10.20 dBm | -10.19 dBm | +0.01 dB |
+| -0.7 MHz | -10.20 dBm | -10.19 dBm | +0.01 dB |
+| -1.5 MHz | -10.21 dBm | -10.08 dBm | +0.13 dB |
+
+Time per sweep (no point unlocked either way):
+
+| Span, points | Points per group | One LO setting per point | Grouped | Faster by |
+|---|---|---|---|---|
+| 4 MHz, 41 | 31 | 38.0 ms | 8.3 ms | 4.6 |
+| 4 MHz, 401 | 301 | 399.6 ms | 102.2 ms | 3.9 |
+| 100 MHz, 401 | 13 | 341.3 ms | 66.0 ms | 5.2 |
+| 450 MHz, 401 | 3 | 335.9 ms | 139.0 ms | 2.4 |
+
+A run of the same command without the source (noise at about -65 dBm, minimal antenna) gave the same times within 2 %; its
+level differences (-1.6 to +2.4 dB) are of noise and say nothing.
+
+Not covered: other signal frequencies, levels near the noise floor, a signal at a group boundary, the low-side LO
+(`image_reject`).
 
 ## 2026-12-05 map 2.1 (user run, reported by session L; ADC_PADS bitstream md5 85232b70...)
 
