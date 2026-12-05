@@ -526,7 +526,7 @@ def hierarchy(path: Path) -> None:
               "Control hierarchy (who talks to whom) with the supply rail of each board (badges, see power-tree.svg). Dashed orange = still to build or buy.")
     legend(svg, 24, 76, ["spi", "gpio", "i2c", "analog", "v5", "v10", "v33"])
     box(svg, 560, 110, 280, 56, "Viewer PC", "sa_gui / cli_client")
-    box(svg, 500, 250, 400, 84, "SBC: BeagleBone Black or Raspberry Pi",
+    box(svg, 500, 250, 400, 84, "SBC: EBAZ4205 (backup: BeagleBone Black)",
         "sweepd (real-time acquisition process)\nSPI + I2C + GPIO, runs headless", fill="#e7f5ff", stroke="#1864ab",
         badge=("5 V", "v5"))
     n = PAL["net"][0]
@@ -550,7 +550,7 @@ def hierarchy(path: Path) -> None:
     svg.text(56, 624, "RF-only boards: no link to the SBC (signal chain in rf-chain.svg)", size=13, weight="bold", fill=MUTED)
     items = [("30 dB amp", "module", False, ("6-12 V", "v10")), ("AD831 mixer", "module", False, ("9-11 V", "v10")),
              ("500 MHz LPF", "TODO", True, None), ("LO LPF + pad", "TODO", True, None),
-             ("IF low-pass 30 MHz x2", "7th order, SMA, in series", True, None), ("IF amp", "only if needed", True, ("TBD", "v10"))]
+             ("IF low-pass 30 MHz", "one, 7th order, SMA", False, None), ("IF amp", "only if needed", True, ("TBD", "v10"))]
     x = 56
     for t, s_, todo, bd in items:
         box(svg, x, 652, 200, 80, t, s_, todo=todo, badge=bd)
@@ -573,7 +573,7 @@ def rf_chain(path: Path) -> None:
     box(svg, bx(4), ly, bw, bh, "LO LPF + pad", "harmonics only -10..-20 dBc\ndrive about -10 dBm", todo=True)
     svg.path(f"M{bx(3) + bw},{ly + 40} L{bx(4)},{ly + 40}", PAL["spi"][0], 2.4, arrow_end=True)
     ry = 240
-    names = [("RF in", "SMA, 25-489 MHz", False, None), ("DC block + ESD", "limiter / protection", True, None),
+    names = [("RF in", "SMA, 25-489 MHz\n+ fixed attenuator", False, None), ("DC block + ESD", "limiter / protection", True, None),
              ("PE4302", "0 .. -31.5 dB, 0.5 dB steps\nvia PCF8574", False, ("I2C", "i2c")),
              ("500 MHz LPF", "-1.5 dB, stops FM/GSM/LTE", True, None),
              ("30 dB amp", "+31 dB, P1dB +10 dBm\nNF 1.9 dB (claims)", False, None),
@@ -599,11 +599,11 @@ def rf_chain(path: Path) -> None:
              arrow_end=True)
     svg.label(mx - 330, iy - 40, "IF = 10.7 MHz (LO = RF + 10.7 MHz)", color=n)
     dy = 590
-    dchain = [("IF low-pass x2", "30 MHz, 7th order Cheb.\n50 ohm SMA, 1-2 dB each", True, None),
+    dchain = [("IF low-pass + att.", "one 30 MHz, 7th order\n+ fixed attenuator", False, None),
               ("AD9226 module", "12 bit, 50 MS/s, 50 ohm in\n10 Vpp = +24 dBm full scale", False, ("DATA2", "gpio")),
               ("adc_fe (PL)", "clock, capture, OTR\ntie-off / traffic gen / pins", False, None),
               ("IF path (PL)", "NCO, mixer, CIC by R\nI^2 + Q^2 = digital RBW", False, None),
-              ("Result memory", "4096 points -> sweepd\n(register map 1.3)", False, None)]
+              ("Result memory", "4096 points -> sweepd\n(register map 2.x)", False, None)]
     for i, (t, s_, todo, bd) in enumerate(dchain):
         box(svg, bx(i), dy, bw, bh + 8, t, s_, todo=todo, badge=bd)
         if i < len(dchain) - 1:
@@ -611,8 +611,8 @@ def rf_chain(path: Path) -> None:
     svg.path(f"M{mx},{iy - 40} L{mx},{dy - 40} L{bx(0) + bw / 2},{dy - 40} L{bx(0) + bw / 2},{dy}", n, 2.4, arrow_end=True)
     svg.label(mx - 330, dy - 40, "digital IF branch: fs = 50 MS/s", color=n)
     svg.text(24, 700, "Gain budget at 0 dB attenuation: -1.5 (PE4302) -1.5 (LPF) +31 (amp) 0 (mixer) -6 (IF filter) = about 22 dB to the detector, before the IF amp.", size=11.5, fill=MUTED)
-    svg.text(24, 720, "Digital branch: -1.5 -1.5 +31 0 -1.5 (IF low-pass) = about 26 dB to the module, so the +24 dBm full scale is about -2 dBm at the input; the fold of fs - 10.7 MHz needs two 30 MHz low-pass modules at 50 MS/s (about 62 dB).", size=11.5, fill=MUTED)
-    svg.text(24, 740, "Low IF gives an image 21.4 MHz above each RF; every tone appears twice. The amp compresses near -19.5 dBm at the input with 0 dB attenuation.", size=11.5, fill=MUTED)
+    svg.text(24, 720, "Digital branch: +8 dB measured from the input to the ADC input (100 MHz only, about +-1 dB, PE4302 at 0 dB, fixed attenuators included); one 30 MHz low-pass: ideally 31-38 dB at the fold of fs - 10.7 MHz.", size=11.5, fill=MUTED)
+    svg.text(24, 740, "Low IF gives an image 21.4 MHz above each RF; every tone appears twice. The amp compresses near -19.5 dBm behind the fixed input attenuator at 0 dB attenuation (estimate).", size=11.5, fill=MUTED)
     svg.save(path)
 
 
@@ -623,12 +623,12 @@ def power_tree(path: Path) -> None:
     ys = {"v5": 128, "v33": 280, "v10": 430}
     rails = [
         ("v5", "5 V buck", "feeds SBC, ADF4351 board, detector\nBBB up to 2 A", "12V", True,
-         [("SBC (BBB or RPi)", "5 V / 2-3 A"),
+         [("SBC (EBAZ4205; backup BBB)", "BBB: 5 V, 2 A; EBAZ: not recorded"),
           ("ADF4351 board (DC jack)", "5 V, ~200 mA (AMS1117-3.3 on board)"),
           ("Detector board (VCC pad)", "AD8318 module dead, ~68 mA"),
           ("AD9226 module (EBAZ only)", "5 V (4.75-5.25), current not given; 3.3 V logic on board"),
           ("PCF8574 board + level shifter", "5 V; the shifter also takes 3.3 V")]),
-        ("v33", "SBC 3.3 V output pin", "BBB P9.3 / P9.4, RPi pin 1 / 17\ntiny loads only", "5V", False,
+        ("v33", "SBC 3.3 V output pin", "EBAZ4205 3.3 V pin; BBB P9.3 / P9.4\ntiny loads only", "5V", False,
          [("PE4302 board (VDD pad)", "3.3 V required, tiny"),
           ("pull-ups on V1..V6 (2.2k)", "about 9 mA when low")]),
         ("v10", "10 V low-noise LDO", "from 12 V (2 V dropout)\nAD831 100-125 mA + amp (measure)", "12V", True,

@@ -1,6 +1,6 @@
 # EBAZ4205 Phase 1: boot image with EMIO SPI / I2C / GPIO
 
-Session L, written 2026-11-14. Run on the board so far: the first boot of the Phase 1 image, the baseline and the S4 EMIO readback (`docs/ebaz-baseline.md`, `docs/ebaz-bringup.md`). **Not run yet:** the rebuilt image with LCD, LEDs and keys, the PL load, the Python deploy.
+Session L, written 2026-11-14. Run on the board so far: the first boot of the Phase 1 image, the baseline and the S4 EMIO readback (`docs/ebaz-baseline.md`, `docs/ebaz-bringup.md`). Since then (2026-12-05, user): the Python deploy and the PL engine work on the board, including sweeps of real RF with the AD9226. LCD, LEDs and keys were removed (2026-12-01).
 
 ## Paths
 
@@ -81,7 +81,7 @@ Needed by `sweepd`, **in the rootfs now** (added with the user's consent, baseli
 ## Phase 2: load the engine bitstream (S8, runtime part)
 
 The RTL lane builds `ebaz_sadiy.bit.bin` (`../SAdiy-rtl/zynq-ebaz/build/fpga/`, see `docs/handover-F2.md`).
-Its PS7 settings equal the current boot image (SPI1 on EMIO, 18 EMIO GPIO), which is built from the same XSA. Everything below is **untested on hardware**.
+Its PS7 settings equal the boot image's (SPI1 on EMIO, 18 EMIO GPIO). Normally nothing here is needed: `deploy_to_board.sh` copies the bitstream and the board's `fpga.sh` loads it; the package below is the way without the SAdiy code on the board.
 
 **Register access is `/dev/mem`, not UIO** (user decision 2026-11-14). The image already has `CONFIG_DEVMEM=y`
 and `STRICT_DEVMEM` unset, so no kernel or device-tree change is needed. `sw/sadiy_ebaz/devmem.py`
@@ -99,7 +99,7 @@ The script loads the bitstream through `/sys/class/fpga_manager/fpga0` (the root
 and MII pass through the PL and are interrupted during reconfiguration) and prints ID / VERSION read via `/dev/mem`.
 
 Fallback if the Ethernet link does not come back after the runtime load: boot with the bitstream baked into `BOOT.BIN`.
-The current `images/linux/BOOT.BIN` of the PetaLinux project already is that (R's 2026-11-15 00:03 engine XSA), so no runtime
+The `images/linux/BOOT.BIN` of the PetaLinux project already is that (rebuilt 2026-12-03 with the ADC-pads bitstream, see `../../log_linux.md`; whether the card in the board holds this build is not recorded); the Phase 1 files are in `images/phase1-backup/`.
 load is needed to get the engine (map 1.2 since the rebuild of 2026-11-15; a card written before has map 1.0, enough for `--bench-only` only); the Phase 1 files are in `images/phase1-backup/`. Rebuild when the bitstream changes.
 
 ## Update the rootfs without reflashing: `deploy_rootfs_delta.sh`
@@ -124,7 +124,7 @@ of the SAdiy code. Init system is sysvinit, so a systemd unit would not apply (t
 sh zynq-ebaz/sw/deploy/deploy_to_board.sh <ebaz-ip>        # tar over ssh into ~/sadiy of user petalinux
 ssh petalinux@<ebaz-ip>
 . ~/sadiy/env.sh          # written by the deploy script: PYTHONPATH=~/sadiy/src:~/sadiy/zynq-ebaz/sw (needed for python -m sadiy...)
-python3 -m sadiy.server.sweepd --sim --platform ebaz &      # smoke test without hardware (no EBAZ hardware backend yet)
+python3 -m sadiy.server.sweepd --sim --platform ebaz &      # smoke test without hardware (the real sweep: ~/sadiy/sweep.sh)
 python3 -m sadiy.ui.cli_client --count 5                    # a client of that server
 python3 tools/bringup.py pe4302-pattern --db 16 --from-db 15.5   # tools find ~/sadiy/src themselves
 ```

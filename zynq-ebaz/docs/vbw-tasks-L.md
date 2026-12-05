@@ -52,5 +52,9 @@ States: open / in work / done / blocked.
 - L3 / L4 use R's read-only `FEATURES` register (0x07C, bit 0 point_group, bit 1 IIR) as the switch, not a `CAPS`
   bit as `vbw-plan.md` says. `configure_if` must then write `IF_NCO_STEP`.
 - Open (L): `deploy_to_board.sh` takes `zynq-ebaz/build/fpga/ebaz_sadiy.bit.bin` of the checkout it runs from before
-  R's worktree build; an old file there (main has one of 2026-12-03) would be deployed instead of R's new one. Use
+  R's worktree build; an old file there would be deployed instead of R's new one (main's holds the 2.1 build since R's
+  R1 handover of 2026-12-05). Use
   `BITSTREAM=<file>` until this is changed.
+- 2026-12-05, user TODO (`hw/todo-parts.md` item 11): a second ADF4351 as tracking generator needs an LE select per table
+  entry. R's answer by message: W1 bit 12 = word for the second chip, table RAM widens from 44 bit; second LE through the
+  pin mux, own LD if waited for. Not designed; needs the user's go and a free ball.
