@@ -22,7 +22,15 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 ## State in one line
 
-**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped. Register map 2.3 (four parallel down-converter channels) is simulated and built, not run on the board; R4 (FFT) is prepared as a standalone module (`docs/vbw-tasks-R.md`).**
+**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped. Register map 2.3 (four parallel down-converter channels) runs on the board since the same day; R4 (FFT) is prepared as a standalone module (`docs/vbw-tasks-R.md`).**
+
+## 2026-12-05 map 2.3 passed on the board
+
+- User's run, reported by L (`docs/ebaz-pl-measurements.md`): the 4 channels agree with one channel within 0.01 dB;
+  grouped sweeps with a narrow point spacing about 1.8 times faster, wide spans almost unchanged; no unlocked point,
+  over-range or spur. The PL time of 4001 points is now 172 ms of 544 ms: Python is the larger part.
+- The +1.2 dB worst strong point at 450 MHz of the first run was scatter (user's repeat with 50 sweeps: channels
+  within 0.00 dB, worst strong point -0.24 dB over all four sweep kinds). Nothing open from step 5.
 
 ## 2026-12-05 R3: parallel down-converter channels, register map 2.3 (simulated and built)
 

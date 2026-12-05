@@ -30,7 +30,7 @@ States: open / in work / done / blocked.
   spread about 1.6 times the sum's at `N_AVG` = 5 * 2^k, 2 times at 10 * 2^k). The integration was started and taken
   out again before any commit; the engine and the register map stay at 2.2.
 
-## R3 Parallel down-converter channels (state: in work: map 2.3 simulated and built, board test open)
+## R3 Parallel down-converter channels (state: done: on the board)
 - `K` channels (parameter; propose 2 or 4 from the synthesis result), channel `n` at `inc + n * ch_step`.
 - One `measure` entry gives `K` result words in channel order; `POINT_COUNT` advances by `K`; over-range per
   channel. `IF_NCO_STEP` is the advance per entry.
@@ -44,8 +44,11 @@ States: open / in work / done / blocked.
   `K` is read in `DDC.k`, not in `CAPS`; `CAPS.result_aw` is 13. Full build with ADC pads: 7604 LUT (43 %), 8027 FF,
   32 BRAM tiles, 16 DSP, WNS +0.53 ns, WHS +0.012 ns, 0 critical warnings; `build/fpga_adc_map2.3_ddc4/`, bit.bin md5
   `a3374007...`. `K` = 2 was not built in the full design (timing is met with 4). The cleanup below is done.
-- Open: the board test (needs L5): 1 channel as before, the same tone read by every channel, sweep time and spurs with
-  4 channels.
+- **Board (user, 2026-12-05, reported by L, `ebaz-pl-measurements.md`):** passed. All 4 channels read a 100 MHz signal
+  within 0.01 dB of one channel; grouped sweeps 4 MHz / 401 102.2 -> 56.3 ms, 100 MHz / 4001 1010 -> 544 ms, 100 MHz /
+  401 51.0 -> 47.9 ms; no unlocked point, over-range or spur. The +1.2 dB worst strong point at 450 MHz was scatter:
+  repeated with 50 sweeps, the worst over all four sweep kinds is -0.24 dB. Not covered: over-range with channels, an
+  unlocked group.
 
 - **Cleanup, part of this task** (done 2026-12-05) (user, 2026-12-05: "when starting with R3: add a cleanup to remove the now not needed
   IIR parts"). Do it first, before the integration:

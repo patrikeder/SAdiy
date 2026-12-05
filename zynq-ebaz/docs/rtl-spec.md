@@ -14,14 +14,14 @@ The Zynq PL takes over the per-point timing of a sweep: write the ADF4351, wait 
 settle, sum N detector samples, store the sum. Python on the PS prepares everything and reads the results.
 
 State of this document: register map 2.3 (2026-12-05: parallel down-converter channels, section 8f; result memory 8192
-words; **simulated and built, not run on the board**), on top of 2.2 (the same day: capture buffer, section 8e; sweep table 8192
+words; **passed on the board the same day**), on top of 2.2 (the same day: capture buffer, section 8e; sweep table 8192
 entries) and 2.1 (the same day: `FEATURES`, point groups, section 6). The PE4302 is driven through a PCF8574 I2C port expander
 (section 9; user decision 2026-11-25: no direct GPIO to the PE4302, no ADS1115). The detector samples come from the
 PS (push), a test generator or a sample stream (8b); the stream can also go through the IF path (8c). The stream can come from the ADC front end for the AD9226 module (8d, map 1.3: clock, capture, tie-off
 and traffic generator, pins only in a special build). Standalone modules that are not in the engine yet (FFT, FIR,
 SPI ADC adapter) are in `dsp-modules.md`. What has run on the board: `ebaz-pl-measurements.md` (maps 1.0 to 1.3, and map 2.0
 with the AD9226 since 2026-12-04, map 2.1 since 2026-12-05 point groups measured the same day; map 2.2 since the same day: capture and the
-8192 entry table checked; over-range at the ADC pin not tested).
+8192 entry table checked; map 2.3 since the same day: four channels checked; over-range at the ADC pin not tested).
 
 Rules that must survive every change:
 
