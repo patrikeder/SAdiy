@@ -3,6 +3,8 @@
 // `measure` entries: minimum wait, lock wait, settle, sample, store. A `no_wait` entry (no SPI word, no
 // attenuator change) goes straight to sample: a further point at the same LO. It only forwards table
 // content; it never creates an SPI word.
+// A measurement gives `det_words` result words (1, or one per down-converter channel): STORE writes them one per
+// clock, selecting each with `det_idx` while `det_run` stays high so that the detector holds them.
 `default_nettype none
 module sweep_seq #(
   parameter int TABLE_AW   = 12,
@@ -60,8 +62,10 @@ module sweep_seq #(
   output      logic        det_run,
   output      logic        nco_restart,       // valid while det_run: this point starts the IF path's NCO sweep anew
   input  wire logic        det_done,
-  input  wire logic [27:0] det_sum,
-  input  wire logic        det_ovr,           // with det_done: over-range in this point (result bit 30)
+  input  wire logic [3:0]  det_words,         // result words of one measurement (1 .. 15; 0 acts as 1)
+  output      logic [3:0]  det_idx,           // the word asked for
+  input  wire logic [27:0] det_sum,           // word det_idx, valid while det_done
+  input  wire logic        det_ovr,           // with it: over-range of this word (result bit 30)
   // lock detect, already synchronised
   input  wire logic        ld
 );
@@ -87,8 +91,7 @@ module sweep_seq #(
   logic        ent_nco_restart, ent_no_wait;
   // point being measured
   logic        unlocked;
-  logic [27:0] sum_q;
-  logic        ovr_q;
+  logic        last_word;
   logic [16:0] pcount;            // one bit more than the register: detects a full result memory
   // timers, restarted on every state change
   logic [USW:0] us_div, st_div;
@@ -100,14 +103,15 @@ module sweep_seq #(
   assign idle_quiet    = (state == S_IDLE) && !spi_busy && !mbb_busy;
   assign busy          = (state != S_IDLE) || start_pend;
   assign wait_sample   = (state == S_SAMPLE);
-  assign det_run       = (state == S_SAMPLE);
+  assign det_run       = (state == S_SAMPLE) || (state == S_STORE);
+  assign last_word     = ({1'b0, det_idx} + 5'd1 >= {1'b0, det_words});
   assign nco_restart   = ent_nco_restart;
   assign state_o       = state;
   assign point_count   = pcount[15:0];
   assign tbl_raddr     = entry_index[TABLE_AW-1:0];
   assign spi_word      = ent_word;
   assign res_waddr     = pcount[RESULT_AW-1:0];
-  assign res_wdata     = {unlocked, ovr_q, 2'b00, sum_q};
+  assign res_wdata     = {unlocked, det_ovr, 2'b00, det_sum};
 
   // Combinational strobes to the SPI writer, attenuator driver and result memory.
   logic take_pins, manual_changed;
@@ -129,7 +133,7 @@ module sweep_seq #(
       mbb_value = ent_att;
     end
     if (state == S_SPI && !ph && ent_spi_en && !abort_pend) spi_start = 1'b1;
-    if (state == S_STORE && !abort_pend && pcount != RESULT_DEPTH) res_we = 1'b1;
+    if (state == S_STORE && !(abort_pend && det_idx == 4'd0) && pcount != RESULT_DEPTH) res_we = 1'b1;
   end
 
   // State exits that the timers depend on. Every one of them restarts the timers.
@@ -139,9 +143,14 @@ module sweep_seq #(
   assign lock_timeout = (state == S_WAIT_LOCK) && !lock_ok && (us_cnt >= t_lock_timeout_us);
   assign timer_clr    = spi_exit || min_done || lock_ok || lock_timeout;
 
-  // An SPI word or an attenuator change that has started always finishes.
+  // An SPI word, an attenuator change or the words of one measurement that have started always finish.
   logic interruptible;
-  assign interruptible = !((state == S_ATT || state == S_SPI) && ph);
+  assign interruptible = !((state == S_ATT || state == S_SPI) && ph) && !(state == S_STORE && det_idx != 4'd0);
+
+  always_ff @(posedge clk) begin
+    if (!resetn || state != S_STORE) det_idx <= '0;
+    else                             det_idx <= det_idx + 4'd1;
+  end
 
   always_ff @(posedge clk) begin
     if (!resetn) begin
@@ -169,8 +178,6 @@ module sweep_seq #(
       ent_nco_restart <= 1'b0;
       ent_no_wait     <= 1'b0;
       unlocked        <= 1'b0;
-      sum_q           <= '0;
-      ovr_q           <= 1'b0;
       us_div          <= '0;
       us_cnt          <= '0;
       st_div          <= '0;
@@ -302,11 +309,7 @@ module sweep_seq #(
           end
 
           S_SAMPLE: begin
-            if (det_done) begin
-              sum_q <= det_sum;
-              ovr_q <= det_ovr;
-              state <= S_STORE;
-            end
+            if (det_done) state <= S_STORE;
           end
 
           S_STORE: begin
@@ -316,7 +319,7 @@ module sweep_seq #(
               state     <= S_IDLE;
             end else begin
               pcount <= pcount + 17'd1;        // res_we is high in this clock
-              state  <= S_NEXT;
+              if (last_word) state <= S_NEXT;
             end
           end
 

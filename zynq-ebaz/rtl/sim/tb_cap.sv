@@ -138,8 +138,8 @@ module tb_cap;
     repeat (5) @(posedge clk); resetn = 1; repeat (5) @(posedge clk);
 
     // ---- identity
-    expect_reg(CAPS, {16'd100, 8'd12, 8'd13}, "CAPS");
-    expect_reg(FEATURES, 32'h11, "FEATURES");
+    expect_reg(CAPS, {16'd100, 8'd13, 8'd13}, "CAPS");
+    expect_reg(FEATURES, 32'h15, "FEATURES");
     expect_reg(CAP_STAT, stat(0, 0), "CAP_STAT after reset");
     expect_reg(CAP_CTRL, 0, "CAP_CTRL after reset");
 

@@ -13,8 +13,9 @@ Written so that a later session (Sonnet) can maintain the RTL without the histor
 The Zynq PL takes over the per-point timing of a sweep: write the ADF4351, wait for lock, let the detector
 settle, sum N detector samples, store the sum. Python on the PS prepares everything and reads the results.
 
-State of this document: register map 2.2 (2026-12-05: capture buffer, section 8e; sweep table 8192 entries), on top of
-2.1 (the same day: `FEATURES`, point groups, section 6). The PE4302 is driven through a PCF8574 I2C port expander
+State of this document: register map 2.3 (2026-12-05: parallel down-converter channels, section 8f; result memory 8192
+words; **simulated and built, not run on the board**), on top of 2.2 (the same day: capture buffer, section 8e; sweep table 8192
+entries) and 2.1 (the same day: `FEATURES`, point groups, section 6). The PE4302 is driven through a PCF8574 I2C port expander
 (section 9; user decision 2026-11-25: no direct GPIO to the PE4302, no ADS1115). The detector samples come from the
 PS (push), a test generator or a sample stream (8b); the stream can also go through the IF path (8c). The stream can come from the ADC front end for the AD9226 module (8d, map 1.3: clock, capture, tie-off
 and traffic generator, pins only in a special build). Standalone modules that are not in the engine yet (FFT, FIR,
@@ -51,7 +52,8 @@ Rules that must survive every change:
 | `rtl/src/i2c_wr.sv` | I2C write master (address + 1 or 2 bytes), used by `pcf8574_att` | yes |
 | `rtl/src/det_sampler.sv` | sample source select and accumulator | yes |
 | `rtl/src/sample_gen.sv` | sample generator: pattern RAM played as a sample stream, in place of an ADC | yes |
-| `rtl/src/if_power.sv` | IF path: NCO, mixer, CIC, power detector | yes |
+| `rtl/dsp/ddc_bank.sv`, `rtl/dsp/if_power_x.sv` | IF path: `DDC_K` channels of NCO, mixer, CIC, power detector (8c, 8f) | yes |
+| `rtl/src/if_power.sv` | one channel as in the engine up to map 2.2; not instantiated any more, kept as the reference of `tb_dsp_ifx` | yes |
 | `rtl/src/adc_fe.sv` | ADC front end for the AD9226 module: clock, capture (`rtl/dsp/adc_ad9226.sv`), tie-off / traffic generator / pins as the source of the data lines (8d) | yes |
 | `rtl/src/nco_rom.sv` | sine table of the NCO | no: `gen_vectors.py` |
 | `sw/sadiy_ebaz/ifpath.py` | bit-exact Python reference of the IF path, test patterns, result decoding | yes |
@@ -78,7 +80,8 @@ One clock (`clk`, FCLK0, 100 MHz), synchronous active-low reset `resetn`.
 ```
 module sadiy_top #(
   parameter int TABLE_AW  = 13,          // table depth 2^TABLE_AW entries of 64 bit
-  parameter int RESULT_AW = 12,          // result depth 2^RESULT_AW words of 32 bit
+  parameter int RESULT_AW = 13,          // result depth 2^RESULT_AW words of 32 bit
+  parameter int DDC_K     = 4,           // down-converter channels of the IF path (section 8f)
   parameter int CAPTURE_AW = 14,         // capture buffer 2^CAPTURE_AW samples (section 8e)
   parameter int CLK_HZ    = 100_000_000
 ) (
@@ -133,7 +136,8 @@ it from its configuration, default `devmem.DEFAULT_BASE`; access is through /dev
 addresses read 0 and ignore writes; the response is always OKAY.
 
 **Optional functions** (from map 2.1) are announced in `FEATURES` (0x07C), one bit each: bit 0 `point_group`, bit 4
-`capture` (map 2.2; bits 1 to 3 are kept for the video IIR, the parallel channels and the FFT). An older
+`capture` (map 2.2), bit 2 `channels` (map 2.3, section 8f; bit 1 stays unused: the video IIR was dropped; bit 3 is
+kept for the FFT). An older
 core reads 0 there, so software uses a function only when its bit is set. Every such function is off unless a table
 flag or register asks for it; without that, results are those of map 2.0. A new minor version is not a new major:
 map 2.0 software accepts a 2.1 core (it checks the major only). The board probe `ebaz_pl_probe.py` is stricter on
@@ -187,7 +191,8 @@ SPI words, `measure` on the last) with `nco_restart` on that `measure` entry. Ev
 point is never flagged unlocked: software copies the flag of the group's first point to the others, and must not
 split a group over two tables (the first entry of a table has no LO setting of its own).
 
-Result word, 32 bit, one per `measure` entry, index = order of the `measure` entries:
+Result word, 32 bit. One per `measure` entry, or with the IF path one per running channel of each `measure` entry
+(section 8f); index = order of the `measure` entries, then of the channels:
 
 | Bits | Name | Meaning |
 |---|---|---|
@@ -222,8 +227,9 @@ WAIT_LOCK : skipped if skip_lock. Locked when LD was high for T_LOCK_STABLE_US i
             sweep ends here (no result stored for this point), otherwise it goes on.
 SETTLE    : T_SETTLE_US
 SAMPLE    : sum N_AVG samples from the selected source (section 8); STATUS.wait_sample = 1
-STORE     : result[POINT_COUNT] = {unlocked, 3'b0, sum}; POINT_COUNT += 1.
-            If the result memory is already full: err_table, the sweep ends.
+STORE     : result[POINT_COUNT] = {unlocked, ovr, 2'b0, sum}; POINT_COUNT += 1; one clock per result word of the
+            measurement (1, or the running channels of the IF path: 8f). The detector holds its results meanwhile.
+            If the result memory is already full: err_table, the sweep ends (words already stored stay).
 NEXT      : entry += 1; entry == N_ENTRIES -> IDLE with done = 1, SWEEP_COUNT += 1; else FETCH
 ```
 
@@ -231,8 +237,8 @@ NEXT      : entry += 1; entry == N_ENTRIES -> IDLE with done = 1, SWEEP_COUNT +=
   running tick, so the timing is identical from sweep to sweep). A time of N takes N x 100 + 1 clocks.
 - `start` is latched: if an attenuator change from `PE4302.manual` or a pin owner change is still in
   progress, the sweep begins when that is finished. `STATUS.busy` is high from the `start` write on.
-- `abort` is honoured in every state except in the middle of an SPI word or of an attenuator change, which
-  finish first. Then: IDLE, `done = 1`, `aborted = 1`, no result for the unfinished point, the attenuator stays
+- `abort` is honoured in every state except in the middle of an SPI word, of an attenuator change or of the result
+  words of one measurement, which finish first (so an abort never leaves a part of an entry's words). Then: IDLE, `done = 1`, `aborted = 1`, no result for the unfinished point, the attenuator stays
   at their last value, the synthesiser is not touched.
 - `soft_reset` returns the sequencer to IDLE and clears `done`, `err_lock`, `aborted`, `err_table`,
   `POINT_COUNT`, `FIRST_ERR_INDEX`, `ENTRY_INDEX`, `SWEEP_COUNT`. In one CTRL write it wins over the other
@@ -312,9 +318,9 @@ computes tones, noise or a recorded signal (`ifpath.make_pattern`; whole cycles 
 continuous). With `GEN_CFG.sync = 1` the playback restarts at sample 0 in the first clock of every SAMPLE
 state, so results repeat exactly and equal the Python reference; with 0 it free-runs like an ADC.
 
-## 8c. IF path (`if_power`, `DET_CFG.mode = 1`, register map 1.2)
+## 8c. IF path (`ddc_bank` / `if_power_x`, `DET_CFG.mode = 1`, register map 1.2)
 
-Per measured point, in SAMPLE:
+Per measured point, in SAMPLE (this is one channel; section 8f for several):
 
 ```
 stream -> x * cos, x * sin (NCO, 2048-entry sine table, phase starts at 0)       >> 15
@@ -437,6 +443,30 @@ sequencer have no part in it: a capture may run beside a sweep and changes nothi
 - Python: `sadiy_ebaz.dspref.capture_ref` / `capture_decode`; `PlModel` completes a capture at once, from sample 0 of
   the selected stream.
 
+## 8f. Down-converter channels (`ddc_bank`, register map 2.3)
+
+`DDC_K` complete copies of the IF path of 8c on the same sample stream (4 in the bitstream, `DDC.k`). `DDC.n_ch` of them
+run (reset 1; 0 acts as 1, more than `k` as `k`). Every measured entry then gives `n_ch` result words:
+
+- Channel `c` runs at the NCO increment of the entry plus `c * DDC_CH_STEP.step` (two's complement). The entry's
+  increment is the one of 8c: `IF_NCO.inc` on the first point and on `nco_restart`, else the previous one plus
+  `IF_NCO_STEP.step`, which is therefore the advance per **entry** (`n_ch * step` when channels and entries make one
+  contiguous digital sweep).
+- The words are stored in channel order. `POINT_COUNT` and the result index advance by `n_ch`; `FIRST_ERR_INDEX` is
+  the first word of the entry that timed out; bit 31 (unlocked) is set on all words of that entry, bit 30
+  (over-range) per channel.
+- All channels use the same `IF_CIC`, `N_AVG` and samples, so the time per entry is that of one channel plus
+  `n_ch - 1` clocks of storing.
+- The video path (`DET_CFG.mode = 0`) gives one word per entry whatever `n_ch` says.
+- Do not write `DDC` or `DDC_CH_STEP` while a sweep runs.
+- With `n_ch = 1` every result word is that of map 2.2.
+- Software that has fewer points left than channels discards the surplus words; they still take room in the result
+  memory (8192 words since map 2.3).
+- Python: `sadiy_ebaz.dspref.ddc_ref`; `PlModel(ddc_k=4)` stores the words as the engine does.
+- Full build with ADC pads (K = 4, 2026-12-05): 7604 LUT (43 %), 8027 FF, 32 BRAM tiles, 16 DSP, WNS +0.53 ns,
+  WHS +0.012 ns, 0 critical warnings (2.2: 2979 LUT, 25 BRAM tiles, 4 DSP, WNS +1.83 ns). The longest path is routing:
+  one control signal inside a channel (`b_v`, fan-out about 400).
+
 ## 9. PE4302 through the PCF8574 (`pcf8574_att`, `i2c_wr`) and pin owner (`pin_mux`)
 
 Register map 2.0 (user decision 2026-11-25): the PE4302 has no FPGA pins. Its inputs V1..V6 hang on a PCF8574
@@ -510,7 +540,8 @@ for `done`; read results; check `ATT_STAT.err_nack`. The PCF8574 keeps its level
 | `tb_axil_regs` | reset values, rw / ro / const / w1p / ext behaviour, bus handshakes |
 | `tb_adf4351_spi` | bit stream of every word in `spi_words.hex` decoded as an ADF4351 would; frame shape; divider values |
 | `tb_att` | `sadiy_top` with a behavioural PCF8574 on the pads: I2C hand-over PS / engine, the byte sent when the pins are taken, increase = one byte, decrease = make then final in one transaction (make held one byte, SCL count), port mapping and P3 / P7, active-low make, sweep entries before their SPI word, wrong address (NACK, STOP right after the address, `err_nack` until `start`), divider, no transaction while the PS owns the pins, CE through `ADF_PINS` |
-| `tb_if` | generator and IF path through `sadiy_top`: a sweep in point groups (`nco_restart`, negative step, `no_wait`), three NCO sweeps against `if<k>_result.hex` from the Python reference, bit for bit (one sample per clock and slower, saturation and the over-range bit, repeatability); video path from the generator; the `det_ext` port as the stream; the ADC front end as the stream (tie-off bit-exact, OTR, tone) |
+| `tb_if` | generator and IF path through `sadiy_top`: channel scenarios (3 of 4 channels; 4 in point groups with a negative spacing; 9 asked, over-range in one channel only; the video path still one word); a sweep in point groups (`nco_restart`, negative step, `no_wait`), three NCO sweeps against `if<k>_result.hex` from the Python reference, bit for bit (one sample per clock and slower, saturation and the over-range bit, repeatability); video path from the generator; the `det_ext` port as the stream; the ADC front end as the stream (tie-off bit-exact, OTR, tone) |
+| `tb_ddc_top` | channels through `sadiy_top` (8f), against 1-channel sweeps of the engine itself, with an 8 word result memory: order and `POINT_COUNT`; memory full in the middle of an entry's words, and exactly full; abort at every clock around the storing (none of an entry's words or all); soft reset between them; unlocked on all words of an entry and `FIRST_ERR_INDEX` |
 | `tb_adc_fe` | `adc_fe` alone: clock off / spacing, tie-off, OTR, clear, two's complement, generator modes against the sine table, pin source against a behavioural AD9226 (all phases, X in the transition) |
 | `tb_cap` | the capture buffer through `sadiy_top` (8e): `FEATURES`, `CAPS`, `CAP_STAT`; the `det_ext` port sample for sample with over-range, reading while busy, whole buffer (16384 words read back), `len`; the generator; the front end's ramp; clear, soft reset, no stream; a sweep beside a capture gives the same results |
 | `tb_depth` | `sadiy_top` with `TABLE_AW` 13 (as built) and `RESULT_AW` 14 (larger than built): `CAPS`; 8192 entries accepted, 8193 refused; every entry its own SPI word and result; the upper half of the result memory and the stop at its end. Fails when an address is cut to 12 bits (table read or write, result write), the result read to 13, or the table limit stays 4096 |
@@ -528,6 +559,9 @@ For point groups (2026-12-05): `nco_restart` not wired (`tb_if` fails), `no_wait
 For the capture wiring (2026-12-05, `tb_cap`): `len` not wired, soft reset not clearing, no auto-increment,
 `CAP_ADDR` write ignored, stream selection ignored, over-range or count not wired, wrong depth or feature bit, table
 depth still 12: each makes `tb_cap` fail.
+
+For the channels (2026-12-05): abort accepted between the words, only one word stored, `rd_ch` stuck at 0 (each
+makes `tb_ddc_top` fail); over-range always from channel 0 (`tb_if` fails; `tb_dsp_ddc` does not see it).
 
 RTL files carry no `timescale`; `sim.sh` passes `-timescale 1ns/1ps` to xelab.
 

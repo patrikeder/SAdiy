@@ -2,8 +2,8 @@
 // than the bitstream has: RESULT_AW = 14 (16384 results). Checked: CAPS; a table of 8192 entries is
 // accepted and 8193 refused; every entry sends its own SPI word and stores its own result (so no address is cut to
 // 12 bits); the upper half of the result memory, up to the last word, and the "result memory full" stop there.
-// A sweep stores at most one result per entry today, so the upper half is reached by setting the point counter
-// during a sweep.
+// This test measures with one word per entry (tb_ddc_top covers several), so the upper half is reached by setting
+// the point counter during a sweep.
 `timescale 1ns / 1ps
 module tb_depth;
   localparam logic [11:0] CTRL = 12'h008, STATUS = 12'h00C, N_ENTRIES = 12'h010, N_AVG = 12'h014, SPI_DIV = 12'h018,

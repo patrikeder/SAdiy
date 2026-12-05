@@ -22,7 +22,21 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 ## State in one line
 
-**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped; R3 and R4 are prepared as standalone modules (`docs/vbw-tasks-R.md`).**
+**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped. Register map 2.3 (four parallel down-converter channels) is simulated and built, not run on the board; R4 (FFT) is prepared as a standalone module (`docs/vbw-tasks-R.md`).**
+
+## 2026-12-05 R3: parallel down-converter channels, register map 2.3 (simulated and built)
+
+- The user chose step 5 (relayed by L). IIR parts removed first (user): `video_iir.sv` deleted, `if_power_x`,
+  `dspref`, vectors and testbenches without it; the cases without the filter gave bit-identical vectors.
+- `u_if` is now `ddc_bank` with `K` = 4; `sweep_seq` stores one word per running channel, one per clock. An abort is
+  not taken between the words of one entry; a full result memory can leave a partial entry. `RESULT_AW` 13.
+- New: `DDC` (`n_ch`, `k`), `DDC_CH_STEP`, `FEATURES` bit 2, `VERSION` 2.3. Interface: `rtl-spec.md` 8f.
+- Verification: `tb_if` scenarios with channels, new `tb_ddc_top` (order, memory full, abort at every clock around
+  storing, soft reset, unlocked flags); deliberate faults caught: abort between words, only one word stored, channel
+  select stuck, over-range of the wrong channel (`tb_if` only).
+- Build (ADC pads): 7604 LUT, 8027 FF, 32 BRAM tiles, 16 DSP, WNS +0.53 ns, WHS +0.012 ns, 0 critical warnings;
+  bit.bin md5 `a3374007...`, `build/fpga_adc_map2.3_ddc4/`.
+- For L: see the 2.3 note in `docs/vbw-tasks-R.md` (names, and four of your tests that expect 4096 results).
 
 ## 2026-12-05 R2, the IIR video filter, dropped
 

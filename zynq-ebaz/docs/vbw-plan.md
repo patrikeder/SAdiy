@@ -1,7 +1,8 @@
 # VBW and sweep speed-up in the PL: plan (2026-12-05)
 
 User request (2026-12-05): add all of the following in hardware: a separate VBW (including an IIR video filter),
-several points per LO step, parallel down-converter channels and an FFT mode. Two sessions work on it:
+several points per LO step, parallel down-converter channels and an FFT mode. The IIR video filter was dropped the same
+day (noisier than the sum for the same time per point). Two sessions work on it:
 R (RTL, tasks in `vbw-tasks-R.md`) and L (Linux, scripts and GUI, tasks in `vbw-tasks-L.md`).
 
 ## What exists
@@ -18,7 +19,7 @@ R (RTL, tasks in `vbw-tasks-R.md`) and L (Linux, scripts and GUI, tasks in `vbw-
 | 1 VBW setting | none | L1 | nothing |
 | 2 Time per point on the board | none | L2 (user at the bench) | L1 |
 | 3 Several points per LO step | R1 | L3 | R1 for L3 |
-| 4 IIR video filter | R2 | L4 | R2 for L4 |
+| 4 IIR video filter (dropped, 2026-12-05) | R2 | L4 | |
 | 5 Parallel down-converters | R3 | L5 | R1, L3 |
 | 6 FFT mode | R4 | L6 | R1, L3 |
 

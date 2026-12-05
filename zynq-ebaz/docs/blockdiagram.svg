@@ -45,7 +45,7 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <rect class="fr f2" x="2080" y="132" width="270" height="1000" rx="10"/>
 <text class="frl f2" x="2092" y="151"><tspan class="fi">u_bd</tspan><tspan> : ebaz_sadiy_bd</tspan><tspan class="fs" dx="10">bd_ebaz_sadiy.tcl</tspan></text>
 <rect class="fr f3" x="1160" y="812" width="660" height="268" rx="10"/>
-<text class="frl f3" x="1172" y="831"><tspan class="fi">u_if</tspan><tspan> : if_power</tspan><tspan class="fs" dx="10">if_power.sv</tspan></text>
+<text class="frl f3" x="1172" y="831"><tspan class="fi">u_if</tspan><tspan> : ddc_bank</tspan><tspan class="fs" dx="10">4 channels (if_power_x), one drawn</tspan></text>
 <path class="halo" d="M215,225 L310,225"/>
 <path class="w w-pin" d="M215,225 L310,225" marker-start="url(#s-pin)"/>
 <path class="halo" d="M310,290 L215,290"/>
@@ -318,7 +318,7 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <rect class="blk" x="1690" y="470" width="160" height="70" rx="5"/>
 <text class="bi" x="1699" y="488">u_result</text>
 <text class="bm" x="1699" y="502">sdp_ram</text>
-<text class="bt" x="1699" y="519">results 4096 x 32 bit</text>
+<text class="bt" x="1699" y="519">results 8192 x 32 bit</text>
 <rect class="inl" x="1880" y="276" width="92" height="40" rx="5"/>
 <text class="st" x="1926.0" y="294.0" text-anchor="middle">irq gate</text>
 <text class="bt dim" x="1926.0" y="308.0" text-anchor="middle">en AND done</text>
@@ -416,7 +416,7 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <text class="hd" x="310" y="176" text-anchor="start">pads, I/O buffers, FPGA pins</text>
 <text class="hd dev-h" x="25" y="176" text-anchor="start">devices outside the FPGA</text>
 <text class="bt" x="970" y="184" text-anchor="start">register file generated from regmap.toml by gen_regs.py, map 2.2 (VERSION 0x00020002), 4 KiB at 0x43C0_0000</text>
-<text class="bt dim" x="970" y="200" text-anchor="start">CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, FE_*, CAP_*, CAPS, FEATURES</text>
+<text class="bt dim" x="970" y="200" text-anchor="start">CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, DDC*, FE_*, CAP_*, CAPS, FEATURES</text>
 <text class="wl l-pin" x="263" y="219" text-anchor="middle">SPI writes</text>
 <text class="wl l-pin" x="263" y="284" text-anchor="middle">CE, high = on</text>
 <text class="wl l-pin" x="263" y="349" text-anchor="middle">lock detect</text>

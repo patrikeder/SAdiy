@@ -74,18 +74,18 @@ def fir_coef(name: str):
     return [-131072, 131071, 5, -7, 60000]       # extreme values: saturation with shift 2
 
 
-# ---- IF path extensions (video_iir through if_power_x), channel bank, FFT mode ----------------------------
+# ---- free-running IF path (if_power_x), channel bank, FFT mode --------------------------------------------
 # patterns: 256 samples each, played cyclically from sample 0 at every measurement
 EXT_PATTERNS = (dict(tones=((40, 20000.0), (23, 6000.0)), noise=200.0), dict(tones=((32, 32767.0),), noise=0.0))
-IFX_CASES = (  # pattern, first NCO bin, R, shift (None = shift_for), skip, N_AVG, iir k (None = sum)
-    (0, 40, 8, None, 4, 4, None), (0, 40, 8, None, 4, 40, 0), (0, 41, 8, None, 4, 40, 3), (0, 23, 5, None, 3, 100, 5),
-    (0, 40, 1, None, 4, 300, 4), (0, 40, 8, None, 4, 1, 15), (0, 39, 8, None, 4, 64, 15), (1, 32, 4, 0, 4, 20, 2),
-    (1, 32, 4, 0, 4, 8, None), (0, 100, 50, None, 3, 30, 8),
+IFX_CASES = (  # pattern, first NCO bin, R, shift (None = shift_for), skip, N_AVG
+    (0, 40, 8, None, 4, 4), (0, 40, 8, None, 4, 40), (0, 41, 8, None, 4, 40), (0, 23, 5, None, 3, 100),
+    (0, 40, 1, None, 4, 300), (0, 40, 8, None, 4, 1), (0, 39, 8, None, 4, 64), (1, 32, 4, 0, 4, 20),
+    (1, 32, 4, 0, 4, 8), (0, 100, 50, None, 3, 30),
 )
 IFX_IQ = dict(pat=0, bin0=40, r=7, skip=5, count=600)       # free run: the filter outputs themselves
-DDC_CASES = (  # pattern, bin of channel 0, bins per channel, channels asked, R, skip, N_AVG, iir k, bins per point, points
-    (0, 40, -17, 4, 8, 4, 6, None, 3, 3), (0, 20, 5, 2, 8, 4, 8, 3, -4, 3), (0, 40, 9, 1, 5, 3, 4, None, 6, 2),
-    (1, 28, 2, 0, 4, 4, 2, None, 0, 1), (0, 10, 11, 9, 1, 4, 50, None, 1, 2), (1, 32, 1, 3, 4, 4, 8, None, 0, 1),
+DDC_CASES = (  # pattern, bin of channel 0, bins per channel, channels asked, R, skip, N_AVG, bins per point, points
+    (0, 40, -17, 4, 8, 4, 6, 3, 3), (0, 20, 5, 2, 8, 4, 8, -4, 3), (0, 40, 9, 1, 5, 3, 4, 6, 2),
+    (1, 28, 2, 0, 4, 4, 2, 0, 1), (0, 10, 11, 9, 1, 4, 50, 1, 2), (1, 32, 1, 3, 4, 4, 8, 0, 1),
 )
 DDC_K = 4
 DDC_SHIFT0 = (3, 5)             # cases run with shift 0 (saturation, over-range bit)
@@ -118,10 +118,10 @@ def ext_files() -> Dict[str, str]:
              for k in range(len(EXT_PATTERNS))}
 
     meta = [len(IFX_CASES)]
-    for pat, bin0, r, shift, skip, n_avg, k in IFX_CASES:
+    for pat, bin0, r, shift, skip, n_avg in IFX_CASES:
         shift = ifpath.shift_for(r) if shift is None else shift
-        res = dspref.if_power_x_ref(ext_pattern(pat), ext_inc(bin0), r, shift, skip, n_avg, k)
-        meta += [pat, ext_inc(bin0), r, shift, skip, n_avg, int(k is not None), k or 0, word30(res)]
+        res = ifpath.if_power_ref(ext_pattern(pat), ext_inc(bin0), r, shift, skip, n_avg)
+        meta += [pat, ext_inc(bin0), r, shift, skip, n_avg, word30(res)]
     files["dsp_ifx_meta.hex"] = hexlines(meta, 8)
 
     c = IFX_IQ
@@ -136,14 +136,14 @@ def ext_files() -> Dict[str, str]:
     files["dsp_ifx_iqmeta.hex"] = hexlines([c["pat"], ext_inc(c["bin0"]), c["r"], shift, c["skip"], c["count"]], 8)
 
     meta, out = [len(DDC_CASES)], []
-    for num, (pat, bin0, dch, n_ch, r, skip, n_avg, k, dpt, points) in enumerate(DDC_CASES):
+    for num, (pat, bin0, dch, n_ch, r, skip, n_avg, dpt, points) in enumerate(DDC_CASES):
         shift = 0 if num in DDC_SHIFT0 else ifpath.shift_for(r)
         base, ch_step, step = ext_inc(bin0), ext_inc(dch), ext_inc(dpt)
         running = min(max(n_ch, 1), DDC_K)
-        meta += [pat, base, ch_step, n_ch, r, shift, skip, n_avg, int(k is not None), k or 0, step, points, running]
+        meta += [pat, base, ch_step, n_ch, r, shift, skip, n_avg, step, points, running]
         for point in range(points):
             inc = (base + point * step) & 0xFFFF_FFFF
-            out += [word30(x) for x in dspref.ddc_ref(ext_pattern(pat), inc, ch_step, running, r, shift, skip, n_avg, k)]
+            out += [word30(x) for x in dspref.ddc_ref(ext_pattern(pat), inc, ch_step, running, r, shift, skip, n_avg)]
     files["dsp_ddc_meta.hex"] = hexlines(meta, 8)
     files["dsp_ddc_out.hex"] = hexlines(out, 8)
 

@@ -150,28 +150,28 @@ integrated, `if_power` could use this module instead.
   low to the first valid bit, the maximum SCK rate at 3.3 V).
 - If `period` is shorter than `t_conv + (33 x sck_div)` clocks the cycles simply follow each other.
 
-## Prepared for later: VBW plan modules, capture buffer, larger memories (2026-12-05)
+## VBW plan modules, capture buffer, larger memories (2026-12-05)
 
 User decision (2026-12-05): the code for all planned modules is prepared and tested now, and
 each one is integrated only together with its test on the board. Integrated so far: `adc_capture` and the sweep table
-of 8192 entries (register map 2.2, the first step of the table below; both passed on the board the same day); the others
-are not in the bitstream and have not run on the board. The IIR video filter will not be integrated (see the table).
+of 8192 entries (register map 2.2; both passed on the board the same day) and the down-converter channels (`ddc_bank`,
+register map 2.3, built, not run on the board yet). `fft_mode` is not in the bitstream. The IIR video filter was dropped and
+its code removed (see the table).
 
 | Module | Does | Reference (`dspref`) | Testbench |
 |---|---|---|---|
-| `video_iir` | first order low-pass on the power values (VBW plan R2) | `video_iir_ref` | `tb_dsp_ifx` |
-| `if_power_x` | `if_power` plus the IIR filter and a free-running filter output for the FFT | `if_power_x_ref`, `ifpath.iq_outputs` | `tb_dsp_ifx` |
-| `ddc_bank` | `K` channels of `if_power_x` at `inc + c * ch_step` (R3) | `ddc_ref` | `tb_dsp_ddc` |
+| `if_power_x` | `if_power` plus a free-running filter output for the FFT | `ifpath.if_power_ref`, `ifpath.iq_outputs` | `tb_dsp_ifx` |
+| `ddc_bank` | `K` channels of `if_power_x` at `inc + c * ch_step` (R3) | `ddc_ref` | `tb_dsp_ddc`, `tb_ddc_top` |
 | `fft_mode` | frames of filter outputs -> `fft_r2` -> power per bin, summed over frames (R4) | `fft_mode_ref` | `tb_dsp_fftmode` |
 | `adc_capture` | raw samples of the stream into block RAM, to be read by the PS | `capture_ref`, `capture_decode` | `tb_dsp_capture` |
 
 Out-of-context place and route (xc7z010clg400-1, 100 MHz, 2026-12-05; "Slice LUTs" of the utilisation report, so not
-comparable one to one with the table above, which counts primitives):
+comparable one to one with the table above, which counts primitives). Measured while `if_power_x` and `ddc_bank` still
+held the IIR filter:
 
 | Build | Slice LUTs | FF | BRAM tiles | DSP | WNS |
 |---|---|---|---|---|---|
 | `if_power` (in the bitstream today, for comparison) | 1498 | 1535 | 1 | 4 | +2.76 ns |
-| `video_iir` | 204 | 53 | 0 | 0 | +0.73 ns |
 | `if_power_x` | 1745 | 1593 | 1 | 4 | +1.39 ns |
 | `ddc_bank` K = 2 | 3538 | 3247 | 2 | 8 | +0.68 ns |
 | `ddc_bank` K = 4 | 7102 | 6489 | 4 | 16 | +0.64 ns |
@@ -183,6 +183,9 @@ been built together): everything with K = 4 is about 9400 LUT (53 %), 29.5 BRAM 
 K = 2 about 5800 LUT (33 %), 27.5 tiles, 16 DSP. With the capture buffer and the larger memories (below) the BRAM
 becomes about 53.5 tiles (89 %) for K = 4, 51.5 (86 %) for K = 2: at that fill, timing needs a real build.
 
+Real full build of map 2.3 (K = 4, result memory 13, no FFT, ADC pads, 2026-12-05): 7604 LUT (43 %), 8027 FF,
+32 BRAM tiles (53 %), 16 DSP, WNS +0.53 ns. K = 2 has not been built in the full design.
+
 - The tightest path is the filter's own loop (53-bit subtract, barrel shift, add, 9.2 ns). The loop closes in one
   clock because `if_power` accepts one sample per clock. If it fails in the full build: the ADC delivers a sample
   every second clock at most, so a two-clock loop is possible.
@@ -190,32 +193,26 @@ becomes about 53.5 tiles (89 %) for K = 4, 51.5 (86 %) for K = 2: at that fill, 
   not done, it would limit `IF_CIC.r`.
 - The channels are complete copies (nothing time-shared), so one channel is `if_power` bit for bit.
 
-### `video_iir`
-
-`y = p` for the first value after `clr`, then `y += (p - y) >>> k` per value. `k` 0 .. 15; the state keeps 15
-fraction bits. Ports: `clr`, `k`, `s_valid`, `s_p` (`PW` = 37 bit unsigned), `y` (from the clock after `s_valid`).
-It needs about `5 * 2^k` values to settle (3 time constants reach 95 %, 5 reach 99 %).
-
 ### `if_power_x`
 
 All ports of `if_power`, plus:
 
 | Port | Dir | Width | Meaning |
 |---|---|---|---|
-| `iir`, `iir_k` | in | 1 / 4 | the result is the filter state after the `n_avg` outputs (not divided by anything: software takes `n = 1`) |
-| `free_run` | in | 1 | the filter does not stop, no sum, no `done`; `iir` is ignored |
+| `free_run` | in | 1 | the filter does not stop, no sum, no `done` |
 | `iq_valid`, `iq_i`, `iq_q` | out | 1 / 18 / 18 | every filter output after the first `skip`, in a free run only |
 | `iq_ovr` | out | 1 | over-range of the stream or saturation up to and including this output |
 
-With `iir = 0` and `free_run = 0` it behaves as `if_power` in every clock (`tb_dsp_ifx` runs them side by side).
-With the IIR, `done` is one clock later.
+With `free_run = 0` it behaves as `if_power` in every clock (`tb_dsp_ifx` runs them side by side).
 
 ### `ddc_bank` (parameter `K`)
 
-Inputs of `if_power_x` (without `free_run`) plus `ch_step` (32) and `n_ch` (4; 0 = 1, above `K` = `K`). Channel `c`
-runs at `nco_base + c * ch_step` and advances by `nco_step` from point to point like `if_power`. When all running
-channels are done, `res_valid` is high for `n_ch` clocks in a row with `res_index`, `res_word` (28 bit) and
-`res_ovr`; then `done` until `run` goes low. `ch_step` must be stable `K` clocks before `run`.
+**In the engine since register map 2.3** (`u_if` of `sadiy_top`; registers and behaviour: `rtl-spec.md` section 8f).
+Inputs of `if_power_x` (without `free_run`) plus `ch_step` (32), `n_ch` (4; 0 = 1, above `K` = `K`) and `rd_ch` (4).
+Channel `c` runs at `nco_base + c * ch_step` and advances by `nco_step` from point to point like `if_power`. `n_run`
+is the number of running channels. When all of them are done, `done` goes high; while `run` stays high, `res_word`
+(28 bit) and `res_ovr` are the result of channel `rd_ch` (combinational). `ch_step` must be stable `K` clocks before
+`run`.
 
 ### `fft_mode` (parameters `BIN_AW` = 12, `ACC_W` = 56)
 
@@ -227,7 +224,7 @@ channels are done, `res_valid` is high for `n_ch` clocks in a row with `res_inde
 | `n_frames` | in | 12 | frames summed per bin (0 = 1) |
 | `iq_valid`, `iq_i`, `iq_q`, `iq_ovr` | in | | from `if_power_x` in a free run |
 | `iq_ready` | out | 1 | a sample offered in this clock enters a frame (for the testbench; the source is not stalled) |
-| `res_valid`, `res_index`, `res_word`, `res_ovr`, `done` | out | | as `ddc_bank`, `n_bins` words |
+| `res_valid`, `res_index`, `res_word`, `res_ovr`, `done` | out | | `res_valid` for `n_bins` clocks in a row, then `done` until `run` goes low |
 
 - `first_bin = N - n_bins / 2` gives ascending frequency around the centre. With high-side injection (IF = LO - RF)
   ascending IF is descending RF.
@@ -257,11 +254,11 @@ of 2.2 with ADC pads (capture and table 8192, 2026-12-05): 2979 LUT, 25 BRAM til
 
 ### Larger sweep table and result memory
 
-Both depths are parameters of `sadiy_top` (`TABLE_AW`, `RESULT_AW`: 13 and 12 since map 2.2; before 12 and 12). The software reads them from
-`CAPS`, and the address registers are 16 bit wide, so neither the register map nor a script changes. `tb_depth` runs
-the engine with 13 and 14. Why: a sweep of 4001 points without point groups needs 5600 to 6800 table entries and is
-split today; in FFT mode one step with 4096 bins would fill the result memory. Until a point stores several words
-(channels, FFT), results above the table depth cannot occur.
+Both depths are parameters of `sadiy_top` (`TABLE_AW`, `RESULT_AW`: 13 and 13 since map 2.3; 13 and 12 in 2.2; before
+12 and 12). The software reads them from `CAPS`, and the address registers are 16 bit wide, so neither the register map
+nor a script changes. `tb_depth` runs the engine with 13 and 14. Why: a sweep of 4001 points without point groups needs
+5600 to 6800 table entries and was split before 2.2; with channels a measured entry stores several words; in FFT mode
+one step with 4096 bins would take half of the result memory of 2.3.
 
 Trial build of the whole design with 13 / 14 (2026-12-05, ADC pads, a scratch copy; not deployed): WNS +1.85 ns,
 WHS +0.029 ns, 2892 LUT, 30 BRAM tiles of 60 (table 11 instead of 5, results 15 instead of 3.5), 0 critical
@@ -277,9 +274,9 @@ timing met. Bit numbers and register layouts are proposals until written into `r
 |---|---|---|---|
 | capture: **done (map 2.2, on the board)**; OTR at the pin not tested | `adc_capture` on the selected stream of `sadiy_top` | `CAP_CTRL`, `CAP_STAT`, `CAP_ADDR`, `CAP_DATA`, `FEATURES` bit 4 (`rtl-spec.md` 8e) | the generator's ramp reads back sample for sample; then a tone from the ADC, its spectrum on the PC, OTR with too much level |
 | table: **done (map 2.2, on the board)** | `TABLE_AW` 13 | none (`CAPS`) | `CAPS` reads 13 / 12; a 4001 point sweep without point groups runs as one table and reads as before |
-| 1 IIR (R2, L4): **dropped** (user, 2026-12-05): noisier than the sum for the same time per point | `if_power_x` replaces `if_power`, `free_run` tied 0 | `VIDEO`: mode, `k`; `FEATURES` bit 1 | map 2.1 behaviour with the mode off; then the noise trace, sum against IIR at the same time per point |
-| 2 channels (R3, L5) | `ddc_bank` replaces it; `sweep_seq` stores the result stream (`POINT_COUNT` + `n_ch`, over-range per word) | `DDC`: `n_ch`; `DDC_CH_STEP`; `FEATURES` bit 2 and `K` | 1 channel as before; the same tone read by every channel; sweep time and spurs with `K` channels |
-| 3 FFT (R4, L6) | `RESULT_AW` 14; `fft_mode` beside it, `free_run` set in this mode, a third detector mode; `sweep_seq` takes `n_bins` words | `FFT`: enable, `logn`, `hann`; `FFT_BINS`: first, number; `N_AVG` = frames; `FEATURES` bit 3, largest `logn` | a tone in the predicted bin with the level of the swept mode; CIC droop across the bins; time per point |
+| 1 IIR (R2, L4): **dropped** (user, 2026-12-05): noisier than the sum for the same time per point. Code removed with map 2.3 | | `FEATURES` bit 1 stays unused | |
+| 2 channels (R3, L5): **in map 2.3, board test open** | `ddc_bank` replaces `if_power`; `sweep_seq` stores one word per channel (`rtl-spec.md` 8f); `RESULT_AW` 13 | `DDC`: `n_ch`, `k`; `DDC_CH_STEP`; `FEATURES` bit 2 | 1 channel as before; the same tone read by every channel; sweep time and spurs with `K` channels |
+| 3 FFT (R4, L6) | `RESULT_AW` 14; `fft_mode` beside the channel bank (`if_power_x` of channel 0 or one of its own), `free_run` set in this mode, a third detector mode; `sweep_seq` takes `n_bins` words | `FFT`: enable, `logn`, `hann`; `FFT_BINS`: first, number; `N_AVG` = frames; `FEATURES` bit 3, largest `logn` | a tone in the predicted bin with the level of the swept mode; CIC droop across the bins; time per point |
 
 The software side of each step is session L's (`vbw-tasks-L.md`, L4 .. L6).
 
@@ -294,9 +291,8 @@ rtl/scripts/test.sh             # everything, including lint of these modules
 
 Change the arithmetic in `dspref.py` first, regenerate, then make the RTL match. Deliberate faults that the
 testbenches catch (checked 2026-11-15): wrong butterfly partner, missing window, wrong product term (FFT);
-reversed history order, no zero history (FIR). Checked 2026-12-05: logical instead of arithmetic shift, first value
-not taken, sum instead of filter state, filter settling not skipped, one output too many with the new functions off
-(`tb_dsp_ifx`); no channel spacing, one result missing (`tb_dsp_ddc`); first frame added to the old sums, window
+reversed history order, no zero history (FIR). Checked 2026-12-05: one output too many with
+`free_run` off (`tb_dsp_ifx`); no channel spacing, one result missing (`tb_dsp_ddc`); first frame added to the old sums, window
 offset ignored, over-range of a used sample lost or of a dropped one counted, one frame too many, no Hann window,
 exponent off by one (`tb_dsp_fftmode`); the sample of the `arm` clock taken, one sample too many, over-range not
 stored, the low bits kept, a length above the memory taken, `ovr_seen` kept over a re-arm (`tb_dsp_capture`).

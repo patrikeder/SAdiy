@@ -1,10 +1,8 @@
-// `if_power` (rtl/src) with the extensions of the VBW plan, kept beside it until they are tested on the board:
-//   iir = 1       the result is the IIR video filter (video_iir, factor iir_k) over the n_avg outputs after the
-//                 skipped ones, not their sum
+// `if_power` (rtl/src) with a free-running mode: one channel of `ddc_bank`, and the filter in front of `fft_mode`.
 //   free_run = 1  the filter does not stop: every output after the skipped ones leaves on iq_valid (for fft_mode),
-//                 there is no sum and no `done`; `iir` is ignored
-// With both 0 it behaves as `if_power`, clock for clock (tb_dsp_ifx runs the two side by side).
-// Interface: docs/dsp-modules.md; bit-exact references: sadiy_ebaz.dspref.if_power_x_ref and ifpath.iq_outputs.
+//                 there is no sum and no `done`
+// With free_run = 0 it behaves as `if_power`, clock for clock (tb_dsp_ifx runs the two side by side).
+// Interface: docs/dsp-modules.md; bit-exact references: sadiy_ebaz.ifpath.if_power_ref and ifpath.iq_outputs.
 `default_nettype none
 module if_power_x (
   input  wire logic               clk,
@@ -20,8 +18,6 @@ module if_power_x (
   input  wire logic [5:0]         shift,
   input  wire logic [3:0]         skip,
   input  wire logic [11:0]        n_avg,
-  input  wire logic               iir,
-  input  wire logic [3:0]         iir_k,
   input  wire logic               free_run,
   output      logic               iq_valid,
   output      logic signed [17:0] iq_i,
@@ -62,8 +58,7 @@ module if_power_x (
   logic [36:0]        p;
   logic [49:0]        acc;
   logic [5:0]         exp;
-  logic               norm, loaded;
-  logic [36:0]        iir_y;
+  logic               norm;
 
   function automatic logic fits18(input logic signed [63:0] v);
     return (v[63:17] == '0) || (v[63:17] == '1);
@@ -85,7 +80,7 @@ module if_power_x (
       v1 <= 1'b0; v2 <= 1'b0; v3 <= 1'b0; v4 <= 1'b0; v5 <= 1'b0; v6 <= 1'b0; v7 <= 1'b0;
       i1 <= '0; i2 <= '0; i3 <= '0; q1 <= '0; q2 <= '0; q3 <= '0;
       di1 <= '0; di2 <= '0; di3 <= '0; dq1 <= '0; dq2 <= '0; dq3 <= '0;
-      acc <= '0; exp <= '0; norm <= 1'b0; done <= 1'b0; sat <= 1'b0; ovr <= 1'b0; loaded <= 1'b0;
+      acc <= '0; exp <= '0; norm <= 1'b0; done <= 1'b0; sat <= 1'b0; ovr <= 1'b0;
     end else begin
       // sample in, table address from the phase of this sample
       a_v <= acc_in;
@@ -141,25 +136,14 @@ module if_power_x (
         if (out_i >= {9'd0, skip}) acc <= acc + {13'd0, p};
         if (out_i + 13'd1 == n_out) norm <= 1'b1;
       end
-      // mantissa and exponent; with the IIR the filter's state replaces the sum first
+      // mantissa and exponent
       if (norm && !done) begin
-        if (iir && !loaded) begin acc <= {13'd0, iir_y}; loaded <= 1'b1; end
-        else if (acc[49:22] != '0) begin acc <= acc >> 1; exp <= exp + 6'd1; end
+        if (acc[49:22] != '0) begin acc <= acc >> 1; exp <= exp + 6'd1; end
         else begin done <= 1'b1; ovr <= sat; end
       end
     end
   end
   assign sum = {exp, acc[21:0]};
-
-  // ---- IIR video filter ----
-  video_iir #(.PW(37)) u_iir (
-    .clk, .resetn,
-    .clr     (!active),
-    .k       (iir_k),
-    .s_valid (v7 && !free_run && out_i >= {9'd0, skip}),
-    .s_p     (p),
-    .y       (iir_y)
-  );
 
   // ---- filter outputs for the FFT ----
   logic [3:0] iq_skipped;

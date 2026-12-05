@@ -3,7 +3,8 @@
 `default_nettype none
 module sadiy_top #(
   parameter int TABLE_AW  = 13,          // table depth 2^TABLE_AW entries
-  parameter int RESULT_AW = 12,          // result depth 2^RESULT_AW words
+  parameter int RESULT_AW = 13,          // result depth 2^RESULT_AW words
+  parameter int DDC_K     = 4,           // parallel down-converter channels of the IF path (1 .. 15)
   parameter int CAPTURE_AW = 14,         // capture buffer 2^CAPTURE_AW samples
   parameter int CLK_HZ    = 100_000_000
 ) (
@@ -120,7 +121,8 @@ module sadiy_top #(
   logic [31:0] fe_tg_inc;
   logic [15:0] fe_count;
   logic signed [15:0] fe_data;
-  logic [31:0] if_nco, if_nco_step;
+  logic [31:0] if_nco, if_nco_step, ddc_ch_step;
+  logic [3:0]  ddc_n_ch, ddc_n_run, det_idx;
   logic [15:0] if_r;
   logic [5:0]  if_shift;
   logic [3:0]  if_skip;
@@ -209,6 +211,7 @@ module sadiy_top #(
     .caps_result_aw         (8'(RESULT_AW)),
     .caps_clk_mhz           (16'(CLK_PER_US)),
     .features_point_group   (1'b1),
+    .features_channels      (1'b1),
     .features_capture       (1'b1),
     .cap_ctrl_arm           (cap_arm),
     .cap_ctrl_clear         (cap_clear),
@@ -262,7 +265,10 @@ module sadiy_top #(
     .if_nco_step_step       (if_nco_step),
     .if_cic_r               (if_r),
     .if_cic_shift           (if_shift),
-    .if_cic_skip            (if_skip)
+    .if_cic_skip            (if_skip),
+    .ddc_n_ch               (ddc_n_ch),
+    .ddc_k                  (4'(DDC_K)),
+    .ddc_ch_step_step       (ddc_ch_step)
   );
   /* verilator lint_on PINCONNECTEMPTY */
 
@@ -360,6 +366,8 @@ module sadiy_top #(
     .det_run           (det_run),
     .nco_restart       (nco_restart),
     .det_done          (det_done),
+    .det_words         (det_mode ? ddc_n_run : 4'd1),
+    .det_idx           (det_idx),
     .det_sum           (det_sum),
     .det_ovr           (det_mode && if_ovr),
     .ld                (ld)
@@ -474,7 +482,7 @@ module sadiy_top #(
     .rd_data  (cap_word)
   );
 
-  if_power u_if (
+  ddc_bank #(.K(DDC_K)) u_if (
     .clk, .resetn,
     .run      (det_run && det_mode),
     .first    (point_count == 16'd0 || nco_restart),
@@ -485,9 +493,13 @@ module sadiy_top #(
     .shift    (if_shift),
     .skip     (if_skip),
     .n_avg    (n_avg),
+    .ch_step  (ddc_ch_step),
+    .n_ch     (ddc_n_ch),
+    .rd_ch    (det_idx),
+    .n_run    (ddc_n_run),
     .clr      (if_clr),
-    .sum      (if_sum),
-    .ovr      (if_ovr),
+    .res_word (if_sum),
+    .res_ovr  (if_ovr),
     .done     (if_done)
   );
 

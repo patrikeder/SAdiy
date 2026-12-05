@@ -5,7 +5,6 @@ Every function mirrors the integer arithmetic of its module, so a testbench can 
     fir_ref        rtl/dsp/fir_mac.sv       complex FIR with decimation (RBW shaping after the CIC)
     power_ref      rtl/dsp/iq_power.sv      re^2 + im^2 as {exp[5:0], mant[21:0]}
     ad9226_ref / spi_sar_ref                ADC code -> sample stream format
-    video_iir_ref / if_power_x_ref          rtl/dsp/video_iir.sv, if_power_x.sv: the IF path with the IIR video filter
     ddc_ref                                 rtl/dsp/ddc_bank.sv: parallel down-converters
     fft_mode_ref                            rtl/dsp/fft_mode.sv: power spectrum of the filter output, averaged
     capture_ref / capture_decode            rtl/dsp/adc_capture.sv: raw samples in block RAM
@@ -109,40 +108,13 @@ def spi_sar_ref(code: int) -> int:
     return (code & 0xFFFF) >> 1
 
 
-IIR_FRAC = 15                          # fraction bits of the IIR state (video_iir FW)
 FFT_IQ_SHIFT = 4                       # 18-bit filter output -> FFT input
 
 
-def video_iir_ref(powers: Sequence[int], k: int) -> List[int]:
-    """State of the IIR video filter after each input: y = first value, then y += (p - y) >> k, kept with
-    IIR_FRAC fraction bits (the shift rounds down); returned without the fraction."""
-    out, state = [], None
-    for p in powers:
-        state = p << IIR_FRAC if state is None else state + (((p << IIR_FRAC) - state) >> k)
-        out.append(state >> IIR_FRAC)
-    return out
-
-
-def if_power_x_ref(pattern: Sequence[int], nco_inc: int, r: int, shift: int, skip: int, n_avg: int,
-                   iir_k: "int | None" = None, ovr: bool = False) -> Tuple[int, bool]:
-    """One point of `if_power_x`: `if_power_ref` (iir_k None), or the IIR filter over the n_avg outputs after the
-    skipped ones instead of their sum."""
-    if iir_k is None:
-        return if_power_ref(pattern, nco_inc, r, shift, skip, n_avg, ovr)
-    n_avg = max(1, n_avg)
-    powers, sat = [], bool(ovr)
-    for k, (yi, yq, sat) in enumerate(iq_outputs(pattern, nco_inc, r, shift, ovr)):
-        if k >= skip:
-            powers.append(yi * yi + yq * yq)
-        if k + 1 == skip + n_avg:
-            break
-    return float28(video_iir_ref(powers, iir_k)[-1]), sat
-
-
 def ddc_ref(pattern: Sequence[int], nco_inc: int, ch_step: int, n_ch: int, r: int, shift: int, skip: int,
-            n_avg: int, iir_k: "int | None" = None, ovr: bool = False) -> List[Tuple[int, bool]]:
+            n_avg: int, ovr: bool = False) -> List[Tuple[int, bool]]:
     """(word, over-range) per channel of one table entry of `ddc_bank`: channel c at nco_inc + c * ch_step."""
-    return [if_power_x_ref(pattern, (nco_inc + c * ch_step) & 0xFFFF_FFFF, r, shift, skip, n_avg, iir_k, ovr)
+    return [if_power_ref(pattern, (nco_inc + c * ch_step) & 0xFFFF_FFFF, r, shift, skip, n_avg, ovr)
             for c in range(n_ch)]
 
 
