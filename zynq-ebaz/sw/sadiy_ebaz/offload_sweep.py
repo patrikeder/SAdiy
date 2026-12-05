@@ -7,6 +7,8 @@ import math
 from dataclasses import dataclass, replace
 from typing import Callable, List, Optional, Sequence, Tuple
 
+import numpy as np
+
 from sadiy.core.freqplan import SweepPoint
 from sadiy.drivers.pe4302 import DEFAULT_WEIGHTS_DB, STEP_DB
 
@@ -153,6 +155,12 @@ class OffloadSweep:
             self._plan_key, self._key = None, None
             self._plan = self._build_plan(points, pins)
             self._plan_key = key
+        else:
+            # keep the caller's newest point objects: equal points of another list are compared field by field, which
+            # costs tens of microseconds per point on the board at every sweep; the same objects cost next to nothing
+            self._plan_key = key
+            if self._key is not None:
+                self._key = key
         volts: List[float] = []
         unlocked: List[bool] = []
         self._begin_sweep()
@@ -169,8 +177,9 @@ class OffloadSweep:
                 raise RuntimeError(f"offloaded sweep incomplete: {len(volts) + len(res.sums)} of {len(points)} points"
                                    f"{', aborted' if res.aborted else ''}")
             if keep is not None:
-                res = replace(res, sums=[res.sums[i] for i in keep], unlocked=[res.unlocked[i] for i in keep],
-                              overrange=[res.overrange[i] for i in keep] if res.overrange else [])
+                pick = lambda column: list(map(column.__getitem__, keep))      # noqa: E731
+                res = replace(res, sums=pick(res.sums), unlocked=pick(res.unlocked),
+                              overrange=pick(res.overrange) if res.overrange else [])
             volts += self._levels(res)
             unlocked += list(res.unlocked)
         return volts, unlocked, code * STEP_DB
@@ -295,6 +304,7 @@ class IfSweep(OffloadSweep):
         self.group_window_hz = float(group_window_hz)
         self.if_response: Optional[Callable[[float], float]] = None
         self.last_groups: Optional[PointGroups] = None         # grouping of the last sweep (None: one point per LO)
+        self._grouped: Optional[tuple] = None                  # (what it was made from, the grouping): see _group
         if group_window_hz and not getattr(offload, "point_group", False):
             log.info("this bitstream has no point groups (register map 2.1): one point per LO setting")
         self._setup = dict(nco_inc=ifpath.inc_for(if_hz, fs_hz), cic_skip=skip, adc_div=div, adc_phase=phase)
@@ -329,7 +339,13 @@ class IfSweep(OffloadSweep):
         k = self.usable_channels()
         if size and size >= k:
             size -= size % k            # the last entry's surplus words need room too
-        return group_points(points, self.if_hz, self.group_window_hz, size)
+        # kept from sweep to sweep: walking all points every time costs milliseconds on the board
+        key = (list(points), self.if_hz, self.group_window_hz, size)
+        if self._grouped is None or self._grouped[0] != key:
+            self._grouped = (key, group_points(points, self.if_hz, self.group_window_hz, size))
+        else:
+            self._grouped = (key, self._grouped[1])        # the newest point objects, as in `run_points`
+        return self._grouped[1]
 
     def _table_key(self, points, att_pins: int) -> tuple:
         return super()._table_key(points, att_pins) + (self.last_groups, self.last_channels)
@@ -427,10 +443,13 @@ class IfSweep(OffloadSweep):
 
     def level_dbm(self, power_sum: float, n_avg: int) -> float:
         """Power sum of `n_avg` filter outputs -> dBm at the ADC module input."""
-        if power_sum <= 0:
-            return MIN_LEVEL_DBM
-        dbfs = 10.0 * math.log10(power_sum / max(1, n_avg) / self._p_full)
-        return max(MIN_LEVEL_DBM, dbfs + self.full_scale_dbm)
+        return float(self._dbm(np.float64(power_sum), n_avg))
+
+    def _dbm(self, power_sum, n_avg: int):
+        """`level_dbm` of a number or an array; a sum of zero reads MIN_LEVEL_DBM."""
+        with np.errstate(divide="ignore"):
+            dbfs = 10.0 * np.log10(power_sum / max(1, n_avg) / self._p_full)
+        return np.maximum(MIN_LEVEL_DBM, dbfs + self.full_scale_dbm)
 
     def _begin_sweep(self) -> None:
         self.offload.configure_if(**self._setup)      # the self-test and the virtual spectrum rewrite these
@@ -438,7 +457,10 @@ class IfSweep(OffloadSweep):
 
     def _levels(self, res) -> List[float]:
         self.last_overrange += list(res.overrange)
-        return [self.level_dbm(ifpath.decode(x)[0], res.n_avg) for x in res.sums]
+        words = np.asarray(res.sums, dtype=np.int64)            # `ifpath.decode` on all of them at once
+        mantissa = (words & ((1 << ifpath.MANT_BITS) - 1)).astype(float)
+        exponent = ((words >> ifpath.MANT_BITS) & 0x3F).astype(np.int32)   # ldexp takes a C int (32 bit board)
+        return self._dbm(np.ldexp(mantissa, exponent), res.n_avg).tolist()
 
     def virtual(self, detector, cal):
         vs = super().virtual(detector, cal)

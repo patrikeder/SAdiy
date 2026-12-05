@@ -292,3 +292,5 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - L5 software for map 2.3 written (`[ad9226] channels`, `pl_channel_check.py`); 1138 tests pass, 1143 in a scratch copy with R3's uncommitted model and register map. Not run on the board.
 - R3 merged to main (7af40de); `test_channels.py` runs on its model, stand-in removed; 1143 tests pass. Main's `build/fpga/` holds the 2.3 bitstream. Board check open.
 - Board (user, 2026-12-05): step 5 passes (map 2.3, 4 channels): channels within 0.01 dB, 4001 points 1010 -> 544 ms, 4 MHz span 102 -> 56 ms, no spurs or unlocked points. A 50-sweep repeat shows the +1.2 dB at 450 MHz was scatter (all strong points within 0.25 dB).
+- Python time per point: per-point loops replaced by array operations (`core/sweep.py`, `offload_sweep.py`), grouping kept between sweeps; same results on the PC, 1149 tests pass. Not run on the board.
+- Board (user, 2026-12-05): Python about 9 to 11 us per point (before 73 to 85); grouped 100 MHz / 401 points 47 -> 20 ms, 4001 points 542 -> 235 ms. Then fixed: an equal but new point list was compared field by field at every sweep (seen in part 2 of the run).

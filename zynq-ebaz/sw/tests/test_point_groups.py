@@ -119,6 +119,27 @@ def test_table_and_registers():
     assert sw.uploads == uploads                                             # cached as before
 
 
+def test_the_grouping_is_made_again_only_when_it_has_to_be():
+    sw = Mixer().sweeper()
+    sw.run_points(pts(), 0.0, 4)
+    first = sw.last_groups
+    sw.run_points(pts(), 0.0, 4)                           # equal points, a new list
+    assert sw.last_groups is first and first.size == 31
+    newest = pts()
+    uploads = sw.uploads
+    sw.run_points(newest, 0.0, 4)                          # the caches hold on to the newest equal points
+    assert sw.uploads == uploads and sw._grouped[0][0][5] is newest[5]
+    assert sw._plan_key[0][5] is newest[5] and sw._key[0][5] is newest[5]
+    sw.group_window_hz = 1.0e5
+    sw.run_points(pts(), 0.0, 4)
+    assert sw.last_groups.size == 3
+    sw.run_points(pts()[:20], 0.0, 4)
+    assert sw.last_groups.groups[-1][1] == 20
+    sw.group_window_hz = 0.0
+    sw.run_points(pts()[:20], 0.0, 4)
+    assert sw.last_groups is None
+
+
 @pytest.mark.parametrize("other_side", [False, True])
 def test_grouped_and_ungrouped_read_the_same(other_side):
     points = pts()

@@ -18,13 +18,15 @@ class Cal:
         self.table_gain_db = None if gain_db is None else np.asarray(gain_db, dtype=float)
         self.default_gain_db = default_gain_db
 
-    def gain_db(self, f_hz: float) -> float:
+    def gain_db(self, f_hz):
+        """Net gain at `f_hz`, a number or an array (then an array, or the one default number without a table)."""
         if self.freqs_hz is None:
             return self.default_gain_db
-        return float(np.interp(f_hz, self.freqs_hz, self.table_gain_db))
+        gain = np.interp(f_hz, self.freqs_hz, self.table_gain_db)
+        return gain if np.ndim(f_hz) else float(gain)
 
-    def to_dbm(self, p_det_dbm: float, f_hz: float, atten_db: float) -> float:
-        """Input-referred power: detector level minus net gain, plus the attenuator setting."""
+    def to_dbm(self, p_det_dbm, f_hz, atten_db: float):
+        """Input-referred power: detector level minus net gain, plus the attenuator setting. Numbers or arrays."""
         return p_det_dbm - self.gain_db(f_hz) + atten_db
 
     def save(self, path: str) -> None:

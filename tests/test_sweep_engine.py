@@ -231,3 +231,38 @@ def test_dbm_offload_flags_clipping_range_and_lock():
 def test_dbm_offload_with_a_wrong_overrange_length_fails():
     with pytest.raises(RuntimeError, match="over-range"):
         dbm_engine(DbmOffload([0.0, 0.0, 0.0], overrange=[False])).run(points(3), 0.0)
+
+
+def test_offload_results_with_a_calibration_table_and_the_peak_of_the_locked_points():
+    cal = Cal([100e6, 103e6], [10.0, 13.0])                        # 1 dB more gain per MHz
+    off = DbmOffload([-10.0, -20.0, 5.0, -30.0], unlocked=[False, False, True, True])
+    eng = SweepEngine(FakeSynth(), FakeAtten(), None, DET, cal, offload=off)
+    pts = points(4)
+    out = eng.run(pts, 6.0)
+    assert list(out) == [cal.to_dbm(p, pt.f_rf_hz, 6.0) for p, pt in zip(off.levels, pts)]
+    assert list(out) == pytest.approx([-14.0, -25.0, -1.0, -37.0])
+    assert eng.last_peak_det_dbm == -10.0                          # the unlocked 5 dBm does not steer the auto-range
+    assert eng.last_stats.unlocked == 2 and eng.last_stats.first_unlocked_hz == pts[2].f_rf_hz
+    assert eng.last_stats.points == 4 and eng.last_stats.lock_checked and out.dtype == float
+
+
+def test_offload_with_no_locked_point_has_no_peak():
+    eng = dbm_engine(DbmOffload([0.0, 1.0], unlocked=[True, True]))
+    eng.run(points(2), 0.0)
+    assert eng.last_peak_det_dbm == float("-inf") and list(eng.last_flags) == [FLAG_UNLOCKED] * 2
+
+
+def test_offload_volts_are_converted_like_single_readings():
+    class Volts:
+        def run_points(self, pts, atten_db, n_avg):
+            return [volts(-30.0), volts(0.0), volts(-65.0)], [False] * 3, 0.0
+
+    eng = SweepEngine(FakeSynth(), FakeAtten(), None, DET, Cal(default_gain_db=0.0), offload=Volts())
+    out = eng.run(points(3), 0.0)
+    assert list(out) == [DET.dbm_from_adc_volts(volts(p)) for p in (-30.0, 0.0, -65.0)]
+    assert list(eng.last_flags) == [0, FLAG_OVERRANGE, FLAG_UNDERRANGE]
+
+
+def test_offload_with_too_few_values_fails():
+    with pytest.raises(RuntimeError, match="2 values"):
+        dbm_engine(DbmOffload([0.0, 0.0])).run(points(3), 0.0)
