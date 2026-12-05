@@ -78,7 +78,16 @@ States: open / in work / done / blocked.
   grouped 100 MHz / 401 points 47 -> 20 ms, 4001 points 542 -> 235 ms.
 - After that run: equal point lists made of new objects no longer cost a field-by-field comparison at every sweep.
 
-## L6 FFT mode (state: open, after R4)
+## L6 FFT mode (state: in work: planner done, engine part waits for map 2.4 on main; user, 2026-12-05: start next step)
+- 2026-12-06, `sadiy_ebaz/fft_plan.py` (`test_fft_plan.py`, against `dspref.fft_mode_ref`): LO settings, words per
+  point (strongest bin within half a point spacing), CIC droop, level scaling, time per entry, frames for a VBW.
+  Not yet used by the sweep and not run on the board.
+- Planned for the board sweeps (4 frames; PL by R's time formula with 205 us waits assumed, read-back 5 us per word;
+  Python not included): 4 MHz / 401: 2 LO settings, 1.5 + 1.2 ms; 100 MHz / 4001: 35, 27 + 21 ms; 100 MHz / 401: 45,
+  12 + 3 ms; 450 MHz / 401: 401, 104 + 28 ms. So FFT mode should fall back to the swept mode for coarse spacing: no
+  gain at 100 MHz / 401 (the estimate below said a little) and clearly slower at 450 MHz / 401.
+- Estimated gain, not measured (basis: grouped board times of 2.3, 512 bins, CIC R 4, about 4 frames): 100 MHz / 4001
+  points 235 -> 50..60 ms; 4 MHz / 401 28.5 -> about 10 ms; 100 MHz / 401 little; 450 MHz / 401 none.
 - Detector mode FFT in config, `sweepd` and GUI: LO steps by the usable span of a frame, bins stitched into the
   trace. RBW from the FFT (Hann: about `1.5 * fs / (cic_r * 2^logn)`); the point grid follows the bins.
 - Correct the CIC droop across the used bins; limit the bins to the usable window; VBW = frames averaged.
@@ -100,3 +109,14 @@ States: open / in work / done / blocked.
 - 2026-12-05, user TODO (`hw/todo-parts.md` item 11): a second ADF4351 as tracking generator needs an LE select per table
   entry. R's answer by message: W1 bit 12 = word for the second chip, table RAM widens from 44 bit; second LE through the
   pin mux, own LD if waited for. Not designed; needs the user's go and a free ball.
+- 2026-12-05, requirements for R4 sent to R by message: CIC R down to 4 in free run (third-order CIC over +-1.5 MHz:
+  R 4 droop 0.6 dB, alias at the window edge -50 dB; R 8: 2.5 dB and -30 dB); one measure entry per LO setting with
+  `n_bins` words, unlocked / over-range per word, NCO fixed, channel 0; ascending IF order; `IF_SKIP` once per entry;
+  scaling and time per entry documented; off after reset, `FEATURES` bit, largest `logn` readable; `PlModel` support.
+- 2026-12-05, R's answer (proposal until it is in `regmap.toml`): map 2.4, `FEATURES` bit 3 `fft`; `FFT` 0x0E8 {enable
+  [0], hann [1], logn [7:4] rw; logn_max [11:8] ro}; `FFT_BINS` 0x0EC {first [11:0], n [28:16]}; frames = `N_AVG`;
+  points 1..5 and 7 of the list above accepted. L answered: the layout is fine and `logn` 10 (1024) is enough (12.2 kHz
+  bins at R 4); the largest frame is the user's choice in R's session.
+- 2026-12-05, R started R4 on the user's word: largest frame 4096 (`logn` 12), `result_aw` 14 (user's choice); register
+  layout as proposed, names and bits to be confirmed when `regmap.toml` and the model are done.
+

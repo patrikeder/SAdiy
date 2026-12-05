@@ -339,4 +339,5 @@ def test_model_is_recognised_as_simulated():
 
 def test_main_fill_uses_the_whole_memory(capsys):
     assert rt.main(["--model", "--fill", "--sweeps", "2"]) == 0
-    assert f"{1 << PlModel().result_aw} points" in capsys.readouterr().out         # 4096 up to map 2.2, then 8192
+    m = PlModel()                                      # one table entry and one result word per point
+    assert f"{1 << min(m.table_aw, m.result_aw)} points" in capsys.readouterr().out
