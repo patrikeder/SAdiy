@@ -30,7 +30,8 @@ module fft_mode #(
   output      logic [11:0]        res_index,
   output      logic [27:0]        res_word,
   output      logic               res_ovr,      // over-range or saturation in a sample that was used
-  output      logic               done
+  output      logic               done,
+  output      logic [12:0]        n_words       // words one measurement gives (from logn and n_bins)
 );
   // ---- frames into the FFT ----
   logic [12:0] n, n_eff;
@@ -48,6 +49,7 @@ module fft_mode #(
     if (32'(n_eff) > (32'd1 << BIN_AW)) n_eff = 13'(32'd1 << BIN_AW);
   end
 
+  assign n_words  = n_eff;
   assign collect  = run && loaded_n < frames_eff;        // frames still to be loaded
   assign iq_ready = collect && fft_ready;
   assign take     = iq_ready && iq_valid;
@@ -62,6 +64,7 @@ module fft_mode #(
     end
   end
 
+  /* verilator lint_off PINCONNECTEMPTY */
   fft_r2 u_fft (
     .clk,
     .resetn  (resetn && run),            // an aborted measurement leaves no half frame behind
@@ -73,6 +76,7 @@ module fft_mode #(
     .m_valid, .m_last, .m_index, .m_re, .m_im,
     .busy    ()
   );
+  /* verilator lint_on PINCONNECTEMPTY */
 
   // ---- power per bin and its sum over the frames ----
   logic [11:0]      rel;                 // position of the bin in the window

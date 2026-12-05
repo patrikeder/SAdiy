@@ -61,7 +61,7 @@ States: open / in work / done / blocked.
     IIR in `vbw-plan.md` marked as dropped.
   - Done when: `test.sh` with simulations passes and the results without the IIR are bit-identical to before.
 
-## R4 FFT mode (state: in work: module tested, not integrated)
+## R4 FFT mode (state: in work: map 2.4 simulated and built, board test open)
 - Export I / Q from `if_power` (`yi`, `yq`, `v5`), shift left by 4, feed `fft_r2`, power with `iq_power`,
   accumulate `N_AVG` frames per bin in BRAM (this is the VBW in FFT mode).
 - Registers: enable, `logn`, `hann`, first bin, number of bins. Bins go to consecutive result words, in
@@ -73,8 +73,19 @@ States: open / in work / done / blocked.
 - Done when: bit-exact against `fft_ref` through `sadiy_top`; BRAM and timing reported.
 - Prepared 2026-12-05: `rtl/dsp/fft_mode.sv`, `dspref.fft_mode_ref`, `tb_dsp_fftmode` (with `if_power_x` in front, not
   through `sadiy_top`). 918 LUT, 14 BRAM tiles, 8 DSP, WNS +1.77 ns. The power sum is exact, `iq_power` is not used.
+- **Integrated 2026-12-06** (user chose the step; largest frame 4096, `RESULT_AW` 14): register map 2.4,
+  `rtl-spec.md` 8g. LINUX noted that 1024 would be enough for the software; the user's choice is 4096.
+  Full build with ADC pads: 8611 LUT, 8576 FF, 53.5 BRAM tiles (89 %), 24 DSP, WNS +0.94 ns, WHS +0.057 ns, 0 critical
+  warnings; `build/fpga_adc_map2.4_fft/`, bit.bin md5 `ca5569d6...`.
+- Open: the board test (needs L6): FFT off as before, a tone in the predicted bin at the level of the swept mode, droop
+  across the bins, time per point.
 
 ## Questions / notes for L
+- 2026-12-06, **register map 2.4** (`rtl-spec.md` 8g): `FFT` 0x0E8, `FFT_BINS` 0x0EC, `FEATURES` bit 3,
+  `CAPS.result_aw` 14; words in ascending IF frequency; one of your tests
+  (`test_ramp_test.py::test_main_fill_uses_the_whole_memory`) expects `--fill` to reach the result memory, but the table
+  (8192) is the limit now. Also changed by R: the version in `sw/tests/test_adc_fe_model.py`. Software and bitstream
+  must both be 2.4.
 - 2026-12-05, **register map 2.3** (`rtl-spec.md` 8f): `DDC` 0x0E0 (`n_ch`, `k`), `DDC_CH_STEP` 0x0E4, `FEATURES`
   bit 2 `channels`, `CAPS.result_aw` 13. A measured entry stores `n_ch` words in channel order. The result memory
   limit now counts **words**, not points (`reg_offload.max_points` / `plan_chunks`). Four of your tests expect 4096

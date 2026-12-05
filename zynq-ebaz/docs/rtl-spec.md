@@ -13,12 +13,13 @@ Written so that a later session (Sonnet) can maintain the RTL without the histor
 The Zynq PL takes over the per-point timing of a sweep: write the ADF4351, wait for lock, let the detector
 settle, sum N detector samples, store the sum. Python on the PS prepares everything and reads the results.
 
-State of this document: register map 2.3 (2026-12-05: parallel down-converter channels, section 8f; result memory 8192
-words; **passed on the board the same day**), on top of 2.2 (the same day: capture buffer, section 8e; sweep table 8192
+State of this document: register map 2.4 (2026-12-06: FFT mode, section 8g; result memory 16384 words; **simulated and built,
+not run on the board**), on top of 2.3 (2026-12-05: parallel down-converter channels, section 8f; **passed on the board the
+same day**), 2.2 (the same day: capture buffer, section 8e; sweep table 8192
 entries) and 2.1 (the same day: `FEATURES`, point groups, section 6). The PE4302 is driven through a PCF8574 I2C port expander
 (section 9; user decision 2026-11-25: no direct GPIO to the PE4302, no ADS1115). The detector samples come from the
 PS (push), a test generator or a sample stream (8b); the stream can also go through the IF path (8c). The stream can come from the ADC front end for the AD9226 module (8d, map 1.3: clock, capture, tie-off
-and traffic generator, pins only in a special build). Standalone modules that are not in the engine yet (FFT, FIR,
+and traffic generator, pins only in a special build). Standalone modules that are not in the engine (FIR,
 SPI ADC adapter) are in `dsp-modules.md`. What has run on the board: `ebaz-pl-measurements.md` (maps 1.0 to 1.3, and map 2.0
 with the AD9226 since 2026-12-04, map 2.1 since 2026-12-05 point groups measured the same day; map 2.2 since the same day: capture and the
 8192 entry table checked; map 2.3 since the same day: four channels checked; over-range at the ADC pin not tested).
@@ -53,6 +54,7 @@ Rules that must survive every change:
 | `rtl/src/det_sampler.sv` | sample source select and accumulator | yes |
 | `rtl/src/sample_gen.sv` | sample generator: pattern RAM played as a sample stream, in place of an ADC | yes |
 | `rtl/dsp/ddc_bank.sv`, `rtl/dsp/if_power_x.sv` | IF path: `DDC_K` channels of NCO, mixer, CIC, power detector (8c, 8f) | yes |
+| `rtl/dsp/fft_mode.sv`, `fft_r2.sv`, `fft_twiddle_rom.sv`, `tdp_ram.sv` | FFT mode: frames of channel 0's filter outputs, power per bin summed over the frames (8g) | yes (the ROM: `gen_dsp.py`) |
 | `rtl/src/if_power.sv` | one channel as in the engine up to map 2.2; not instantiated any more, kept as the reference of `tb_dsp_ifx` | yes |
 | `rtl/src/adc_fe.sv` | ADC front end for the AD9226 module: clock, capture (`rtl/dsp/adc_ad9226.sv`), tie-off / traffic generator / pins as the source of the data lines (8d) | yes |
 | `rtl/src/nco_rom.sv` | sine table of the NCO | no: `gen_vectors.py` |
@@ -80,7 +82,7 @@ One clock (`clk`, FCLK0, 100 MHz), synchronous active-low reset `resetn`.
 ```
 module sadiy_top #(
   parameter int TABLE_AW  = 13,          // table depth 2^TABLE_AW entries of 64 bit
-  parameter int RESULT_AW = 13,          // result depth 2^RESULT_AW words of 32 bit
+  parameter int RESULT_AW = 14,          // result depth 2^RESULT_AW words of 32 bit
   parameter int DDC_K     = 4,           // down-converter channels of the IF path (section 8f)
   parameter int CAPTURE_AW = 14,         // capture buffer 2^CAPTURE_AW samples (section 8e)
   parameter int CLK_HZ    = 100_000_000
@@ -136,8 +138,8 @@ it from its configuration, default `devmem.DEFAULT_BASE`; access is through /dev
 addresses read 0 and ignore writes; the response is always OKAY.
 
 **Optional functions** (from map 2.1) are announced in `FEATURES` (0x07C), one bit each: bit 0 `point_group`, bit 4
-`capture` (map 2.2), bit 2 `channels` (map 2.3, section 8f; bit 1 stays unused: the video IIR was dropped; bit 3 is
-kept for the FFT). An older
+`capture` (map 2.2), bit 2 `channels` (map 2.3, section 8f; bit 1 stays unused: the video IIR was dropped), bit 3
+`fft` (map 2.4, section 8g). An older
 core reads 0 there, so software uses a function only when its bit is set. Every such function is off unless a table
 flag or register asks for it; without that, results are those of map 2.0. A new minor version is not a new major:
 map 2.0 software accepts a 2.1 core (it checks the major only). The board probe `ebaz_pl_probe.py` is stricter on
@@ -228,7 +230,7 @@ WAIT_LOCK : skipped if skip_lock. Locked when LD was high for T_LOCK_STABLE_US i
 SETTLE    : T_SETTLE_US
 SAMPLE    : sum N_AVG samples from the selected source (section 8); STATUS.wait_sample = 1
 STORE     : result[POINT_COUNT] = {unlocked, ovr, 2'b0, sum}; POINT_COUNT += 1; one clock per result word of the
-            measurement (1, or the running channels of the IF path: 8f). The detector holds its results meanwhile.
+            measurement (1, the running channels of the IF path: 8f, or the bins of FFT mode: 8g).
             If the result memory is already full: err_table, the sweep ends (words already stored stay).
 NEXT      : entry += 1; entry == N_ENTRIES -> IDLE with done = 1, SWEEP_COUNT += 1; else FETCH
 ```
@@ -461,11 +463,42 @@ run (reset 1; 0 acts as 1, more than `k` as `k`). Every measured entry then give
 - Do not write `DDC` or `DDC_CH_STEP` while a sweep runs.
 - With `n_ch = 1` every result word is that of map 2.2.
 - Software that has fewer points left than channels discards the surplus words; they still take room in the result
-  memory (8192 words since map 2.3).
+  memory (8192 words in 2.3, 16384 since map 2.4).
 - Python: `sadiy_ebaz.dspref.ddc_ref`; `PlModel(ddc_k=4)` stores the words as the engine does.
 - Full build with ADC pads (K = 4, 2026-12-05): 7604 LUT (43 %), 8027 FF, 32 BRAM tiles, 16 DSP, WNS +0.53 ns,
   WHS +0.012 ns, 0 critical warnings (2.2: 2979 LUT, 25 BRAM tiles, 4 DSP, WNS +1.83 ns). The longest path is routing:
   one control signal inside a channel (`b_v`, fan-out about 400).
+
+## 8g. FFT mode (`fft_mode`, register map 2.4)
+
+With `DET_CFG.mode = 1` and `FFT.enable = 1` a measured entry gives a piece of spectrum instead of one power value:
+channel 0 of the IF path runs without stopping, its filter outputs (rate fs / `IF_CIC.r`) go in frames of
+N = 2^`FFT.logn` into `fft_r2`, and the power of every bin of a window is summed over `N_AVG` frames.
+
+- `FFT.logn` 2 .. 12 (`FFT.logn_max`; smaller acts as 2, larger as 12). `FFT.hann` selects the Hann window.
+- `FFT_BINS`: word `i` of an entry is bin `(first + i) mod N`, `i` = 0 .. `n` - 1 (`n` = 0 or above N: all N bins).
+  Bins are in **ascending IF frequency**: bin `k` lies `k * fs / (R * N)` above the NCO frequency, bins above N / 2
+  below it. (`sadiy_top` swaps I and Q at the FFT input for this: the mixer puts a tone above the NCO frequency at a
+  negative baseband frequency.) So `first = N - n / 2` is the window centred on the NCO frequency.
+- The `n` words are stored as the words of channels are (8f): `POINT_COUNT` advances by `n`; over-range (bit 30) and
+  unlocked (bit 31) are the same on all words of the entry; `FIRST_ERR_INDEX` is the entry's first word; an abort never
+  leaves a part of an entry, a full result memory can.
+- `IF_SKIP` filter outputs are dropped once per entry, before the first frame. The filter then runs on; outputs that
+  arrive while a frame is computed are dropped, so every frame is made of contiguous outputs.
+- The NCO of an entry is that of 8c (`IF_NCO.inc` on the first point and on `nco_restart`, else previous +
+  `IF_NCO_STEP`); software keeps the step at 0 or moves it as it likes. The other channels do not run; `DDC` is ignored.
+- `DET_CFG.mode = 0` ignores `FFT`. With `FFT.enable = 0` (reset) all results are those of map 2.3.
+- Do not write `FFT`, `FFT_BINS` or `N_AVG` while a sweep runs.
+- Word: `{exp, mant}` as in 8c, of the exact sum over the frames of `re^2 + im^2`. A tone of peak amplitude A (16-bit
+  stream codes) at a bin centre, `d` cycles per ADC sample from the NCO frequency, gives
+  `N_AVG * (16 * A/2 * R^3 / 2^shift * droop)^2`, `droop = |sin(pi d R) / (R sin(pi d))|^3`; with the Hann window that
+  divided by 4. (Checked against the bit-exact reference within 0.001 dB.)
+- Time per entry: the waits, then `IF_SKIP * R / fs + N_AVG * (N * R / fs + (2 N logn + N) / 100 MHz) + n / 100 MHz`
+  and a few clocks. Example: N = 512, R = 4, 4 frames, 50 MS/s: about 0.58 ms.
+- Python: `sadiy_ebaz.dspref.fft_entry_ref`; `PlModel(fft_logn_max=12)` stores the words, but does not drop outputs
+  between frames (bit exact with several frames only when the filter outputs repeat every frame).
+- Full build with ADC pads (2026-12-06): 8611 LUT (49 %), 8576 FF, 53.5 of 60 BRAM tiles (89 %), 24 DSP, WNS +0.94 ns,
+  WHS +0.057 ns, 0 critical warnings. Longest path: `FFT_BINS.n` to the sequencer's state (the word count compare).
 
 ## 9. PE4302 through the PCF8574 (`pcf8574_att`, `i2c_wr`) and pin owner (`pin_mux`)
 
@@ -542,6 +575,7 @@ for `done`; read results; check `ATT_STAT.err_nack`. The PCF8574 keeps its level
 | `tb_att` | `sadiy_top` with a behavioural PCF8574 on the pads: I2C hand-over PS / engine, the byte sent when the pins are taken, increase = one byte, decrease = make then final in one transaction (make held one byte, SCL count), port mapping and P3 / P7, active-low make, sweep entries before their SPI word, wrong address (NACK, STOP right after the address, `err_nack` until `start`), divider, no transaction while the PS owns the pins, CE through `ADF_PINS` |
 | `tb_if` | generator and IF path through `sadiy_top`: channel scenarios (3 of 4 channels; 4 in point groups with a negative spacing; 9 asked, over-range in one channel only; the video path still one word); a sweep in point groups (`nco_restart`, negative step, `no_wait`), three NCO sweeps against `if<k>_result.hex` from the Python reference, bit for bit (one sample per clock and slower, saturation and the over-range bit, repeatability); video path from the generator; the `det_ext` port as the stream; the ADC front end as the stream (tie-off bit-exact, OTR, tone) |
 | `tb_ddc_top` | channels through `sadiy_top` (8f), against 1-channel sweeps of the engine itself, with an 8 word result memory: order and `POINT_COUNT`; memory full in the middle of an entry's words, and exactly full; abort at every clock around the storing (none of an entry's words or all); soft reset between them; unlocked on all words of an entry and `FIRST_ERR_INDEX` |
+| `tb_fft_top` | FFT mode through `sadiy_top` (8g), against `fftt<k>` vectors from the Python reference, 128 word result memory: window, wrapping window, all bins, Hann, point group with NCO step, 5 frames, over-range, `logn` limited, R = 1 and 4; memory exactly full and full inside an entry; abort and soft reset while sampling and around the stored words; unlocked on all words; FFT off again = channel words as before; video path unaffected |
 | `tb_adc_fe` | `adc_fe` alone: clock off / spacing, tie-off, OTR, clear, two's complement, generator modes against the sine table, pin source against a behavioural AD9226 (all phases, X in the transition) |
 | `tb_cap` | the capture buffer through `sadiy_top` (8e): `FEATURES`, `CAPS`, `CAP_STAT`; the `det_ext` port sample for sample with over-range, reading while busy, whole buffer (16384 words read back), `len`; the generator; the front end's ramp; clear, soft reset, no stream; a sweep beside a capture gives the same results |
 | `tb_depth` | `sadiy_top` with `TABLE_AW` 13 (as built) and `RESULT_AW` 14 (larger than built): `CAPS`; 8192 entries accepted, 8193 refused; every entry its own SPI word and result; the upper half of the result memory and the stop at its end. Fails when an address is cut to 12 bits (table read or write, result write), the result read to 13, or the table limit stays 4096 |
@@ -562,6 +596,10 @@ depth still 12: each makes `tb_cap` fail.
 
 For the channels (2026-12-05): abort accepted between the words, only one word stored, `rd_ch` stuck at 0 (each
 makes `tb_ddc_top` fail); over-range always from channel 0 (`tb_if` fails; `tb_dsp_ddc` does not see it).
+
+For FFT mode (2026-12-06): no alignment register before `det_sum`, I and Q not swapped, the abort check on 4 bits of
+the word counter, `logn` not limited, over-range lost, always one frame (each makes `tb_fft_top` fail). Not limiting the
+channels in FFT mode survives: it changes no result.
 
 RTL files carry no `timescale`; `sim.sh` passes `-timescale 1ns/1ps` to xelab.
 

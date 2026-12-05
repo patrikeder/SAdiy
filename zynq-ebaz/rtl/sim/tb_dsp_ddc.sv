@@ -16,6 +16,8 @@ module tb_dsp_ddc;
   logic [11:0] n_avg = 12'd1;
   logic clr, res_ovr, done;
   logic [27:0] res_word;
+  logic free_run = 0, iq_valid, iq_ovr;
+  logic signed [17:0] iq_i, iq_q;
 
   ddc_bank #(.K(4)) dut (.*);
 

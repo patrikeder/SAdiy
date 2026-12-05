@@ -22,7 +22,21 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 ## State in one line
 
-**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped. Register map 2.3 (four parallel down-converter channels) runs on the board since the same day; R4 (FFT) is prepared as a standalone module (`docs/vbw-tasks-R.md`).**
+**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped. Register map 2.3 (four parallel down-converter channels) runs on the board since the same day; map 2.4 (FFT mode) is simulated and built, not run on the board; see `docs/vbw-tasks-R.md`.**
+
+## 2026-12-06 R4: FFT mode, register map 2.4 (simulated and built)
+
+- The user chose step 6 (in L's session, confirmed here), largest frame 4096.
+- Channel 0 of `ddc_bank` runs freely into `fft_mode`; a measured entry stores `FFT_BINS.n` words, summed over `N_AVG`
+  frames. `sweep_seq` counts up to 8191 words per entry. `RESULT_AW` 14. New: `FFT`, `FFT_BINS`, `FEATURES` bit 3.
+  Interface: `rtl-spec.md` 8g.
+- Found by the model test: the bins came out mirrored (the mixer takes `x * e^{+j}`); I and Q are swapped at the FFT
+  input, so bins are in ascending IF frequency.
+- Verification: new `tb_fft_top` with 8 vector scenarios and directed cases; six deliberate faults caught, one
+  (channels not limited in FFT mode) has no effect on results.
+- Build (ADC pads): 8611 LUT, 8576 FF, 53.5 BRAM tiles, 24 DSP, WNS +0.94 ns, WHS +0.057 ns, 0 critical warnings;
+  bit.bin md5 `ca5569d6...`, `build/fpga_adc_map2.4_fft/`.
+- For L: the 2.4 note in `docs/vbw-tasks-R.md`.
 
 ## 2026-12-05 map 2.3 passed on the board
 

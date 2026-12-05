@@ -1,13 +1,13 @@
 <!-- generated from regmap.toml by gen_regs.py, do not edit -->
 # Register map
 
-Map `sadiy`, version 0x00020003, 12-bit address, 32-bit registers. Writes are full words (WSTRB ignored); bits without a field read 0.
+Map `sadiy`, version 0x00020004, 12-bit address, 32-bit registers. Writes are full words (WSTRB ignored); bits without a field read 0.
 Registers marked *ext* are implemented outside `axil_regs.sv`.
 
 | Offset | Name | Reset | Description |
 |---|---|---|---|
 | 0x000 | ID | 0x53410001 | Magic number, identifies the core. |
-| 0x004 | VERSION | 0x00020003 | Register map version (major << 16 \| minor). Equals [map] version. |
+| 0x004 | VERSION | 0x00020004 | Register map version (major << 16 \| minor). Equals [map] version. |
 | 0x008 | CTRL | 0x00000000 | Control. Pulse bits read 0. |
 | 0x00C | STATUS | 0x00000000 | Status, read-only. |
 | 0x010 | N_ENTRIES | 0x00000000 | Number of table entries one sweep executes (1 .. 2^TABLE_AW). |
@@ -54,6 +54,8 @@ Registers marked *ext* are implemented outside `axil_regs.sv`.
 | 0x0DC | CAP_DATA (ext) | 0x00000000 | Captured sample at CAP_ADDR (read-only, read increments CAP_ADDR). Index 0 is the first sample after arm; words at CAP_STAT.count and above are of an earlier capture. |
 | 0x0E0 | DDC | 0x00000001 | IF path: parallel down-converter channels (rtl-spec.md section 8f). Do not write while a sweep runs. |
 | 0x0E4 | DDC_CH_STEP | 0x00000000 | IF path: NCO increment from one channel to the next: channel c measures at the increment of the point + c * step (two's complement). Do not write while a sweep runs. |
+| 0x0E8 | FFT | 0x00000080 | IF path: FFT mode (rtl-spec.md section 8g). Needs DET_CFG.mode = 1. Do not write while a sweep runs. |
+| 0x0EC | FFT_BINS | 0x00000000 | FFT mode: the bins that are stored. Word i of an entry is bin (first + i) mod N; first = N - n / 2 gives ascending IF frequency around the NCO frequency. Do not write while a sweep runs. |
 
 ## ID (0x000)
 
@@ -69,7 +71,7 @@ Register map version (major << 16 \| minor). Equals [map] version.
 
 | Bits | Name | Access | Reset | Description |
 |---|---|---|---|---|
-| 31:0 | version | const | 0x20003 | must equal map.version (gen_regs.py checks) |
+| 31:0 | version | const | 0x20004 | must equal map.version (gen_regs.py checks) |
 
 ## CTRL (0x008)
 
@@ -310,7 +312,8 @@ Optional functions of this bitstream, read-only. A map 2.0 core reads 0 here, so
 
 | Bits | Name | Access | Reset | Description |
 |---|---|---|---|---|
-| 4 | capture | ro | 0x0 | The capture buffer (CAP_* registers) is built (register map 2.2). Bit 1 stays unused (the video IIR was dropped), bit 3 is kept for the FFT. |
+| 4 | capture | ro | 0x0 | The capture buffer (CAP_* registers) is built (register map 2.2). Bit 1 stays unused (the video IIR was dropped). |
+| 3 | fft | ro | 0x0 | FFT mode of the IF path (FFT, FFT_BINS) is built (register map 2.4). |
 | 2 | channels | ro | 0x0 | Parallel down-converter channels (DDC, DDC_CH_STEP) are built (register map 2.3). |
 | 0 | point_group | ro | 0x0 | TABLE_W1.nco_restart and TABLE_W1.no_wait work: several measured points per LO step. |
 
@@ -502,3 +505,23 @@ IF path: NCO increment from one channel to the next: channel c measures at the i
 | Bits | Name | Access | Reset | Description |
 |---|---|---|---|---|
 | 31:0 | step | rw | 0x0 |  |
+
+## FFT (0x0E8)
+
+IF path: FFT mode (rtl-spec.md section 8g). Needs DET_CFG.mode = 1. Do not write while a sweep runs.
+
+| Bits | Name | Access | Reset | Description |
+|---|---|---|---|---|
+| 11:8 | logn_max | ro | 0x0 | largest logn built |
+| 7:4 | logn | rw | 0x8 | frame size 2^logn points (2 .. logn_max; smaller acts as 2, larger as logn_max) |
+| 1 | hann | rw | 0x0 | 1 = Hann window |
+| 0 | enable | rw | 0x0 | 1 = a measured entry gives the power spectrum of channel 0's filter output: FFT_BINS.n result words, summed over N_AVG frames. The other channels do not run and DDC.n_ch is not used. |
+
+## FFT_BINS (0x0EC)
+
+FFT mode: the bins that are stored. Word i of an entry is bin (first + i) mod N; first = N - n / 2 gives ascending IF frequency around the NCO frequency. Do not write while a sweep runs.
+
+| Bits | Name | Access | Reset | Description |
+|---|---|---|---|---|
+| 28:16 | n | rw | 0x0 | number of bins stored (0 or more than N: all N) |
+| 11:0 | first | rw | 0x0 | first bin stored |

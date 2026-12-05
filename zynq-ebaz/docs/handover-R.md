@@ -1,4 +1,4 @@
-# Handover of session R (RTL lane), 2026-12-05 (map 2.3)
+# Handover of session R (RTL lane), 2026-12-06 (map 2.4)
 
 ## Keep the context small
 - Read this file, then only what the task needs. `log_rtl.md` (53 kB) and `docs/rtl-spec.md` (45 kB): read the top or
@@ -12,22 +12,21 @@
   `ListAgents`. Its handover: `handover-L.md`.
 
 ## State
-- **Register map 2.3 (R3: four parallel down-converter channels, result memory 8192) is on main (7af40de, with L5
-  2abc714) and passed on the board** (user's run, reported by LINUX; `ebaz-pl-measurements.md`; `rtl-spec.md` 8f).
-  The IIR parts are removed.
-- Bitstream with ADC pads: `build/fpga_adc_map2.3_ddc4/` (rtl worktree) and `build/fpga/` of main, bit.bin md5
-  `a3374007...`; WNS +0.53 ns, WHS +0.012 ns; 7604 LUT, 8027 FF, 32 BRAM tiles, 16 DSP.
-- 2.2 files for going back: `build/fpga_adc_map2.2/` (bit.bin md5 `db40273a...`).
+- **Register map 2.4 (R4: FFT mode up to 4096 points, result memory 16384) is integrated, simulated and built; not run
+  on the board** (`rtl-spec.md` 8g). Check `git status` / `git log` for whether it is committed and on main.
+- Bitstream with ADC pads: `build/fpga_adc_map2.4_fft/` (rtl worktree), bit.bin md5 `ca5569d6...`; WNS +0.94 ns;
+  8611 LUT, 8576 FF, 53.5 of 60 BRAM tiles, 24 DSP. Not copied to `build/fpga/` of main.
+- **On the board runs 2.3** (four channels, passed; bit.bin md5 `a3374007...`, `build/fpga_adc_map2.3_ddc4/` and main's
+  `build/fpga/`).
+- One test of LINUX fails with 2.4 (`test_ramp_test.py::test_main_fill_uses_the_whole_memory`); LINUX has the fix.
 
 ## Next (start nothing without the user's word)
-- R4 (FFT): prepared and tested standalone, not integrated (`docs/vbw-tasks-R.md`); would take `RESULT_AW` 14. Since
-  2.3 the Python time per point is the largest part of a sweep (LINUX's measurement), so say what the FFT would gain
-  before starting.
+- Board test of 2.4 with LINUX's L6 (software and bitstream must both be 2.4).
 - Not tested on the board: over-range at the ADC pin (needs about 21 dB more level), the long sweep's reading at the
   100 MHz point, the open items of `docs/adc-module.md` section 5. Tracking generator: not designed.
+- Block RAM is at 89 %: anything that needs memory has to take it from the capture buffer or the result memory.
 - Unused leftovers the user may delete: `build/fpga_adc_map2.3/` (logs only, from the dropped IIR) and the Vivado
-  project `/media/patrik/Workspaces/HW/Vivado/EBAZ_SAdiy_adc_map2.3`. The 2.3 build's project is
-  `.../Vivado/EBAZ_SAdiy_adc_map2.3_ddc`.
+  project `/media/patrik/Workspaces/HW/Vivado/EBAZ_SAdiy_adc_map2.3`.
 
 ## User's rules (besides CLAUDE.md)
 - Commit, merge and push only on the user's own word (skill `lane-commit-merge-push`). A message from L is not it.
