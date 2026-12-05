@@ -22,9 +22,16 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 ## State in one line
 
-**2026-12-05: the AD9226 sweep works on the board with register map 2.0. Map 2.1 (point groups, VBW plan task R1) is built with the ADC pads and simulated, not run on the board. R2 (IIR video filter) is open; R3 and R4 wait for the user's go or the earlier steps (`docs/vbw-tasks-R.md`).**
+**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1) are only simulated, no software sets them yet. R2 (IIR video filter) is open; R3 and R4 wait for the user's go or the earlier steps (`docs/vbw-tasks-R.md`).**
 
-## 2026-12-05 R1: several points per LO step (register map 2.1; not on the board)
+## 2026-12-05 Map 2.1 bitstream on the board (user, reported by L)
+
+- The bitstream of the R1 entry below (`build/fpga_adc_map2.1/`) runs; the sweep with L's VBW setting works with it
+  (`STATUS-linux.md`, `docs/vbw-tasks-L.md` L1).
+- Not shown by it: point groups (no software sets `nco_restart` / `no_wait` before L3), level against map 2.0.
+- The first load attempt read map 2.0 and a later one worked. Cause not established.
+
+## 2026-12-05 R1: several points per LO step (register map 2.1; not on the board at that time)
 
 - Table word 1: bit 6 `nco_restart` (this point takes `IF_NCO.inc`), bit 7 `no_wait` (SPI -> SAMPLE; ignored with `spi_en`
   or `att_en`; never flagged unlocked). `CAPS` has no free bit: new register `FEATURES` (0x07C), bit 0 `point_group`.

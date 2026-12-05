@@ -2,7 +2,7 @@
 
 States: open / in work / done / blocked.
 
-## R1 Several points per LO step (state: done: built and simulated, not committed, not run on the board)
+## R1 Several points per LO step (state: done: merged; bitstream runs on the board, grouping only simulated)
 - Table word 1, free bits: bit 6 `nco_restart` (this point uses `IF_NCO.inc`, not previous + step), bit 7
   `no_wait` (go from SPI straight to SAMPLE: no `T_MIN_US`, lock wait or `T_SETTLE_US`).
 - `no_wait` is only valid with `spi_en = 0` and `att_en = 0`; otherwise it is ignored.
@@ -11,6 +11,9 @@ States: open / in work / done / blocked.
 - Map 2.1, `CAPS` bit; `TableEntry` in `platform.py`, model, vectors, `rtl-spec.md` sections 6 and 8c.
 - Done when: `test.sh` passes; flags 0 give bit-identical results; `tb_sweep` / `tb_if` cover a group with a
   negative step (high-side injection) and a restart; check that software of map 2.0 still accepts 2.1.
+- Board (user, 2026-12-05, reported by L): the 2.1 bitstream runs, the sweep with VBW works. Level not compared with
+  2.0. No software sets the new flags yet (L3), so only the path with grouping off has run. The first load attempt
+  read 2.0, a later one worked; cause not established.
 
 ## R2 IIR video filter (state: open)
 - New register: video mode (0 = sum as today, 1 = IIR) and `k` (0..15).
