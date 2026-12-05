@@ -7,7 +7,8 @@
     "averages": 4,
     "atten_db": 10.0,
     "auto_atten": true,
-    "image_reject": false
+    "image_reject": false,
+    "vbw_hz": 0.0
   },
   "display": {
     "ref_dbm": -20.0,

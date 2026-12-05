@@ -410,6 +410,16 @@ class MainWindow(QtWidgets.QMainWindow):
             "low-IF image (the copy 21.4 MHz below each signal). Takes twice as long. Points below about\n"
             "45 MHz can not be done and keep their image (flagged).")
         self.img_chk.toggled.connect(lambda _c: self._on_sweep_params())
+        self.vbw_info: Optional[dict] = None          # what the last sweep said about its video bandwidth
+        self.vbw_sb = _dspin(0, core.VBW_MAX_HZ / 1e3, self.settings.vbw_hz / 1e3, 1.0, 3, " kHz")
+        self.vbw_sb.setSpecialValueText("off")
+        self.vbw_sb.setToolTip(
+            "Video bandwidth (EBAZ4205 with the AD9226): narrower = less noise on the trace, longer sweep.\n"
+            "off: 'Averages' filter outputs are summed per point. A value replaces Averages.\n"
+            "The sweep daemon answers commands only between sweeps, so Stop waits for a long sweep to end.")
+        self.vbw_sb.valueChanged.connect(lambda _v: self._on_sweep_params())
+        self.vbw_label = QtWidgets.QLabel("")
+        self.vbw_label.setWordWrap(True)
         g = QtWidgets.QGridLayout()
         g.addWidget(_button("Run", self._run), 0, 0)
         g.addWidget(_button("Stop", self._stop), 0, 1)
@@ -418,12 +428,23 @@ class MainWindow(QtWidgets.QMainWindow):
         g.addWidget(self.points_sb, 1, 1, 1, 2)
         g.addWidget(QtWidgets.QLabel("Averages"), 2, 0)
         g.addWidget(self.avg_sb, 2, 1, 1, 2)
-        g.addWidget(self.img_chk, 4, 0, 1, 3)
+        g.addWidget(QtWidgets.QLabel("VBW"), 3, 0)
+        g.addWidget(self.vbw_sb, 3, 1, 1, 2)
+        g.addWidget(self.vbw_label, 4, 0, 1, 3)
+        g.addWidget(self.img_chk, 6, 0, 1, 3)
         g.addWidget(
             _button("Points = 2·span/RBW", self._auto_points, "Step of at most RBW/2, so narrow signals read right"),
-            3, 0, 1, 3,
+            5, 0, 1, 3,
         )
+        self._refresh_vbw()
         return _group("Sweep", g)
+
+    def _refresh_vbw(self) -> None:
+        asked = self.settings.vbw_hz
+        text = core.vbw_text(self.vbw_info, asked)
+        self.vbw_label.setText(text)
+        self.vbw_label.setVisible(bool(text))
+        self.avg_sb.setEnabled(not (asked > 0 and self.vbw_info))      # Averages is not used while VBW applies
 
     def _build_trace_box(self) -> QtWidgets.QGroupBox:
         self.mode_cb = QtWidgets.QComboBox()
@@ -1037,6 +1058,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.points_sb.setMaximum(self.limits.max_points)
         _quiet(self.points_sb, s.points)
         _quiet(self.avg_sb, s.averages)
+        _quiet(self.vbw_sb, s.vbw_hz / 1e3)
+        self._refresh_vbw()
         _quiet(self.min_sb, self.limits.rf_min_hz / 1e6)
         _quiet(self.max_sb, self.limits.rf_max_hz / 1e6)
 
@@ -1080,6 +1103,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self._synth = r.get("synth")
         self._selftest_available = bool(r.get("selftest_available", False))
         self._apply_virtual(r.get("virtual"))
+        self.vbw_info = (r.get("vbw") or {}).get("last")
         self.settings.apply_server(r.get("settings", {}))
         self._remote_running = bool(r.get("running", True))
         self.synced = True
@@ -1135,6 +1159,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.settings.set_points(self.points_sb.value(), self.limits)
         self.settings.averages = self.avg_sb.value()
         self.settings.image_reject = self.img_chk.isChecked()
+        self.settings.vbw_hz = self.vbw_sb.value() * 1e3
+        self._refresh_vbw()
         self._push()
         self._redraw()
 
@@ -1290,6 +1316,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.ideal_dbm = None if ideal is None else np.array(ideal, dtype=np.float32)    # virtual spectrum only
         self.last_atten = float(header.get("atten_db", self.last_atten))
         self.image_active = bool(header.get("image_reject"))
+        self.vbw_info = header.get("vbw")
+        self._refresh_vbw()
         t = header.get("t")
         if t is not None and self._last_t is not None and t > self._last_t:
             dt = t - self._last_t

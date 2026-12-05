@@ -6,7 +6,13 @@ one per point, after the flags part when there is one (header["ideal"] is true t
 
 Commands (REQ/REP, JSON):
   {"cmd": "set", "start_hz":..., "stop_hz":..., "points":..., "atten_db":..., "auto_atten":true|false,
-           "averages":..., "image_reject": true|false}   (image_reject: two sweeps per trace, see core/sweep.py)
+           "averages":..., "image_reject": true|false, "vbw_hz":...}
+           (image_reject: two sweeps per trace, see core/sweep.py. vbw_hz: video bandwidth in Hz, 0 = off, then
+           "averages" decides; only the AD9226 detector of the EBAZ4205 uses it)
+      status has "vbw": {"available": bool, "last": {...}|null}; sweep frames carry the same dict as "last" in
+      header["vbw"] when the source uses it: vbw_hz (asked, 0 = off), effective_hz, n_avg, point_s, sampling_s
+      (point_s * points swept for one trace, both passes with image_reject), limit (null, "max": N at 4095, wider than asked; "min": asked wider than
+      one filter output gives), rbw_hz.
   {"cmd": "run"} | {"cmd": "stop"} | {"cmd": "status"}
       status also has "lo" (if_hz, injection, pfd_hz, mod_max: what the LO presets are derived from) and "synth",
       the ADF4351 readback: while bench mode is open the words written in this session decoded (f_out_hz, f_vco_hz,
@@ -67,7 +73,7 @@ BENCH_PREFIX = "bench_"
 
 
 def encode_frame(seq: int, f_start_hz: float, f_step_hz: float, atten_db: float, p_dbm, flags=None,
-                 image_reject: bool = False, ideal=None) -> List[bytes]:
+                 image_reject: bool = False, ideal=None, vbw: Optional[dict] = None) -> List[bytes]:
     p = np.asarray(p_dbm, dtype="<f4")
     header = {
         "v": VERSION,
@@ -80,6 +86,8 @@ def encode_frame(seq: int, f_start_hz: float, f_step_hz: float, atten_db: float,
     }
     if image_reject:
         header["image_reject"] = True       # the points are the lower of two sweeps, one per LO side
+    if vbw is not None:
+        header["vbw"] = vbw
     parts = [TOPIC, json.dumps(header).encode(), p.tobytes()]
     if flags is not None:
         f = np.asarray(flags, dtype=np.uint8)

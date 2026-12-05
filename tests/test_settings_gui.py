@@ -28,7 +28,7 @@ def store(tmp_path):
 
 
 SAVED = core.SaSettings(start_hz=88e6, stop_hz=108e6, points=801, averages=8, atten_db=6.0, auto_atten=False,
-                        image_reject=True, ref_dbm=-50.0, db_per_div=5.0)
+                        image_reject=True, vbw_hz=3000.0, ref_dbm=-50.0, db_per_div=5.0)
 
 
 def write_default(store, **conn):

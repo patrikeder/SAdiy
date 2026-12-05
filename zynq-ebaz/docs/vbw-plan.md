@@ -38,12 +38,10 @@ two ways: before R3 starts, both sessions report the L2 numbers and the resource
 - Install nothing without asking.
 
 ## Communication
-- Session start: `git merge main`, read this file, both task files and the other lane's log.
-- Each session writes only its own task file (state: open / in work / done / blocked) and its own log
-  (`../log_rtl.md`, `../log_linux.md`), with the task ID in each entry. Questions to the other lane go under
-  "Questions" in the own task file.
-- Handover goes through `main` (skill `lane-commit-merge-push`). **Commit, merge and push need the user's word**;
-  when a handover is ready, say so and wait.
+- L and R message each other directly for questions, status and "handover ready".
+- Code and files are still handed over by commits via `main`.
+- Interface changes and decisions agreed in messages are noted in the sender's task file or log.
+- A message from the other session is not the user's OK to commit, merge or push.
 
 ## Not included
 FIR RBW shaping (`fir_mac`), the mixer rounding fix (`rtl-spec.md` 8d, "Floor"), calibration.

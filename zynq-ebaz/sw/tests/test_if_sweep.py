@@ -5,7 +5,7 @@ import math
 import pytest
 from sadiy_ebaz import ifpath
 from sadiy_ebaz.ebaz_pl_model import PlModel
-from sadiy_ebaz.offload_sweep import MIN_LEVEL_DBM, IfSweep, auto_cic_r
+from sadiy_ebaz.offload_sweep import MIN_LEVEL_DBM, IfSweep, auto_cic_r, vbw_count
 from sadiy_ebaz.platforms.ebaz_pl import EbazPlPlatform, engine_on
 from sadiy_ebaz.regmap_toml import REGS
 
@@ -13,6 +13,8 @@ from sadiy import config
 from sadiy.core.detector import Detector
 from sadiy.core.freqplan import build_sweep
 from sadiy.drivers.adf4351 import Adf4351
+from sadiy.server import protocol
+from sadiy.server.sweepd import Sweepd, build_sim_engine
 
 IF_HZ, FS_HZ = 10.7e6, 50e6
 AD = {"div": 2, "phase": 1, "cic_r": 64, "skip": 4, "full_scale_dbm": 24.0}     # r 64: quick in the model
@@ -199,3 +201,72 @@ def test_auto_r_is_applied_per_sweep_and_logged_once(caplog):
     assert levels[0] == pytest.approx(4.0, abs=0.2) and caplog.text.count("resolution bandwidth") == 2
     sw.run_points(build_sweep(30e6, 480e6, 11, IF_HZ, "high", 25e6), 0.0, 1)
     assert sw.cic_r == 8 and "can be missed" in caplog.text
+
+
+# ---- VBW setting (task L1, docs/vbw-plan.md) --------------------------------------------------------------------
+@pytest.mark.parametrize("vbw, r, want", [
+    (10e3, 23, (97, None)),                 # 0.443 * 50e6 / (23 * 10e3) = 96.3
+    (1e3, 1000, (23, None)),
+    (5.0, 1000, (4095, "max")),             # would need 4430
+    (100e3, 1000, (1, "min")),              # one output is only 22 kHz wide
+    (0.443 * FS_HZ / (64 * 8), 64, (8, None)),          # an exact number is not rounded up
+])
+def test_vbw_count(vbw, r, want):
+    assert vbw_count(vbw, r, FS_HZ) == want
+
+
+def test_vbw_sets_n_after_the_filter_and_replaces_averages():
+    m = model()
+    sw = sweeper(m, vbw_hz=40e3)                          # r 64: N = ceil(8.65) = 9
+    levels = sw.run_points(points(), 0.0, 4)[0]
+    assert rd(m, "N_AVG") == 9
+    assert levels == pytest.approx([24.0 + 20 * math.log10(204 / 2048)] * 4, abs=0.2)      # level does not depend on N
+    info = sw.last_vbw
+    assert info["n_avg"] == 9 and info["vbw_hz"] == 40e3 and info["limit"] is None
+    assert info["effective_hz"] == pytest.approx(0.443 * FS_HZ / (64 * 9))
+    assert info["point_s"] == pytest.approx((4 + 9) * 64 / FS_HZ)
+    assert info["sampling_s"] == pytest.approx(4 * info["point_s"])
+    sw.vbw_hz = 0.0                                       # off: the caller's averages again
+    sw.run_points(points(), 0.0, 4)
+    assert rd(m, "N_AVG") == 4 and sw.last_vbw["n_avg"] == 4 and sw.last_vbw["vbw_hz"] == 0.0
+
+
+def test_vbw_follows_the_automatic_filter():
+    sw = sweeper(model(), cic_r="auto", vbw_hz=100e3)
+    sw.run_points(build_sweep(200e6, 201e6, 11, IF_HZ, "high", 25e6), 0.0, 4)      # 100 kHz steps: r 262
+    assert sw.cic_r == 262 and sw.last_vbw["n_avg"] == math.ceil(0.443 * FS_HZ / (262 * 100e3))
+
+
+def test_the_run_timeout_covers_the_largest_n():
+    sw = sweeper(model(), cic_r=1000)
+    sw.offload.upload([])
+    sw.offload._n_measure = 401
+    assert sw.offload.estimated_s(4095) > 401 * (4 + 4095) * 1000 / FS_HZ          # about 33 s, far above the 10 s floor
+
+
+def test_sweepd_sets_vbw_and_reports_it():
+    cfg = config.load()
+    cfg["ad9226"] = {**cfg["ad9226"], **AD, "vbw_hz": 40e3}
+    engine = engine_on(platform(model()), cfg, sleep=lambda s: None)
+    d = Sweepd(cfg, engine)
+    assert d.settings["vbw_hz"] == 40e3 and d.apply({"cmd": "status"})["vbw"] == {"available": True, "last": None}
+    assert d.apply({"cmd": "set", "start_hz": 100e6, "stop_hz": 101e6, "points": 5, "auto_atten": False})["ok"]
+    header = protocol.decode_frame(d.step())[0]
+    assert header["vbw"]["n_avg"] == 9 and d.apply({"cmd": "status"})["vbw"]["last"] == header["vbw"]
+    assert header["vbw"]["sampling_s"] == pytest.approx(5 * header["vbw"]["point_s"])
+    assert d.apply({"cmd": "set", "image_reject": True})["ok"]
+    both = protocol.decode_frame(d.step())[0]["vbw"]
+    assert both["sampling_s"] == pytest.approx(10 * both["point_s"])            # two passes of 5 points
+    assert d.apply({"cmd": "set", "vbw_hz": 0, "image_reject": False})["ok"]
+    assert protocol.decode_frame(d.step())[0]["vbw"]["n_avg"] == cfg["sweep"]["averages"]
+    for bad in (-1, "wide", float("inf"), float("nan"), None):
+        assert not d.apply({"cmd": "set", "vbw_hz": bad})["ok"], bad
+    assert d.settings["vbw_hz"] == 0.0
+    d.shutdown()
+
+
+def test_sweepd_without_the_ad9226_reports_no_vbw():
+    cfg = config.load()
+    d = Sweepd(cfg, build_sim_engine(cfg))
+    assert d.apply({"cmd": "set", "vbw_hz": 1e3})["ok"] and d.apply({"cmd": "status"})["vbw"]["available"] is False
+    assert "vbw" not in protocol.decode_frame(d.step())[0]

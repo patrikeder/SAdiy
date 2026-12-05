@@ -88,6 +88,9 @@ class Limits:
         self.max_points = int(d.get("points_max", self.max_points))
 
 
+VBW_MAX_HZ = 10e6            # top of the GUI's VBW control
+
+
 @dataclass
 class SaSettings:
     """What the operator sets. Frequency, points, attenuation and averages go to `sweepd`;
@@ -100,6 +103,7 @@ class SaSettings:
     atten_db: float = 10.0
     auto_atten: bool = True
     image_reject: bool = False
+    vbw_hz: float = 0.0             # video bandwidth, 0 = off (`averages` decides)
     ref_dbm: float = -20.0
     db_per_div: float = 10.0
 
@@ -140,10 +144,11 @@ class SaSettings:
             "auto_atten": bool(self.auto_atten),
             "averages": int(self.averages),
             "image_reject": bool(self.image_reject),
+            "vbw_hz": float(self.vbw_hz),
         }
 
     def apply_server(self, d: dict) -> None:
-        for key in ("start_hz", "stop_hz", "atten_db"):
+        for key in ("start_hz", "stop_hz", "atten_db", "vbw_hz"):
             if key in d:
                 setattr(self, key, float(d[key]))
         for key in ("points", "averages"):
@@ -153,6 +158,25 @@ class SaSettings:
             self.auto_atten = bool(d["auto_atten"])
         if "image_reject" in d:
             self.image_reject = bool(d["image_reject"])
+
+
+def _hz(f: float) -> str:
+    for scale, unit in ((1e6, "MHz"), (1e3, "kHz")):
+        if f >= scale:
+            return f"{f / scale:.3g} {unit}"
+    return f"{f:.3g} Hz"
+
+
+def vbw_text(info: Optional[dict], asked_hz: float) -> str:
+    """What the sweep said about its video bandwidth (header["vbw"], see server/protocol.py), for the GUI.
+    `info` is None when the source does not report one; `asked_hz` is the setting (0 = off)."""
+    if not info:
+        return "VBW has no effect with this source" if asked_hz > 0 else ""
+    text = (f"VBW {_hz(info['effective_hz'])}, N {info['n_avg']}, {info['point_s'] * 1e3:.3g} ms/point, "
+            f"{info['sampling_s']:.3g} s sampling/sweep")
+    limit = {"max": ". Limit: N is at its maximum, wider than asked",
+             "min": ". Limit: one filter output, narrower than asked"}
+    return text + limit.get(info.get("limit"), "")
 
 
 def recommended_points(span_hz: float, rbw_hz: float, max_points: int = 4001) -> int:
