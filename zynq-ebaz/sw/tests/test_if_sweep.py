@@ -261,7 +261,7 @@ def test_sweepd_sets_vbw_and_reports_it():
     cfg["ad9226"] = {**cfg["ad9226"], **AD, "vbw_hz": 40e3, "channels": 1}      # one point sampled at a time
     engine = engine_on(platform(model()), cfg, sleep=lambda s: None)
     d = Sweepd(cfg, engine)
-    assert d.settings["vbw_hz"] == 40e3 and d.apply({"cmd": "status"})["vbw"] == {"available": True, "last": None}
+    assert d.settings["vbw_hz"] == 40e3 and d.apply({"cmd": "status"})["vbw"] == {"available": True, "fft_available": True, "last": None}
     assert d.apply({"cmd": "set", "start_hz": 100e6, "stop_hz": 101e6, "points": 5, "auto_atten": False})["ok"]
     header = protocol.decode_frame(d.step())[0]
     assert header["vbw"]["n_avg"] == 9 and d.apply({"cmd": "status"})["vbw"]["last"] == header["vbw"]

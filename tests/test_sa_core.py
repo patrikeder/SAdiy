@@ -216,3 +216,16 @@ def test_vbw_goes_to_the_server_and_is_described():
     text = core.vbw_text(info, 1.0)
     assert "VBW 5.4 Hz, N 4095, 82 ms/point, 32.9 s sampling/sweep" in text and "wider than asked" in text
     assert "Limit" not in core.vbw_text(dict(info, limit=None), 0.0)
+
+
+def test_fft_goes_to_the_server_and_is_described():
+    s = core.SaSettings(fft=True)
+    assert s.to_command()["fft"] is True and core.SaSettings().to_command()["fft"] is False
+    mirror = core.SaSettings()
+    mirror.apply_server({"fft": True})
+    assert mirror.fft is True
+    info = {"mode": "fft", "fft_size": 512, "rbw_hz": 35156.0, "effective_hz": 2700.0, "n_avg": 4,
+            "point_s": 5e-6, "sampling_s": 0.002, "limit": None}
+    text = core.vbw_text(info, 0.0)
+    assert text.startswith("FFT 512, RBW ") and "N 4 frames" in text
+    assert "FFT" not in core.vbw_text(dict(info, mode="swept"), 0.0)

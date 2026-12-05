@@ -424,6 +424,12 @@ class MainWindow(QtWidgets.QMainWindow):
             "low-IF image (the copy 21.4 MHz below each signal). Takes twice as long. Points below about\n"
             "45 MHz can not be done and keep their image (flagged).")
         self.img_chk.toggled.connect(lambda _c: self._on_sweep_params())
+        self.fft_chk = QtWidgets.QCheckBox("FFT for narrow steps")
+        self.fft_chk.setToolTip(
+            "EBAZ4205 with the AD9226: with a point spacing of 100 kHz or less, a block of frequency bins is taken at\n"
+            "every LO setting, which is faster. Wider spacing sweeps point by point as before. Averages and VBW then\n"
+            "count FFT frames. A signal between two bins can read up to 1.4 dB low.")
+        self.fft_chk.toggled.connect(lambda _c: self._on_sweep_params())
         self.vbw_info: Optional[dict] = None          # what the last sweep said about its video bandwidth
         self.vbw_sb = _dspin(0, core.VBW_MAX_HZ / 1e3, self.settings.vbw_hz / 1e3, 1.0, 3, " kHz")
         self.vbw_sb.setSpecialValueText("off")
@@ -446,6 +452,7 @@ class MainWindow(QtWidgets.QMainWindow):
         g.addWidget(self.vbw_sb, 3, 1, 1, 2)
         g.addWidget(self.vbw_label, 4, 0, 1, 3)
         g.addWidget(self.img_chk, 6, 0, 1, 3)
+        g.addWidget(self.fft_chk, 7, 0, 1, 3)
         g.addWidget(
             _button("Points = 2·span/RBW", self._auto_points, "Step of at most RBW/2, so narrow signals read right"),
             5, 0, 1, 3,
@@ -1080,6 +1087,7 @@ class MainWindow(QtWidgets.QMainWindow):
         _quiet(self.scale_cb, core.DB_PER_DIV_CHOICES.index(s.db_per_div))
         _quiet(self.auto_att_chk, s.auto_atten)
         _quiet(self.img_chk, s.image_reject)
+        _quiet(self.fft_chk, s.fft)
         self.att_sb.setMaximum(self.limits.atten_max_db)
         _quiet(self.att_sb, self.last_atten if s.auto_atten else s.atten_db)
         self.att_sb.setEnabled(not s.auto_atten)
@@ -1187,6 +1195,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.settings.set_points(self.points_sb.value(), self.limits)
         self.settings.averages = self.avg_sb.value()
         self.settings.image_reject = self.img_chk.isChecked()
+        self.settings.fft = self.fft_chk.isChecked()
         self.settings.vbw_hz = self.vbw_sb.value() * 1e3
         self._refresh_vbw()
         self._push()

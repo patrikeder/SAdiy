@@ -14,8 +14,8 @@ from typing import Optional, Sequence, Tuple
 
 import numpy as np
 
+from .ifconst import AUTO_R_MAX, CIC3_WIDTH, FULL_SCALE_STREAM, GRID_TOL_HZ, MIN_LEVEL_DBM
 from .ifpath import tone_power
-from .offload_sweep import AUTO_R_MAX, CIC3_WIDTH, FULL_SCALE_STREAM, GRID_TOL_HZ, MIN_LEVEL_DBM
 
 FFT_R = 4                 # CIC decimation: over +-1.5 MHz the filter droops 0.6 dB and an alias onto the edge is -50 dB
 LOGN_MIN, LOGN_MAX = 6, 12
@@ -41,11 +41,6 @@ def fft_logn(width_hz: float, r: int, fs_hz: float, logn_max: int = LOGN_MAX) ->
 def full_scale_power(r: int, shift: int, frames: int, hann: bool = True) -> float:
     """Result word value of a tone at ADC full scale, at a bin centre at the IF."""
     return tone_power(IQ_GAIN * FULL_SCALE_STREAM, r, shift) * max(1, frames) / (4.0 if hann else 1.0)
-
-
-def frames_for_vbw(vbw_hz: float, r: int, logn: int, fs_hz: float) -> int:
-    """Frames averaged for a video bandwidth, 1..4095: the data of all frames lasts about 0.443 / VBW."""
-    return max(1, min(4095, int(math.ceil(0.443 * fs_hz / (r * (1 << logn) * vbw_hz)))))
 
 
 @dataclass(frozen=True, eq=False)
@@ -89,8 +84,9 @@ class FftPlan:
         if self.side > 0:
             p = p[:, ::-1]
         p = (p / droop(self.offsets_hz(), self.r, self.fs_hz) ** 2).ravel()
-        # maximum of every [start, stop): the odd results of reduceat are the gaps and are dropped
-        pairs = np.stack((self.start, self.stop), axis=1).ravel()
+        # maximum of every [start, stop): the odd results of reduceat are the gaps and are dropped. reduceat takes the
+        # platform's index type only: int64 is refused on the 32-bit board
+        pairs = np.stack((self.start, self.stop), axis=1).ravel().astype(np.intp)
         peak = np.maximum.reduceat(np.append(p, 0.0), pairs)[::2]
         with np.errstate(divide="ignore"):
             dbfs = 10.0 * np.log10(peak / full_power)
@@ -131,7 +127,7 @@ def plan_fft(points: Sequence, if_hz: float, fs_hz: float, window_hz: float, *, 
     reach = (n_bins // 2 - 1) * df - step / 2.0
     if reach < 0:
         return None
-    centres, entry_of, centre_f = [], np.zeros(n, dtype=np.int64), np.zeros(n)
+    centres, entry_of, centre_f = [], np.zeros(n, dtype=np.intp), np.zeros(n)
     first = 0
     while first < n:
         mid = int(np.searchsorted(f, f[first] + reach, side="right")) - 1
@@ -144,7 +140,7 @@ def plan_fft(points: Sequence, if_hz: float, fs_hz: float, window_hz: float, *, 
     x = f - centre_f
     lo = np.searchsorted(offsets, x - step / 2.0, side="left")
     hi = np.searchsorted(offsets, x + step / 2.0, side="left")
-    nearest = np.clip(np.rint(x / df).astype(np.int64) + n_bins // 2 - low, 0, n_bins - 1)
+    nearest = np.clip(np.rint(x / df).astype(np.intp) + n_bins // 2 - low, 0, n_bins - 1)
     empty = hi <= lo
     lo, hi = np.where(empty, nearest, lo), np.where(empty, nearest + 1, hi)
     base = entry_of * n_bins

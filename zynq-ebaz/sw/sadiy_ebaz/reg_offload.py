@@ -82,6 +82,13 @@ class RegOffload:
         self.n_ch = 1                     # channels running now: result words per measured entry
         if self.channels > 1:
             self.set_channels(1)          # whatever an interrupted program left behind
+        # FFT mode of the IF path (map 2.4): a measured entry stores a block of bins
+        feat = REGS["FEATURES"].fields.get("fft")
+        self.has_fft = bool(feat and "FFT" in REGS and feat.get(self._rd(_off("FEATURES"))))
+        self.fft_logn_max = _fld("FFT", "logn_max").get(self._rd(_off("FFT"))) if self.has_fft else 0
+        self.fft: Optional[Tuple[int, int]] = None      # (logn, words per entry) while the mode is on
+        if self.has_fft:
+            self.set_fft(None)            # whatever an interrupted program left behind
         self.table_dirty = False          # the table holds something else than the last `upload` (see send_words)
         self.last_sweep_s = 0.0           # last `run`: start write until done is seen (hardware time + poll granularity)
         self.last_read_s = 0.0            # last `run`: reading the results back (register accesses of the host)
@@ -210,6 +217,28 @@ class RegOffload:
             self._wr(_off("DDC_CH_STEP"), ch_step & 0xFFFF_FFFF)
         self.n_ch = n_ch
 
+    def set_fft(self, fft: Optional[Tuple[int, int, int]], hann: bool = True) -> None:
+        """FFT mode (map 2.4): `fft` = (logn, first bin, bins) or None for off. While on, a measured entry stores
+        `bins` result words: the power of the bins (first + i) mod 2^logn of channel 0, in ascending IF frequency, summed
+        over `n_avg` frames. Needs the IF path (`configure_if`). Only while idle; every other user of the IF path expects
+        one word per entry, so switch it off again after a sweep."""
+        if fft is not None and not self.has_fft:
+            raise ValueError("this bitstream has no FFT mode (register map 2.4)")
+        if self.has_fft:
+            f, b = REGS["FFT"].fields, REGS["FFT_BINS"].fields
+            if fft is None:
+                self._wr(_off("FFT"), 0)
+            else:
+                logn, first, n = fft
+                self._wr(_off("FFT_BINS"), b["first"].put(first) | b["n"].put(n))
+                self._wr(_off("FFT"), f["enable"].put(1) | f["hann"].put(int(hann)) | f["logn"].put(logn))
+        self.fft = None if fft is None else (fft[0], fft[2])
+
+    @property
+    def words_per_entry(self) -> int:
+        """Result words one measured entry stores as the core is set up now."""
+        return self.fft[1] if self.fft else self.n_ch
+
     def configure_if(self, *, nco_inc: int, cic_r: int, cic_shift: int, cic_skip: int, adc_div: int = 2,
                      adc_phase: int = 1, nco_step: int = 0, n_ch: int = 1, ch_step: int = 0) -> None:
         """ADC clock on, capture from the pins, and the stream of the front end into the IF path. The NCO is `nco_inc`
@@ -226,6 +255,7 @@ class RegOffload:
         self._wr(_off("IF_NCO_STEP"), nco_step)
         self._wr(_off("IF_CIC"), cic["r"].put(cic_r) | cic["shift"].put(cic_shift) | cic["skip"].put(cic_skip))
         self.set_channels(n_ch, ch_step)
+        self.set_fft(None)
 
     def stop_adc_clock(self) -> None:
         """FE_CFG.enable = 0: adc_clk pin low (a soft reset does not do this)."""
@@ -287,8 +317,9 @@ class RegOffload:
         if len(entries) > self.max_entries:
             raise ValueError(f"{len(entries)} table entries, the core holds {self.max_entries}")
         n_measure = sum(1 for e in entries if e.measure)
-        if n_measure * self.n_ch > self.max_points:
-            raise ValueError(f"{n_measure * self.n_ch} measured points, the core stores {self.max_points}")
+        n_words = n_measure * self.words_per_entry
+        if n_words > self.max_points:
+            raise ValueError(f"{n_words} measured points, the core stores {self.max_points}")
         self._wr(_off("TABLE_ADDR"), 0)
         for e in entries:
             self._wr(_off("TABLE_W0"), e.w0())
@@ -347,16 +378,21 @@ class RegOffload:
         """Upper estimate of the time the uploaded table takes (every point waiting for the lock timeout),
         from the timing registers. Used as the minimum timeout when the PL takes the samples itself."""
         us = lambda name: self._rd(_off(name)) & 0xFFFFF  # noqa: E731
-        sample_us = 1.0
+        sample_us = float(n_avg)                        # direct detector: one sample per us at most
         d = REGS["DET_CFG"].fields
         if d["mode"].get(self._rd(_off("DET_CFG"))):    # IF path: n_avg counts decimated outputs, plus the skipped ones
             cic, fe = REGS["IF_CIC"].fields, REGS["FE_CFG"].fields
             w = self._rd(_off("IF_CIC"))
-            sample_us = max(1, cic["r"].get(w)) * max(2, fe["div"].get(self._rd(_off("FE_CFG")))) / (self.clk_hz / 1e6)
-            n_avg += cic["skip"].get(w)
+            output_us = max(1, cic["r"].get(w)) * max(2, fe["div"].get(self._rd(_off("FE_CFG")))) / (self.clk_hz / 1e6)
+            sample_us = (n_avg + cic["skip"].get(w)) * output_us
+            if self.fft:                                # n_avg counts frames: load, compute; then unload the bins
+                logn, n_bins = self.fft
+                n = 1 << logn
+                frame_us = n * output_us + (2 * logn + 1) * n / (self.clk_hz / 1e6)
+                sample_us = cic["skip"].get(w) * output_us + n_avg * frame_us + n_bins / (self.clk_hz / 1e6)
         div = max(4, _fld("ATT_I2C_DIV", "div").get(self._rd(_off("ATT_I2C_DIV"))))
         att_us = I2C_BITS_PER_ATT * 4 * div / (self.clk_hz / 1e6) + (self._rd(_off("T_ATT_GAP_CYC")) & 0xFFFF) / (self.clk_hz / 1e6)
-        per_point = us("T_MIN_US") + us("T_LOCK_TIMEOUT_US") + us("T_SETTLE_US") + n_avg * sample_us
+        per_point = us("T_MIN_US") + us("T_LOCK_TIMEOUT_US") + us("T_SETTLE_US") + sample_us
         return 0.5 + 1.2e-6 * per_point * max(1, self._n_measure) + (20e-6 + 1.2e-6 * att_us) * self._n_entries
 
     # ---- single actions through the engine (register-only platforms: no PS SPI / GPIO / I2C) -----------------

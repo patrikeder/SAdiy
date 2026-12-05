@@ -78,7 +78,12 @@ States: open / in work / done / blocked.
   grouped 100 MHz / 401 points 47 -> 20 ms, 4001 points 542 -> 235 ms.
 - After that run: equal point lists made of new objects no longer cost a field-by-field comparison at every sweep.
 
-## L6 FFT mode (state: in work: planner done, engine part waits for map 2.4 on main; user, 2026-12-05: start next step)
+## L6 FFT mode (state: software done, tested on the model; board check open)
+- 2026-12-06, in the sweep: `reg_offload.set_fft`, `IfSweep(fft=)` (`[ad9226] fft`, default off; used up to 100 kHz point
+  spacing, window +-1.5 MHz, R 4, Hann, frames = Averages or from the VBW), `sweepd` set / status "fft", GUI checkbox
+  "FFT for narrow steps", saved settings. Tests: `test_fft_sweep.py`, on R's model of map 2.4, both LO sides.
+- Board check to run: `sw/tools/pl_fft_check.py --mhz 100` (level at five places in the window against the swept mode and
+  half a bin off; whole sweeps: time, floor, spurs). Then, if it passes, time with `pl_timing.py` and decide the default.
 - 2026-12-06, `sadiy_ebaz/fft_plan.py` (`test_fft_plan.py`, against `dspref.fft_mode_ref`): LO settings, words per
   point (strongest bin within half a point spacing), CIC droop, level scaling, time per entry, frames for a VBW.
   Not yet used by the sweep and not run on the board.

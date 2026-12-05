@@ -28,7 +28,7 @@ from .bench import Bench, fake_backend, linux_backend
 log = logging.getLogger("sadiy.server.sweepd")      # not __name__: that is __main__ under python -m
 SLOW_SWEEP_S = 5.0          # above this a sweep is reported as slow (commands wait for its end)
 
-SETTABLE = ("start_hz", "stop_hz", "points", "atten_db", "auto_atten", "averages", "image_reject", "vbw_hz")
+SETTABLE = ("start_hz", "stop_hz", "points", "atten_db", "auto_atten", "averages", "image_reject", "vbw_hz", "fft")
 
 
 def build_sim_engine(cfg: dict) -> SweepEngine:
@@ -112,6 +112,7 @@ class Sweepd:
             "averages": cfg["sweep"]["averages"],
             "image_reject": bool(cfg["sweep"].get("image_reject", False)),
             "vbw_hz": float(cfg.get("ad9226", {}).get("vbw_hz", 0.0)),
+            "fft": bool(cfg.get("ad9226", {}).get("fft", False)),
         }
         self.running = engine is not None
         self._virtual = None            # the virtual spectrum replacing the engine's offload while it is on
@@ -153,6 +154,7 @@ class Sweepd:
             new = dict(self.settings)
             new.update({k: cmd[k] for k in SETTABLE if k in cmd})
             new["image_reject"] = bool(new["image_reject"])
+            new["fft"] = bool(new["fft"])
             try:
                 new["vbw_hz"] = float(new["vbw_hz"])
             except (TypeError, ValueError):
@@ -174,7 +176,7 @@ class Sweepd:
             if changed:
                 log.info("settings: %s", ", ".join(f"{k}={v:g}" if isinstance(v, float) else f"{k}={v}"
                                                    for k, v in changed.items()))
-                if set(changed) & {"start_hz", "stop_hz", "points", "averages", "image_reject", "vbw_hz"}:
+                if set(changed) & {"start_hz", "stop_hz", "points", "averages", "image_reject", "vbw_hz", "fft"}:
                     self._announce = True
             return {"ok": True, "settings": self.settings}
         if name == "run":
@@ -236,7 +238,8 @@ class Sweepd:
 
     def vbw_status(self) -> dict:
         source = self._vbw_source()
-        return {"available": source is not None, "last": getattr(source, "last_vbw", None)}
+        has_fft = bool(getattr(getattr(source, "offload", None), "has_fft", False))
+        return {"available": source is not None, "fft_available": has_fft, "last": getattr(source, "last_vbw", None)}
 
     def _selftest_fn(self):
         """The engine's ramp self-test (the PL sweep engine only), or None."""
@@ -421,6 +424,8 @@ class Sweepd:
         video = self._vbw_source()
         if video is not None:
             video.vbw_hz = st["vbw_hz"]
+            if hasattr(video, "fft_on"):
+                video.fft_on = st["fft"]
         if st["image_reject"]:
             p_dbm = self.engine.run_rejecting(self._points, self._other, self._have_other, st["atten_db"])
         else:
@@ -475,10 +480,13 @@ class Sweepd:
     def _video_text(self) -> str:
         """How the last sweep averaged, for the log."""
         info = getattr(self._vbw_source(), "last_vbw", None)
+        mode = ""
+        if info and info.get("mode") == "fft":
+            mode = f"FFT {info['fft_size']} ({info['lo_settings']} LO settings, RBW {info['rbw_hz'] / 1e3:.4g} kHz), "
         if not info or not info["vbw_hz"]:
-            return f"{int(self.settings['averages'])} averages"
+            return mode + f"{int(self.settings['averages'])} {'frames' if mode else 'averages'}"
         limit = {"max": ", N at its maximum: wider than asked", "min": ", asked wider than one filter output"}
-        return (f"VBW {info['effective_hz'] / 1e3:.4g} kHz (asked {info['vbw_hz'] / 1e3:.4g} kHz, N {info['n_avg']}, "
+        return mode + (f"VBW {info['effective_hz'] / 1e3:.4g} kHz (asked {info['vbw_hz'] / 1e3:.4g} kHz, N {info['n_avg']}, "
                 f"{info['point_s'] * 1e3:.3g} ms per point{limit.get(info['limit'], '')})")
 
     def _report(self, stats, st: dict) -> None:
