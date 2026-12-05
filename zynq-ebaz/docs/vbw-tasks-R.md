@@ -51,6 +51,12 @@ States: open / in work / done / blocked.
   through `sadiy_top`). 918 LUT, 14 BRAM tiles, 8 DSP, WNS +1.77 ns. The power sum is exact, `iq_power` is not used.
 
 ## Questions / notes for L
+- 2026-12-05, **register map 2.2** (user's go for the integration, relayed by L; agreed in messages): capture first,
+  with the 8192 entry sweep table in the same bitstream; `RESULT_AW` stays 12 until a point stores several words.
+  Interface: `rtl-spec.md` 8e; `FEATURES` bit 4 `capture`; `PlModel` has it (a capture completes at once). L confirmed
+  that the names match its tool. R2's `FEATURES` bit stays 1. Board test open: ramp read-back, then the ADC (spectrum,
+  OTR with too much level); `CAPS` 13 / 12 and a 4001 point sweep with `group_window_hz` 0 in one table.
+- 2.2 bitstream (ADC pads): `build/fpga_adc_map2.2/` in the R worktree, bit.bin md5 `db40273a...`.
 - 2026-12-05: also prepared, not integrated (user): a raw ADC capture buffer (`adc_capture`; at integration it needs new
   registers and a script to read and show the samples) and proof that table 8192 / results 16384 work (`tb_depth`; the
   software reads the depths from `CAPS`).

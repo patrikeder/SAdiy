@@ -90,7 +90,23 @@ module tb_axil_regs;
   logic [7:0] caps_table_aw = 8'd10;
   logic [7:0] caps_result_aw = 8'd12;
   logic [15:0] caps_clk_mhz = 16'd100;
-  logic        features_point_group = 1'b1;
+  logic        features_point_group = 1'b1, features_capture = 1'b1;
+  logic        cap_ctrl_arm, cap_ctrl_clear;
+  logic [14:0] cap_ctrl_len;
+  logic        cap_stat_busy = 1'b1, cap_stat_done = 1'b0, cap_stat_ovr_seen = 1'b1;
+  logic [3:0]  cap_stat_depth_aw = 4'd14;
+  logic [14:0] cap_stat_count = 15'h5A5A;
+  logic        cap_addr_wr, cap_addr_rd, cap_data_wr, cap_data_rd;
+  logic [31:0] cap_addr_rdata = 32'h0000_2345, cap_data_rdata = 32'h0000_1ABC;
+  // capture strobes: counted apart from the others; arm sees the len of the same write
+  int cap_arms = 0, cap_clears = 0, cap_data_rds = 0, cap_addr_wrs = 0;
+  logic [14:0] cap_len_at_arm;
+  always @(posedge clk) begin
+    if (cap_ctrl_arm) begin cap_arms++; cap_len_at_arm = cap_ctrl_len; end
+    if (cap_ctrl_clear) cap_clears++;
+    if (cap_data_rd) cap_data_rds++;
+    if (cap_addr_wr) cap_addr_wrs++;
+  end
   logic pin_state_ce = 1'b0, pin_state_scl = 1'b0, pin_state_sda = 1'b0, pin_state_i2c_pl = 1'b0;
   logic [6:0]  att_i2c_addr;
   logic att_i2c_p3, att_i2c_p7;
@@ -341,11 +357,11 @@ module tb_axil_regs;
 
     // ---- constants
     rd_expect(A_ID, 32'h5341_0001, "ID");
-    rd_expect(A_VERSION, 32'h0002_0001, "VERSION");
+    rd_expect(A_VERSION, 32'h0002_0002, "VERSION");
     axi_write(A_ID, 32'h0, 0, 0, 0);
     axi_write(A_VERSION, 32'hFFFF_FFFF, 0, 0, 0);
     rd_expect(A_ID, 32'h5341_0001, "ID after write");
-    rd_expect(A_VERSION, 32'h0002_0001, "VERSION after write");
+    rd_expect(A_VERSION, 32'h0002_0002, "VERSION after write");
 
     // ---- rw fields: read back, unused bits read 0
     axi_write(A_SPI_DIV, 32'hFFFF_FFFF);
@@ -474,8 +490,33 @@ module tb_axil_regs;
     if (!det_cfg_mode || !det_cfg_stream) fail("DET_CFG mode / stream outputs");
     axi_write(12'h038, 32'h0);
     rd_expect(A_CAPS, 32'h0064_0C0A, "CAPS");
-    rd_expect(A_FEATURES, 32'h0000_0001, "FEATURES");
+    rd_expect(A_FEATURES, 32'h0000_0011, "FEATURES");
     expect_pulses(-1, 0, 0, "ro registers");
+
+    // ---- capture registers (map 2.2): len stored, arm / clear one clock, CAP_ADDR / CAP_DATA are ext
+    rd_expect(12'h0D0, 32'h0, "CAP_CTRL reset");
+    axi_write(12'h0D0, 32'h1234_0001);
+    expect_pulses(-1, 0, 0, "CAP_CTRL arm gives no other strobe");
+    expect_eq(cap_arms, 1, "one arm pulse, one clock");
+    expect_eq(cap_clears, 0, "no clear with arm");
+    expect_eq(cap_len_at_arm, 15'h1234, "len in the arm clock");
+    rd_expect(12'h0D0, 32'h1234_0000, "CAP_CTRL: len read back, pulses read 0");
+    axi_write(12'h0D0, 32'hFFFF_FFFE);
+    wait_clks(2); #1;
+    expect_eq(cap_clears, 1, "one clear pulse");
+    expect_eq(cap_arms, 1, "no arm with clear");
+    rd_expect(12'h0D0, 32'h7FFF_0000, "CAP_CTRL all ones");
+    rd_expect(12'h0D4, 32'h5A5A_0E05, "CAP_STAT");
+    axi_write(12'h0D4, 32'h0);
+    rd_expect(12'h0D4, 32'h5A5A_0E05, "CAP_STAT is read-only");
+    axi_write(12'h0D8, 32'h0000_0007);
+    rd_expect(12'h0D8, 32'h0000_2345, "CAP_ADDR reads cap_addr_rdata");
+    expect_eq(cap_addr_wrs, 1, "CAP_ADDR write strobe");
+    expect_eq(cap_data_rds, 0, "no CAP_DATA strobe yet");
+    rd_expect(12'h0DC, 32'h0000_1ABC, "CAP_DATA reads cap_data_rdata");
+    wait_clks(2); #1;
+    expect_eq(cap_data_rds, 1, "CAP_DATA read strobe");
+    expect_pulses(-1, 0, 0, "capture registers give no other strobes");
 
     // ---- CTRL: w1p pulses one clock wide, rw bits stored, pulse bits read 0
     axi_write(A_CTRL, 32'h0000_0001);                       // start only
@@ -559,7 +600,7 @@ module tb_axil_regs;
     rd_expect(12'h0F0, 32'h0, "unknown 0x0F0 after write");
     rd_expect(A_SPI_DIV, 32'h42, "SPI_DIV unchanged by unknown writes");
     rd_expect(A_N_AVG, 32'hFFF, "N_AVG unchanged by unknown writes");
-    rd_expect(A_FEATURES, 32'h1, "FEATURES is read-only");
+    rd_expect(A_FEATURES, 32'h11, "FEATURES is read-only");
 
     // ---- AW and W arrive at different times
     axi_write(A_T_SETTLE, 32'h0000_1111, 0, 5);               // AW first, W five clocks later

@@ -4,7 +4,8 @@ Reference: `zynq-ebaz/docs/rtl-spec.md` (the text wins over this file). Register
 `regmap.toml` through `regmap_toml`. What is NOT modelled: time (the microsecond waits just take no time), the
 SPI bit stream, the I2C bit stream, the AXI handshakes. What is: every value the registers show, the SPI words in
 order, the attenuator states and the PCF8574 transactions in order (register map 2.0: the PE4302 hangs on a PCF8574
-on I2C), results, flags and the pause of the sequencer while it waits for detector samples.
+on I2C), results, flags and the pause of the sequencer while it waits for detector samples. The capture buffer
+(register map 2.2) is complete at once, from sample 0 of the selected stream; with no stream it stays busy.
 
 Test side of the model (what a testbench drives):
   lock_model(result_index, last_spi_word) -> bool    lock reached before the timeout (default: always)
@@ -31,6 +32,7 @@ from __future__ import annotations
 
 from typing import Callable, Dict, Generator, List, Optional
 
+from .dspref import capture_ref
 from .ifpath import _ROM, OVR_BIT, if_power_ref
 from .platform import SUM_MASK, UNLOCKED_BIT, W1_USED_MASK, TableEntry
 from .regmap_toml import REGS
@@ -53,9 +55,11 @@ def _always_locked(result_index: int, last_spi_word: int) -> bool:
 
 
 class PlModel:
-    def __init__(self, table_aw: int = 12, result_aw: int = 12, clk_hz: int = 100_000_000) -> None:
+    def __init__(self, table_aw: int = 13, result_aw: int = 12, clk_hz: int = 100_000_000,
+                 capture_aw: int = 14) -> None:
         self.table_aw = table_aw
         self.result_aw = result_aw
+        self.capture_aw = capture_aw
         self.clk_hz = clk_hz
         # testbench side
         self.lock_model: Callable[[int, int], bool] = _always_locked
@@ -93,6 +97,9 @@ class PlModel:
         self._stream_ovr = False
         self._fe_count = 0
         self._fe_otr_seen = False
+        self._cap_mem = [0] * (1 << self.capture_aw)
+        self._cap_addr = 0
+        self._cap_clear()
         self._reset_sequencer()
 
     def _reset_sequencer(self) -> None:
@@ -111,6 +118,7 @@ class PlModel:
         if self._gen is not None:
             self._gen.close()
         self._reset_sequencer()
+        self._cap_clear()
         self._sweep_count = 0
         self._att_err = False
         self._update_owner()
@@ -138,6 +146,12 @@ class PlModel:
             return self._result_addr
         if name == "FE_STAT":
             self._fe_tick()
+        if name == "CAP_STAT" and self._cap_busy:
+            self._cap_run()                              # samples may have appeared since arm
+        if name == "CAP_ADDR":
+            return self._cap_addr
+        if name == "CAP_DATA":
+            return self._read_cap_data()
         ro = self._ro_values()
         value = 0
         for f in REGS[name].fields.values():
@@ -173,6 +187,12 @@ class PlModel:
             self._gen_addr = (self._gen_addr + 1) & 0xFFF
         elif name == "PE4302":
             self._write_pe4302(value)
+        elif name == "CAP_ADDR":
+            self._cap_addr = value & 0xFFFF
+        elif name == "CAP_DATA":
+            pass
+        elif name == "CAP_CTRL":
+            self._write_cap_ctrl(value)
         elif name == "FE_CFG":
             self._store_rw(name, value)
             if value >> 6 & 1:                          # clear (w1p)
@@ -215,7 +235,10 @@ class PlModel:
             ("ENTRY_INDEX", "index"): self._entry,
             ("CAPS", "table_aw"): self.table_aw, ("CAPS", "result_aw"): self.result_aw,
             ("CAPS", "clk_mhz"): self.clk_hz // 1_000_000,
-            ("FEATURES", "point_group"): 1,
+            ("FEATURES", "point_group"): 1, ("FEATURES", "capture"): 1,
+            ("CAP_STAT", "busy"): int(self._cap_busy), ("CAP_STAT", "done"): int(self._cap_done),
+            ("CAP_STAT", "ovr_seen"): int(self._cap_ovr), ("CAP_STAT", "depth_aw"): self.capture_aw,
+            ("CAP_STAT", "count"): self._cap_count,
             ("FE_STAT", "last_code"): self._fe_sample(self._fe_count)[0] if self._rw[("FE_CFG", "enable")] else 0,
             ("FE_STAT", "last_otr"): int(self._fe_sample(self._fe_count)[1]) if self._rw[("FE_CFG", "enable")] else 0,
             ("FE_STAT", "otr_seen"): int(self._fe_otr_seen), ("FE_STAT", "count"): self._fe_count,
@@ -275,6 +298,50 @@ class PlModel:
             ovr |= otr
         self._stream_ovr = ovr
         return out
+
+    # ---- capture buffer (register map 2.2) ------------------------------------------------------------------
+    def _cap_clear(self) -> None:
+        self._cap_busy = self._cap_done = self._cap_ovr = False
+        self._cap_count = 0
+        self._cap_want = 1 << self.capture_aw
+
+    def _write_cap_ctrl(self, value: int) -> None:
+        self._store_rw("CAP_CTRL", value)
+        f = REGS["CAP_CTRL"].fields
+        if f["clear"].get(value):
+            self._cap_clear()
+        elif f["arm"].get(value):
+            self._cap_clear()
+            depth = 1 << self.capture_aw
+            n = self._rw[("CAP_CTRL", "len")]
+            self._cap_want = n if 0 < n <= depth else depth
+            self._cap_busy = True
+            self._cap_run()
+
+    def _cap_samples(self, n: int) -> Optional[tuple]:
+        """The first n samples of the selected stream and their over-range flags; None: nothing delivers samples."""
+        if not self._rw[("DET_CFG", "stream")] and self._rw[("FE_CFG", "enable")]:
+            codes = [self._fe_sample(k) for k in range(n)]
+            return [self._fe_data(c) for c, _ in codes], [bool(o) for _, o in codes]
+        period = self._stream()                              # generator or det_ext port: no over-range
+        if not period:
+            return None
+        return [period[k % len(period)] for k in range(n)], [False] * n
+
+    def _cap_run(self) -> None:
+        got = self._cap_samples(self._cap_want)
+        if got is None:
+            return
+        words = capture_ref(*got)
+        self._cap_mem[:len(words)] = words
+        self._cap_count = len(words)
+        self._cap_ovr = any(got[1])
+        self._cap_busy, self._cap_done = False, True
+
+    def _read_cap_data(self) -> int:
+        word = self._cap_mem[self._cap_addr & ((1 << self.capture_aw) - 1)]
+        self._cap_addr = (self._cap_addr + 1) & 0xFFFF
+        return word
 
     # ---- table and results ----------------------------------------------------------------------------------
     def _write_table_w1(self, value: int) -> None:

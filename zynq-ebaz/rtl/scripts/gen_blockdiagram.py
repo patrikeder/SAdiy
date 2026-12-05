@@ -156,8 +156,8 @@ box(280, 120, 150, 500, "u_pins", "pin_mux", [
 inline(300, 665, 100, 52, "input sync", "2-FF, inline")
 
 box(535, 100, 1195, 64, "u_regs", "axil_regs", [], cls="blk regs")
-note(680, 124, "register file generated from regmap.toml by gen_regs.py, map 2.1 (VERSION 0x00020001), 4 KiB at 0x43C0_0000")
-note(680, 140, "CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, FE_*, CAPS, FEATURES", "bt dim")
+note(680, 124, "register file generated from regmap.toml by gen_regs.py, map 2.2 (VERSION 0x00020002), 4 KiB at 0x43C0_0000")
+note(680, 140, "CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, FE_*, CAP_*, CAPS, FEATURES", "bt dim")
 
 box(545, 220, 170, 64, "u_spi", "adf4351_spi", ["32-bit word, MSB first"])
 box(545, 330, 170, 64, "u_att", "pcf8574_att", ["V1..V6 to the port byte", "make, final: one write"])
@@ -177,7 +177,7 @@ box(1110, 220, 200, 380, "u_seq", "sweep_seq", [
     cls="blk seq", tcls="bt mono")
 mux(1115, 625, 50, 66, "path", "mode")
 
-box(1400, 270, 160, 70, "u_table", "sdp_ram", ["table 4096 x 44 bit"])
+box(1400, 270, 160, 70, "u_table", "sdp_ram", ["table 8192 x 44 bit"])
 box(1400, 410, 160, 70, "u_result", "sdp_ram", ["results 4096 x 32 bit"])
 inline(1590, 216, 92, 40, "irq gate", "en AND done")
 
@@ -185,6 +185,8 @@ box(545, 780, 145, 110, "u_gen", "sample_gen", ["pattern player"])
 box(545, 900, 145, 100, "u_fe", "adc_fe", ["FE_CFG: clock, phase", "tie-off / traffic gen", "or the pins", "u_adc: adc_ad9226"])
 sub(557, 834, 121, 46, "u_ram : sdp_ram", ["4096 x 16 pattern"], cls="sub inst")
 mux(745, 785, 40, 86, "src", "")
+
+box(1575, 780, 162, 105, "u_cap", "adc_capture", ["raw samples to RAM", "16384 x 13 bit", "u_ram : sdp_ram"])
 
 CX = [900 + i * 126 for i in range(5)]
 for x, (t, l) in zip(CX, [("complex mixer", ["x cos, x sin"]), ("CIC, 3 stages", ["decimate by R"]),
@@ -273,6 +275,8 @@ wire([(690, 920), (728, 920), (728, 858), (745, 858)], "data", "front-end stream
 wire([(785, 828), (900, 828)], "data", "IF sample stream", (852, 846))
 wire([(830, 828), (830, 650)], "data", "video sample stream", (824, 712), anchor="end")
 dot(830, 828, "data")
+wire([(860, 828), (860, 1036), (1655, 1036), (1655, 885)], "data", "raw sample stream", (1380, 1033))
+dot(860, 828, "data")
 
 # --- bus taps
 wire([(680, 730), (680, 610)], "cfg", "PCF8574 address, status", (674, 662), anchor="end", start=True)
@@ -285,6 +289,9 @@ wire([(1712, 305), (1560, 305)], "cfg", "table upload write", (1636, 299))
 wire([(1560, 445), (1712, 445)], "cfg", "result readout data", (1636, 439))
 for x, y in [(680, 730), (630, 730), (765, 730), (930, 730), (1150, 730), (1300, 730), (1712, 305), (1712, 445)]:
     dot(x, y, "cfg")
+
+wire([(1655, 730), (1655, 780)], "cfg", "capture regs", (1649, 757), anchor="end", start=True)
+dot(1655, 730, "cfg")
 
 # --- sequencer <-> memories, irq
 wire([(1310, 305), (1400, 305)], "ctl", "table entry fetch", (1355, 299), start=True)

@@ -132,6 +132,8 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <path class="w w-data" d="M1075,888 L1190,888" marker-end="url(#a-data)"/>
 <path class="halo" d="M1120,888 L1120,710"/>
 <path class="w w-data" d="M1120,888 L1120,710" marker-end="url(#a-data)"/>
+<path class="halo" d="M1150,888 L1150,1096 L1945,1096 L1945,945"/>
+<path class="w w-data" d="M1150,888 L1150,1096 L1945,1096 L1945,945" marker-end="url(#a-data)"/>
 <path class="halo" d="M970,790 L970,670"/>
 <path class="w w-cfg" d="M970,790 L970,670" marker-end="url(#a-cfg)" marker-start="url(#s-cfg)"/>
 <path class="halo" d="M920,790 L920,840"/>
@@ -148,6 +150,8 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <path class="w w-cfg" d="M2002,365 L1850,365" marker-end="url(#a-cfg)"/>
 <path class="halo" d="M1850,505 L2002,505"/>
 <path class="w w-cfg" d="M1850,505 L2002,505" marker-end="url(#a-cfg)"/>
+<path class="halo" d="M1945,790 L1945,840"/>
+<path class="w w-cfg" d="M1945,790 L1945,840" marker-end="url(#a-cfg)" marker-start="url(#s-cfg)"/>
 <path class="halo" d="M1600,365 L1690,365"/>
 <path class="w w-ctl" d="M1600,365 L1690,365" marker-end="url(#a-ctl)" marker-start="url(#s-ctl)"/>
 <path class="halo" d="M1600,505 L1690,505"/>
@@ -310,7 +314,7 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <rect class="blk" x="1690" y="330" width="160" height="70" rx="5"/>
 <text class="bi" x="1699" y="348">u_table</text>
 <text class="bm" x="1699" y="362">sdp_ram</text>
-<text class="bt" x="1699" y="379">table 4096 x 44 bit</text>
+<text class="bt" x="1699" y="379">table 8192 x 44 bit</text>
 <rect class="blk" x="1690" y="470" width="160" height="70" rx="5"/>
 <text class="bi" x="1699" y="488">u_result</text>
 <text class="bm" x="1699" y="502">sdp_ram</text>
@@ -334,6 +338,12 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <text class="bt dim" x="907.5" y="924" text-anchor="middle">4096 x 16 pattern</text>
 <polygon class="inl" points="1035,845 1075,855 1075,921 1035,931"/>
 <text class="st" x="1055.0" y="886.0" text-anchor="middle">src</text>
+<rect class="blk" x="1865" y="840" width="162" height="105" rx="5"/>
+<text class="bi" x="1874" y="858">u_cap</text>
+<text class="bm" x="1874" y="872">adc_capture</text>
+<text class="bt" x="1874" y="889">raw samples to RAM</text>
+<text class="bt" x="1874" y="902">16384 x 13 bit</text>
+<text class="bt" x="1874" y="915">u_ram : sdp_ram</text>
 <rect class="sub" x="1190" y="860" width="92" height="56" rx="4"/>
 <text class="st" x="1236.0" y="876" text-anchor="middle">complex mixer</text>
 <text class="bt dim" x="1236.0" y="890" text-anchor="middle">x cos, x sin</text>
@@ -393,6 +403,7 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <circle class="d-ctl" cx="920" cy="480" r="3.8"/>
 <circle class="d-ctl" cx="1370" cy="580" r="3.8"/>
 <circle class="d-data" cx="1120" cy="888" r="3.8"/>
+<circle class="d-data" cx="1150" cy="888" r="3.8"/>
 <circle class="d-cfg" cx="970" cy="790" r="3.8"/>
 <circle class="d-cfg" cx="920" cy="790" r="3.8"/>
 <circle class="d-cfg" cx="1055" cy="790" r="3.8"/>
@@ -401,10 +412,11 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <circle class="d-cfg" cx="1590" cy="790" r="3.8"/>
 <circle class="d-cfg" cx="2002" cy="365" r="3.8"/>
 <circle class="d-cfg" cx="2002" cy="505" r="3.8"/>
+<circle class="d-cfg" cx="1945" cy="790" r="3.8"/>
 <text class="hd" x="310" y="176" text-anchor="start">pads, I/O buffers, FPGA pins</text>
 <text class="hd dev-h" x="25" y="176" text-anchor="start">devices outside the FPGA</text>
-<text class="bt" x="970" y="184" text-anchor="start">register file generated from regmap.toml by gen_regs.py, map 2.1 (VERSION 0x00020001), 4 KiB at 0x43C0_0000</text>
-<text class="bt dim" x="970" y="200" text-anchor="start">CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, FE_*, CAPS, FEATURES</text>
+<text class="bt" x="970" y="184" text-anchor="start">register file generated from regmap.toml by gen_regs.py, map 2.2 (VERSION 0x00020002), 4 KiB at 0x43C0_0000</text>
+<text class="bt dim" x="970" y="200" text-anchor="start">CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, FE_*, CAP_*, CAPS, FEATURES</text>
 <text class="wl l-pin" x="263" y="219" text-anchor="middle">SPI writes</text>
 <text class="wl l-pin" x="263" y="284" text-anchor="middle">CE, high = on</text>
 <text class="wl l-pin" x="263" y="349" text-anchor="middle">lock detect</text>
@@ -446,6 +458,7 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <text class="wl l-data" x="990" y="974" text-anchor="middle">front-end stream</text>
 <text class="wl l-data" x="1142" y="906" text-anchor="middle">IF sample stream</text>
 <text class="wl l-data" x="1114" y="772" text-anchor="end">video sample stream</text>
+<text class="wl l-data" x="1670" y="1093" text-anchor="middle">raw sample stream</text>
 <text class="wl l-cfg" x="964" y="722" text-anchor="end">PCF8574 address, status</text>
 <text class="wl l-cfg" x="914" y="820" text-anchor="end">pattern upload</text>
 <text class="wl l-cfg" x="1049" y="838" text-anchor="end">stream source select</text>
@@ -454,6 +467,7 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <text class="wl l-cfg" x="1596" y="807" text-anchor="start">NCO, CIC settings</text>
 <text class="wl l-cfg" x="1926" y="359" text-anchor="middle">table upload write</text>
 <text class="wl l-cfg" x="1926" y="499" text-anchor="middle">result readout data</text>
+<text class="wl l-cfg" x="1939" y="817" text-anchor="end">capture regs</text>
 <text class="wl l-ctl" x="1645" y="359" text-anchor="middle">table entry fetch</text>
 <text class="wl l-data" x="1645" y="499" text-anchor="middle">result write</text>
 <text class="wl l-ctl" x="1740" y="290" text-anchor="middle">sweep done flag</text>

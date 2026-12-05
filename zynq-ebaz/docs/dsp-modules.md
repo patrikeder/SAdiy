@@ -152,8 +152,9 @@ integrated, `if_power` could use this module instead.
 
 ## Prepared for later: VBW plan modules, capture buffer, larger memories (2026-12-05)
 
-**Not in the bitstream, not run on the board.** User decision (2026-12-05): the code for all planned modules is
-prepared and tested now, and each one is integrated only together with its test on the board.
+**Not run on the board.** User decision (2026-12-05): the code for all planned modules is prepared and tested now, and
+each one is integrated only together with its test on the board. Integrated so far: `adc_capture` and the sweep table
+of 8192 entries (register map 2.2, the first step of the table below); the others are not in the bitstream.
 
 | Module | Does | Reference (`dspref`) | Testbench |
 |---|---|---|---|
@@ -249,11 +250,13 @@ AD9226 the code in two's complement). 16384 samples are 328 us at 50 MS/s.
 | `busy`, `done`, `count`, `ovr_seen` | out | 1 / 1 / 15 / 1 | state; samples stored; one of them had over-range |
 | `rd_addr`, `rd_data` | in / out | 14 / 13 | read port, data one clock after the address |
 
-Every sample is stored in the order it comes: there is no trigger and no decimation.
+Every sample is stored in the order it comes: there is no trigger and no decimation. **In the engine since register map
+2.2** (`u_cap` of `sadiy_top`; registers and behaviour: `rtl-spec.md` section 8e; engine test `tb_cap`). Full build
+of 2.2 with ADC pads (capture and table 8192, 2026-12-05): 2979 LUT, 25 BRAM tiles, WNS +1.83 ns.
 
 ### Larger sweep table and result memory
 
-Both depths are parameters of `sadiy_top` (`TABLE_AW`, `RESULT_AW`, today 12 and 12). The software reads them from
+Both depths are parameters of `sadiy_top` (`TABLE_AW`, `RESULT_AW`: 13 and 12 since map 2.2; before 12 and 12). The software reads them from
 `CAPS`, and the address registers are 16 bit wide, so neither the register map nor a script changes. `tb_depth` runs
 the engine with 13 and 14. Why: a sweep of 4001 points without point groups needs 5600 to 6800 table entries and is
 split today; in FFT mode one step with 4096 bins would fill the result memory. Until a point stores several words
@@ -265,17 +268,17 @@ warnings. Not run on the board.
 
 ### Integration, one step per board test
 
-Common to every step: a `FEATURES` bit, a minor map bump, the function off after reset, results with it off
-bit-identical to 2.1, `PlModel` calling the reference, `tb_sweep` / `tb_if` through `sadiy_top`, a full build with
+Common to every step still to come: a `FEATURES` bit, a minor map bump, the function off after reset, results with it off
+bit-identical to the version before, `PlModel` calling the reference, `tb_sweep` / `tb_if` through `sadiy_top`, a full build with
 timing met. Bit numbers and register layouts are proposals until written into `regmap.toml`.
 
 | Step | Engine changes | Registers (proposal) | Board test |
 |---|---|---|---|
-| capture | `adc_capture` on the selected stream of `sadiy_top` | `CAP_CTRL`: arm, clear, `len`; `CAP_STAT`; `CAP_ADDR`, `CAP_DATA` (auto-increment); a `FEATURES` bit | the generator's ramp reads back sample for sample; then a tone from the ADC, its spectrum on the PC, OTR with too much level |
-| depths | `TABLE_AW` 13, `RESULT_AW` 14 | none (`CAPS`) | `CAPS` reads the new depths; a 4001 point sweep without point groups runs as one table and reads as before |
+| capture: **in map 2.2, board test open** | `adc_capture` on the selected stream of `sadiy_top` | `CAP_CTRL`, `CAP_STAT`, `CAP_ADDR`, `CAP_DATA`, `FEATURES` bit 4 (`rtl-spec.md` 8e) | the generator's ramp reads back sample for sample; then a tone from the ADC, its spectrum on the PC, OTR with too much level |
+| table: **in map 2.2, board test open** | `TABLE_AW` 13 | none (`CAPS`) | `CAPS` reads 13 / 12; a 4001 point sweep without point groups runs as one table and reads as before |
 | 1 IIR (R2, L4) | `if_power_x` replaces `if_power`, `free_run` tied 0 | `VIDEO`: mode, `k`; `FEATURES` bit 1 | map 2.1 behaviour with the mode off; then the noise trace, sum against IIR at the same time per point |
 | 2 channels (R3, L5) | `ddc_bank` replaces it; `sweep_seq` stores the result stream (`POINT_COUNT` + `n_ch`, over-range per word) | `DDC`: `n_ch`; `DDC_CH_STEP`; `FEATURES` bit 2 and `K` | 1 channel as before; the same tone read by every channel; sweep time and spurs with `K` channels |
-| 3 FFT (R4, L6) | `fft_mode` beside it, `free_run` set in this mode, a third detector mode; `sweep_seq` takes `n_bins` words | `FFT`: enable, `logn`, `hann`; `FFT_BINS`: first, number; `N_AVG` = frames; `FEATURES` bit 3, largest `logn` | a tone in the predicted bin with the level of the swept mode; CIC droop across the bins; time per point |
+| 3 FFT (R4, L6) | `RESULT_AW` 14; `fft_mode` beside it, `free_run` set in this mode, a third detector mode; `sweep_seq` takes `n_bins` words | `FFT`: enable, `logn`, `hann`; `FFT_BINS`: first, number; `N_AVG` = frames; `FEATURES` bit 3, largest `logn` | a tone in the predicted bin with the level of the swept mode; CIC droop across the bins; time per point |
 
 The software side of each step is session L's (`vbw-tasks-L.md`, L4 .. L6).
 

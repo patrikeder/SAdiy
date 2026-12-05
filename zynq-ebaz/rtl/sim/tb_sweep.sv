@@ -171,8 +171,8 @@ module tb_sweep;
 
     // 1. identity, reset state: PS owns the pins, the engine's I2C lines released
     expect_reg(ID, 32'h53410001, "ID");
-    expect_reg(VERSION, 32'h00020001, "VERSION");
-    expect_reg(CAPS, {16'd100, 8'd12, 8'd12}, "CAPS");
+    expect_reg(VERSION, 32'h00020002, "VERSION");
+    expect_reg(CAPS, {16'd100, 8'd12, 8'd13}, "CAPS");
     expect_reg(PE4302, 32'h0000013F, "PE4302 reset");
     if (pe_o !== 6'h3F || i2c_scl_t !== 1 || i2c_sda_t !== 1 || adf_le !== 1 || adf_clk !== 0) fail("pins after reset");
     wr(ATT_I2C_DIV, 4);                                      // fast bus: the levels matter here, not the timing
@@ -326,7 +326,7 @@ module tb_sweep;
 
     // 11b. point groups (map 2.1), lock detect low: a no_wait entry samples at once and is not flagged; with an
     //      SPI word or an attenuator change no_wait is ignored (the entry waits for lock and times out)
-    expect_reg(FEATURES, 32'h1, "FEATURES");
+    expect_reg(FEATURES, 32'h11, "FEATURES");
     lock_gen++; ld = 0;
     wr(DET_CFG, 1); wr(N_AVG, 2);
     entry(0, 32'h00000000, 32'h00000480);                    // measure | no_wait

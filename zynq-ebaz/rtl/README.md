@@ -2,7 +2,7 @@
 
 FPGA side of the EBAZ4205 port. Start with `../docs/rtl-spec.md` (what the logic does, section 12: how to change
 it) and `../log_rtl.md` (state). `src/` (the engine, in the bitstream), `dsp/` (standalone modules for later, see
-`../docs/dsp-modules.md`), `sim/`, `regmap/`, `fpga/`, `scripts/` belong to the RTL lane;
+`../docs/dsp-modules.md`; `adc_ad9226.sv` and `adc_capture.sv` are in the bitstream), `sim/`, `regmap/`, `fpga/`, `scripts/` belong to the RTL lane;
 `vivado/` (Phase 1, `pins.toml`) belongs to the Linux lane.
 
 ```
@@ -20,6 +20,9 @@ The board runs a build **with the ADC pads** (the AD9226 is wired to DATA2). Its
 SADIY_ADC_PADS=1 SADIY_VIVADO_DIR=<..>/EBAZ_SAdiy_adc scripts/create_project.sh   # once
 SADIY_VIVADO_DIR=<..>/EBAZ_SAdiy_adc SADIY_FPGA_OUT=<out> scripts/build_bit.sh
 ```
+
+A project made before a source file was added does not list it (map 2.2 added `dsp/adc_capture.sv`): make a new project
+then (another `SADIY_VIVADO_DIR`).
 
 `sw/deploy/deploy_to_board.sh` takes the bitstream from `build/fpga/` of the checkout it runs from: put the ADC pads build
 there (main checkout), or name it with `BITSTREAM=<file>`.

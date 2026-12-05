@@ -54,8 +54,10 @@ if {[file exists $rtl/regmap/axil_regs.sv]} {
 } else {
   puts "CREATE_PROJECT: WARNING $rtl/regmap/axil_regs.sv not found (generated file); sadiy_top may not elaborate"
 }
-# AD9226 converter used by src/adc_fe.sv (lives in dsp/ with the other standalone modules)
+# AD9226 converter used by src/adc_fe.sv and the capture buffer of sadiy_top (they live in dsp/ with the other
+# standalone modules)
 lappend rtl_files $rtl/dsp/adc_ad9226.sv
+lappend rtl_files $rtl/dsp/adc_capture.sv
 puts "CREATE_PROJECT: RTL from $srcdir ([llength $rtl_files] files)"
 
 create_project -force $pname $pdir -part $part

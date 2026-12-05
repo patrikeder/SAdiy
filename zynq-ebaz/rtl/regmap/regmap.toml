@@ -21,7 +21,7 @@
 name = "sadiy"
 data_width = 32
 addr_width = 12
-version = 0x00020001        # major << 16 | minor (2.0: ADS1115 reader and PE4302 pins removed, PCF8574 attenuator; 2.1: FEATURES, table flags nco_restart / no_wait)
+version = 0x00020002        # major << 16 | minor (2.0: ADS1115 reader and PE4302 pins removed, PCF8574 attenuator; 2.1: FEATURES, table flags nco_restart / no_wait; 2.2: capture buffer, table 8192)
 
 [[reg]]
 name = "ID"
@@ -42,7 +42,7 @@ doc = "Register map version (major << 16 | minor). Equals [map] version."
   name = "version"
   bits = "31:0"
   access = "const"
-  reset = 0x00020001
+  reset = 0x00020002
   doc = "must equal map.version (gen_regs.py checks)"
 
 [[reg]]
@@ -484,6 +484,11 @@ doc = "Optional functions of this bitstream, read-only. A map 2.0 core reads 0 h
   bits = "0"
   access = "ro"
   doc = "TABLE_W1.nco_restart and TABLE_W1.no_wait work: several measured points per LO step."
+  [[reg.field]]
+  name = "capture"
+  bits = "4"
+  access = "ro"
+  doc = "The capture buffer (CAP_* registers) is built (register map 2.2). Bits 1..3 are kept for the video IIR, the parallel channels and the FFT."
 
 [[reg]]
 name = "ATT_I2C"
@@ -745,3 +750,80 @@ doc = "ADC front end status."
   bits = "31:16"
   access = "ro"
   doc = "Captured samples since the last FE_CFG.clear (wraps at 65536). Counts while FE_CFG.enable = 1; stops when the clock is off."
+
+[[reg]]
+name = "CAP_CTRL"
+offset = 0x0D0
+doc = "Capture buffer: stores raw samples of the sample stream (the one DET_CFG.stream selects) for reading by the PS (rtl-spec.md section 8e). Independent of the sweep, of DET_CFG.mode and of the pin owner."
+  [[reg.field]]
+  name = "arm"
+  bits = "0"
+  access = "w1p"
+  doc = "Start a capture of `len` samples (also while one runs: it starts over). Takes `len` of the same write."
+  [[reg.field]]
+  name = "clear"
+  bits = "1"
+  access = "w1p"
+  doc = "Abandon the capture; CAP_STAT.busy, done, ovr_seen and count go to 0. In one write with arm it wins."
+  [[reg.field]]
+  name = "len"
+  bits = "30:16"
+  access = "rw"
+  doc = "Samples to take; 0 or more than the buffer holds = the whole buffer (2^CAP_STAT.depth_aw)."
+
+[[reg]]
+name = "CAP_STAT"
+offset = 0x0D4
+doc = "Capture buffer status, read-only."
+  [[reg.field]]
+  name = "busy"
+  bits = "0"
+  access = "ro"
+  doc = "Armed, waiting for samples."
+  [[reg.field]]
+  name = "done"
+  bits = "1"
+  access = "ro"
+  doc = "The capture is complete. Cleared by arm, clear, soft_reset."
+  [[reg.field]]
+  name = "ovr_seen"
+  bits = "2"
+  access = "ro"
+  doc = "A stored sample had over-range."
+  [[reg.field]]
+  name = "depth_aw"
+  bits = "11:8"
+  access = "ro"
+  doc = "The buffer holds 2^depth_aw samples."
+  [[reg.field]]
+  name = "count"
+  bits = "30:16"
+  access = "ro"
+  doc = "Samples stored by this capture."
+
+[[reg]]
+name = "CAP_ADDR"
+offset = 0x0D8
+ext = true
+doc = "Sample index for the next CAP_DATA read. Read / write; increments by one on every CAP_DATA read."
+  [[reg.field]]
+  name = "index"
+  bits = "15:0"
+  access = "rw"
+  doc = ""
+
+[[reg]]
+name = "CAP_DATA"
+offset = 0x0DC
+ext = true
+doc = "Captured sample at CAP_ADDR (read-only, read increments CAP_ADDR). Index 0 is the first sample after arm; words at CAP_STAT.count and above are of an earlier capture."
+  [[reg.field]]
+  name = "sample"
+  bits = "11:0"
+  access = "ro"
+  doc = "Upper 12 bits of the 16-bit stream sample, two's complement (AD9226 module: the code with bit 11 inverted, unless FE_CFG.twos)."
+  [[reg.field]]
+  name = "ovr"
+  bits = "12"
+  access = "ro"
+  doc = "Over-range of this sample."
