@@ -16,7 +16,7 @@ States: open / in work / done / blocked.
   (`ebaz-pl-measurements.md`). Not covered: a signal at a group boundary, levels near the floor, low-side LO. The first
   load attempt of the bitstream read 2.0, a later one worked; cause not established.
 
-## R2 IIR video filter (state: in work: module tested, not integrated)
+## R2 IIR video filter (state: dropped, user 2026-12-05: "stop and remove IIR if it makes thinks worse")
 - New register: video mode (0 = sum as today, 1 = IIR) and `k` (0..15).
 - IIR: `y` = first kept output, then `y += (p - y) >>> k` for the rest of the `N_AVG` outputs; the state is
   cleared at every point. Keep enough guard bits. Result in the same mantissa / exponent format; software then
@@ -25,6 +25,10 @@ States: open / in work / done / blocked.
 - Report the settling: `N_AVG` of about `5 * 2^k` or more is needed. Expect little gain over the sum in a
   stepped sweep.
 - Prepared 2026-12-05: `rtl/dsp/video_iir.sv`, `if_power_x.sv`, `dspref.video_iir_ref`, `tb_dsp_ifx`.
+- Why dropped: for the same `N_AVG` (same time per point) the IIR result scatters **more** than the sum, because it
+  averages only about 2^(k+1) filter outputs (`dspref.video_iir_ref` on independent random power values: relative
+  spread about 1.6 times the sum's at `N_AVG` = 5 * 2^k, 2 times at 10 * 2^k). The integration was started and taken
+  out again before any commit; the engine and the register map stay at 2.2.
 
 ## R3 Parallel down-converter channels (state: in work: module tested, not integrated)
 - `K` channels (parameter; propose 2 or 4 from the synthesis result), channel `n` at `inc + n * ch_step`.
@@ -54,8 +58,10 @@ States: open / in work / done / blocked.
 - 2026-12-05, **register map 2.2** (user's go for the integration, relayed by L; agreed in messages): capture first,
   with the 8192 entry sweep table in the same bitstream; `RESULT_AW` stays 12 until a point stores several words.
   Interface: `rtl-spec.md` 8e; `FEATURES` bit 4 `capture`; `PlModel` has it (a capture completes at once). L confirmed
-  that the names match its tool. R2's `FEATURES` bit stays 1. Board test open: ramp read-back, then the ADC (spectrum,
-  OTR with too much level); `CAPS` 13 / 12 and a 4001 point sweep with `group_window_hz` 0 in one table.
+  that the names match its tool. R2's `FEATURES` bit stays 1. **Board (user,
+  2026-12-05, reported by L, `ebaz-pl-measurements.md`):** passed. Ramp 16384 samples in order; capture and swept reading
+  agree to 0.1 dB at two levels; `CAPS` 8192 / 4096, 4001 points without groups in one table, 0 unlocked. Not tested:
+  over-range at the ADC pin; the long sweep's reading at the 100 MHz point was not printed.
 - 2.2 bitstream (ADC pads): `build/fpga_adc_map2.2/` in the R worktree, bit.bin md5 `db40273a...`.
 - 2026-12-05: also prepared, not integrated (user): a raw ADC capture buffer (`adc_capture`; at integration it needs new
   registers and a script to read and show the samples) and proof that table 8192 / results 16384 work (`tb_depth`; the

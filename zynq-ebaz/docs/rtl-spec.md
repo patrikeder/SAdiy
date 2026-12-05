@@ -19,8 +19,8 @@ State of this document: register map 2.2 (2026-12-05: capture buffer, section 8e
 PS (push), a test generator or a sample stream (8b); the stream can also go through the IF path (8c). The stream can come from the ADC front end for the AD9226 module (8d, map 1.3: clock, capture, tie-off
 and traffic generator, pins only in a special build). Standalone modules that are not in the engine yet (FFT, FIR,
 SPI ADC adapter) are in `dsp-modules.md`. What has run on the board: `ebaz-pl-measurements.md` (maps 1.0 to 1.3, and map 2.0
-with the AD9226 since 2026-12-04, map 2.1 since 2026-12-05 point groups measured the same day; map 2.2 has not run on
-the board).
+with the AD9226 since 2026-12-04, map 2.1 since 2026-12-05 point groups measured the same day; map 2.2 since the same day: capture and the
+8192 entry table checked; over-range at the ADC pin not tested).
 
 Rules that must survive every change:
 
