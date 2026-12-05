@@ -2,7 +2,8 @@
 // sadiy_top (docs/rtl-spec.md sections 8b, 8c). The expected result words come from the Python reference
 // (sadiy_ebaz.ifpath.if_power_ref through the PL model, vectors/if<k>_*.hex) and must match bit for bit.
 // Scenarios: three IF sweeps with a digital NCO sweep (sample every clock and every third clock, R = 8, 50, 4,
-// saturation with the over-range bit); a sweep in point groups (table flags nco_restart and no_wait); the video path fed by the generator (negative samples count as 0);
+// saturation with the over-range bit); a sweep in point groups (table flags nco_restart and no_wait); down-converter
+// channels (map 2.3: one result word per channel); the video path fed by the generator (negative samples count as 0);
 // the det_ext port as the stream with its over-range flag; a free-running generator still gives a result.
 `timescale 1ns / 1ps
 module tb_if;
@@ -10,7 +11,8 @@ module tb_if;
     T_MIN = 12'h020, T_TIMEOUT = 12'h028, T_SETTLE = 12'h02C, DET_CFG = 12'h038, POINT_COUNT = 12'h048,
     TABLE_ADDR = 12'h060, TABLE_W0 = 12'h064, TABLE_W1 = 12'h068, RESULT_ADDR = 12'h070,
     RESULT_DATA = 12'h074, FE_CFG = 12'h0C0, FE_TIE = 12'h0C4, GEN_CFG = 12'h0A0, GEN_ADDR = 12'h0A4, GEN_DATA = 12'h0A8,
-    IF_NCO = 12'h0B0, IF_NCO_STEP = 12'h0B4, IF_CIC = 12'h0B8;
+    IF_NCO = 12'h0B0, IF_NCO_STEP = 12'h0B4, IF_CIC = 12'h0B8,
+    DDC = 12'h0E0, DDC_CH_STEP = 12'h0E4;
   localparam logic [31:0] C_START = 32'h01, C_OWNER = 32'h10, S_BUSY = 32'h01, S_DONE = 32'h02;
   localparam logic [31:0] D_SRC2 = 32'h002, D_MODE_IF = 32'h010, D_STREAM_GEN = 32'h100;
   localparam logic [31:0] G_ENABLE = 32'h8000_0000, G_SYNC = 32'h4000_0000;
@@ -93,16 +95,17 @@ module tb_if;
   endtask
 
   logic [15:0] pat [0:4095];
-  logic [31:0] meta [0:7], want [0:255];
+  logic [31:0] meta [0:9], want [0:255];
   logic [31:0] d;
 
   task automatic if_scenario(input int k, input int div);
-    int n, points;
+    int n, points, words;
     for (int i = 0; i < 4096; i++) pat[i] = 'x;
     $readmemh($sformatf("vectors/if%0d_pattern.hex", k), pat);
     $readmemh($sformatf("vectors/if%0d_meta.hex", k), meta);
     $readmemh($sformatf("vectors/if%0d_result.hex", k), want);
     n = meta[0]; points = meta[7];
+    words = points * ((meta[8] == 0) ? 1 : (meta[8] > 4) ? 4 : int'(meta[8]));      // the engine is built with 4
     $readmemh($sformatf("vectors/if%0d_flags.hex", k), flags, 0, points - 1);
     wr(GEN_CFG, 0);
     wr(GEN_ADDR, 0);
@@ -113,15 +116,17 @@ module tb_if;
     wr(DET_CFG, D_MODE_IF | D_STREAM_GEN);
     wr(IF_NCO, meta[5]);
     wr(IF_NCO_STEP, meta[6]);
+    wr(DDC, meta[8]);
+    wr(DDC_CH_STEP, meta[9]);
     wr(IF_CIC, (meta[3] << 24) | (meta[2] << 16) | meta[1]);
     wr(N_AVG, meta[4]);
     load_flags(points);
     wr(CTRL, C_OWNER | C_START);
     wait_done($sformatf("IF scenario %0d", k));
     rd(POINT_COUNT, d);
-    if (d !== points) fail($sformatf("scenario %0d: %0d points", k, d));
+    if (d !== words) fail($sformatf("scenario %0d: %0d result words, expected %0d", k, d, words));
     wr(RESULT_ADDR, 0);
-    for (int i = 0; i < points; i++) begin
+    for (int i = 0; i < words; i++) begin
       rd(RESULT_DATA, d);
       if (d !== want[i]) fail($sformatf("scenario %0d point %0d: %08x, reference %08x", k, i, d, want[i]));
     end
@@ -129,7 +134,7 @@ module tb_if;
     wr(CTRL, C_OWNER | C_START);
     wait_done("repeat");
     wr(RESULT_ADDR, 0);
-    for (int i = 0; i < points; i++) begin
+    for (int i = 0; i < words; i++) begin
       rd(RESULT_DATA, d);
       if (d !== want[i]) fail($sformatf("scenario %0d repeat, point %0d: %08x, reference %08x", k, i, d, want[i]));
     end
@@ -149,6 +154,9 @@ module tb_if;
     if_scenario(1, 3);
     if_scenario(2, 0);        // saturates: over-range bit
     if_scenario(3, 1);        // point groups: NCO restart, negative step, no_wait
+    if_scenario(4, 1);        // 3 of 4 channels, a contiguous digital sweep
+    if_scenario(5, 3);        // 4 channels in point groups, negative spacing
+    if_scenario(6, 0);        // 9 channels asked, 4 run; some saturate
 
     // ---- video path fed by the generator: sum of the first N_AVG samples, negative = 0 (pattern of scenario 2)
     wr(DET_CFG, D_SRC2 | D_STREAM_GEN);
@@ -157,6 +165,8 @@ module tb_if;
     load_points(2);
     wr(CTRL, C_OWNER | C_START);
     wait_done("video sweep");
+    rd(POINT_COUNT, d);
+    if (d !== 32'd2) fail($sformatf("video path with DDC.n_ch 9: %0d words", d));
     vsum = 0;
     for (int i = 0; i < 40; i++) if (!pat[i][15]) vsum += pat[i];
     wr(RESULT_ADDR, 0);
@@ -164,6 +174,8 @@ module tb_if;
       rd(RESULT_DATA, d);
       if (d !== vsum) fail($sformatf("video point %0d: %08x, expected %08x", i, d, vsum));
     end
+
+    wr(DDC, 1); wr(DDC_CH_STEP, 0);
 
     // ---- det_ext port as the stream (an ADC adapter): constant samples and the over-range flag
     wr(DET_CFG, D_SRC2);

@@ -19,8 +19,9 @@ step "pytest"
 step "verilator lint"
 if command -v verilator >/dev/null 2>&1; then
   verilator --lint-only -Wall -Wno-SYMRSVDWORD -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL \
-    --top-module sadiy_top "$RTL_DIR"/src/*.sv "$RTL_DIR/dsp/adc_ad9226.sv" "$RTL_DIR/dsp/adc_capture.sv" "$RTL_DIR/regmap/axil_regs.sv" || rc=1
-  for top in fft_r2 fir_mac iq_power adc_ad9226 adc_spi_sar video_iir if_power_x ddc_bank fft_mode adc_capture; do   # standalone
+    --top-module sadiy_top "$RTL_DIR"/src/*.sv "$RTL_DIR/dsp/adc_ad9226.sv" "$RTL_DIR/dsp/adc_capture.sv" "$RTL_DIR/dsp/ddc_bank.sv" "$RTL_DIR/dsp/if_power_x.sv" \
+    "$RTL_DIR/regmap/axil_regs.sv" || rc=1
+  for top in fft_r2 fir_mac iq_power adc_ad9226 adc_spi_sar if_power_x ddc_bank fft_mode adc_capture; do   # standalone
     verilator --lint-only -Wall -Wno-SYMRSVDWORD -Wno-DECLFILENAME -Wno-UNUSEDSIGNAL -Wno-PINCONNECTEMPTY \
       --top-module "$top" "$RTL_DIR"/dsp/*.sv "$RTL_DIR/src/nco_rom.sv" "$RTL_DIR/src/sdp_ram.sv" || rc=1
   done

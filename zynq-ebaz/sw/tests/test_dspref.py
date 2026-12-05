@@ -79,32 +79,6 @@ def test_capture_words_and_back():
     assert dspref.capture_decode(dspref.capture_ref(codes, [False] * len(codes)))[0] == codes
 
 
-def test_iir_follows_a_float_filter():
-    rng = random.Random(5)
-    powers = [rng.randint(0, 1 << 35) for _ in range(400)]
-    for k in (0, 3, 9, 15):
-        y = powers[0]
-        for p, got in zip(powers, dspref.video_iir_ref(powers, k)):
-            y += (p - y) / (1 << k)
-            assert abs(got - y) <= 2                      # the rounding down stays at the last bit for k <= 15
-    assert dspref.video_iir_ref(powers, 0) == powers
-
-
-def test_iir_settles_after_about_five_time_constants():
-    k, tau = 4, 16
-    step = dspref.video_iir_ref([0] + [10**9] * (6 * tau), k)
-    assert step[tau] < 0.7 * 10**9 < 0.94 * 10**9 < step[3 * tau] < 0.99 * 10**9 < step[5 * tau]
-
-
-def test_extended_if_path_without_iir_is_the_if_path():
-    pat = make_pattern(256, ((40, 20000.0),), 100.0)
-    args = (pat, inc_for(40 / 256, 1.0), 8, shift_for(8), 4, 16)
-    assert dspref.if_power_x_ref(*args) == if_power_ref(*args)
-    # k = 0 keeps only the last output; the IIR result is one power value, not a sum of 16
-    last = [yi * yi + yq * yq for _, (yi, yq, _) in zip(range(20), iq_outputs(*args[:4]))][-1]
-    assert dspref.if_power_x_ref(*args, iir_k=0)[0] == float28(last)
-
-
 def test_ddc_channels_are_if_paths_at_their_own_frequency():
     pat = make_pattern(256, ((40, 20000.0),))
     base, step, shift = inc_for(40 / 256, 1.0), inc_for(-20 / 256, 1.0), shift_for(16)

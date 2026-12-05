@@ -58,6 +58,9 @@ if {[file exists $rtl/regmap/axil_regs.sv]} {
 # standalone modules)
 lappend rtl_files $rtl/dsp/adc_ad9226.sv
 lappend rtl_files $rtl/dsp/adc_capture.sv
+# down-converter channels of the IF path (register map 2.3)
+lappend rtl_files $rtl/dsp/ddc_bank.sv
+lappend rtl_files $rtl/dsp/if_power_x.sv
 puts "CREATE_PROJECT: RTL from $srcdir ([llength $rtl_files] files)"
 
 create_project -force $pname $pdir -part $part

@@ -4,7 +4,7 @@ generated from regmap.toml by gen_regs.py, do not edit.
 """
 
 ADDR_WIDTH = 12
-MAP_VERSION = 0x00020002
+MAP_VERSION = 0x00020003
 ID_MAGIC = 0x53410001
 
 
@@ -28,7 +28,7 @@ ID_MAGIC_WIDTH = 32
 ID_MAGIC_MASK = 0xFFFFFFFF
 
 VERSION = 0x004
-VERSION_RESET = 0x00020002
+VERSION_RESET = 0x00020003
 VERSION_VERSION_LSB = 0
 VERSION_VERSION_WIDTH = 32
 VERSION_VERSION_MASK = 0xFFFFFFFF
@@ -287,6 +287,9 @@ FEATURES_RESET = 0x00000000
 FEATURES_POINT_GROUP_LSB = 0
 FEATURES_POINT_GROUP_WIDTH = 1
 FEATURES_POINT_GROUP_MASK = 0x00000001
+FEATURES_CHANNELS_LSB = 2
+FEATURES_CHANNELS_WIDTH = 1
+FEATURES_CHANNELS_MASK = 0x00000004
 FEATURES_CAPTURE_LSB = 4
 FEATURES_CAPTURE_WIDTH = 1
 FEATURES_CAPTURE_MASK = 0x00000010
@@ -483,6 +486,21 @@ CAP_DATA_OVR_LSB = 12
 CAP_DATA_OVR_WIDTH = 1
 CAP_DATA_OVR_MASK = 0x00001000
 
+DDC = 0x0E0
+DDC_RESET = 0x00000001
+DDC_N_CH_LSB = 0
+DDC_N_CH_WIDTH = 4
+DDC_N_CH_MASK = 0x0000000F
+DDC_K_LSB = 8
+DDC_K_WIDTH = 4
+DDC_K_MASK = 0x00000F00
+
+DDC_CH_STEP = 0x0E4
+DDC_CH_STEP_RESET = 0x00000000
+DDC_CH_STEP_STEP_LSB = 0
+DDC_CH_STEP_STEP_WIDTH = 32
+DDC_CH_STEP_STEP_MASK = 0xFFFFFFFF
+
 
 REGISTERS = {
     "ID": {
@@ -496,7 +514,7 @@ REGISTERS = {
         "offset": 0x004,
         "ext": False,
         "fields": {
-            "version": {"lsb": 0, "width": 32, "access": "const", "reset": 0x00020002},
+            "version": {"lsb": 0, "width": 32, "access": "const", "reset": 0x00020003},
         },
     },
     "CTRL": {
@@ -712,6 +730,7 @@ REGISTERS = {
         "ext": False,
         "fields": {
             "point_group": {"lsb": 0, "width": 1, "access": "ro", "reset": 0x00000000},
+            "channels": {"lsb": 2, "width": 1, "access": "ro", "reset": 0x00000000},
             "capture": {"lsb": 4, "width": 1, "access": "ro", "reset": 0x00000000},
         },
     },
@@ -867,6 +886,21 @@ REGISTERS = {
         "fields": {
             "sample": {"lsb": 0, "width": 12, "access": "ro", "reset": 0x00000000},
             "ovr": {"lsb": 12, "width": 1, "access": "ro", "reset": 0x00000000},
+        },
+    },
+    "DDC": {
+        "offset": 0x0E0,
+        "ext": False,
+        "fields": {
+            "n_ch": {"lsb": 0, "width": 4, "access": "rw", "reset": 0x00000001},
+            "k": {"lsb": 8, "width": 4, "access": "ro", "reset": 0x00000000},
+        },
+    },
+    "DDC_CH_STEP": {
+        "offset": 0x0E4,
+        "ext": False,
+        "fields": {
+            "step": {"lsb": 0, "width": 32, "access": "rw", "reset": 0x00000000},
         },
     },
 }

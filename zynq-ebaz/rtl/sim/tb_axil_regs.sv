@@ -90,7 +90,9 @@ module tb_axil_regs;
   logic [7:0] caps_table_aw = 8'd10;
   logic [7:0] caps_result_aw = 8'd12;
   logic [15:0] caps_clk_mhz = 16'd100;
-  logic        features_point_group = 1'b1, features_capture = 1'b1;
+  logic        features_point_group = 1'b1, features_channels = 1'b1, features_capture = 1'b1;
+  logic [3:0]  ddc_n_ch, ddc_k = 4'd4;
+  logic [31:0] ddc_ch_step_step;
   logic        cap_ctrl_arm, cap_ctrl_clear;
   logic [14:0] cap_ctrl_len;
   logic        cap_stat_busy = 1'b1, cap_stat_done = 1'b0, cap_stat_ovr_seen = 1'b1;
@@ -357,11 +359,11 @@ module tb_axil_regs;
 
     // ---- constants
     rd_expect(A_ID, 32'h5341_0001, "ID");
-    rd_expect(A_VERSION, 32'h0002_0002, "VERSION");
+    rd_expect(A_VERSION, 32'h0002_0003, "VERSION");
     axi_write(A_ID, 32'h0, 0, 0, 0);
     axi_write(A_VERSION, 32'hFFFF_FFFF, 0, 0, 0);
     rd_expect(A_ID, 32'h5341_0001, "ID after write");
-    rd_expect(A_VERSION, 32'h0002_0002, "VERSION after write");
+    rd_expect(A_VERSION, 32'h0002_0003, "VERSION after write");
 
     // ---- rw fields: read back, unused bits read 0
     axi_write(A_SPI_DIV, 32'hFFFF_FFFF);
@@ -490,7 +492,7 @@ module tb_axil_regs;
     if (!det_cfg_mode || !det_cfg_stream) fail("DET_CFG mode / stream outputs");
     axi_write(12'h038, 32'h0);
     rd_expect(A_CAPS, 32'h0064_0C0A, "CAPS");
-    rd_expect(A_FEATURES, 32'h0000_0011, "FEATURES");
+    rd_expect(A_FEATURES, 32'h0000_0015, "FEATURES");
     expect_pulses(-1, 0, 0, "ro registers");
 
     // ---- capture registers (map 2.2): len stored, arm / clear one clock, CAP_ADDR / CAP_DATA are ext
@@ -517,6 +519,19 @@ module tb_axil_regs;
     wait_clks(2); #1;
     expect_eq(cap_data_rds, 1, "CAP_DATA read strobe");
     expect_pulses(-1, 0, 0, "capture registers give no other strobes");
+
+    // ---- down-converter channels (map 2.3): n_ch and the step stored, k from its port
+    rd_expect(12'h0E0, 32'h0000_0401, "DDC reset: 1 channel, k = 4");
+    rd_expect(12'h0E4, 32'h0, "DDC_CH_STEP reset");
+    expect_eq(ddc_n_ch, 1, "port ddc_n_ch reset");
+    axi_write(12'h0E0, 32'hFFFF_FFFF);
+    rd_expect(12'h0E0, 32'h0000_040F, "DDC all ones: only n_ch stored");
+    expect_eq(ddc_n_ch, 15, "port ddc_n_ch");
+    axi_write(12'h0E4, 32'hFEDC_BA98);
+    rd_expect(12'h0E4, 32'hFEDC_BA98, "DDC_CH_STEP");
+    expect_eq(ddc_ch_step_step, 32'hFEDC_BA98, "port ddc_ch_step_step");
+    axi_write(12'h0E0, 32'h1);
+    expect_pulses(-1, 0, 0, "channel registers give no strobes");
 
     // ---- CTRL: w1p pulses one clock wide, rw bits stored, pulse bits read 0
     axi_write(A_CTRL, 32'h0000_0001);                       // start only
@@ -600,7 +615,7 @@ module tb_axil_regs;
     rd_expect(12'h0F0, 32'h0, "unknown 0x0F0 after write");
     rd_expect(A_SPI_DIV, 32'h42, "SPI_DIV unchanged by unknown writes");
     rd_expect(A_N_AVG, 32'hFFF, "N_AVG unchanged by unknown writes");
-    rd_expect(A_FEATURES, 32'h11, "FEATURES is read-only");
+    rd_expect(A_FEATURES, 32'h15, "FEATURES is read-only");
 
     // ---- AW and W arrive at different times
     axi_write(A_T_SETTLE, 32'h0000_1111, 0, 5);               // AW first, W five clocks later

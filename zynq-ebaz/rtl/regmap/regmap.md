@@ -1,13 +1,13 @@
 <!-- generated from regmap.toml by gen_regs.py, do not edit -->
 # Register map
 
-Map `sadiy`, version 0x00020002, 12-bit address, 32-bit registers. Writes are full words (WSTRB ignored); bits without a field read 0.
+Map `sadiy`, version 0x00020003, 12-bit address, 32-bit registers. Writes are full words (WSTRB ignored); bits without a field read 0.
 Registers marked *ext* are implemented outside `axil_regs.sv`.
 
 | Offset | Name | Reset | Description |
 |---|---|---|---|
 | 0x000 | ID | 0x53410001 | Magic number, identifies the core. |
-| 0x004 | VERSION | 0x00020002 | Register map version (major << 16 \| minor). Equals [map] version. |
+| 0x004 | VERSION | 0x00020003 | Register map version (major << 16 \| minor). Equals [map] version. |
 | 0x008 | CTRL | 0x00000000 | Control. Pulse bits read 0. |
 | 0x00C | STATUS | 0x00000000 | Status, read-only. |
 | 0x010 | N_ENTRIES | 0x00000000 | Number of table entries one sweep executes (1 .. 2^TABLE_AW). |
@@ -52,6 +52,8 @@ Registers marked *ext* are implemented outside `axil_regs.sv`.
 | 0x0D4 | CAP_STAT | 0x00000000 | Capture buffer status, read-only. |
 | 0x0D8 | CAP_ADDR (ext) | 0x00000000 | Sample index for the next CAP_DATA read. Read / write; increments by one on every CAP_DATA read. |
 | 0x0DC | CAP_DATA (ext) | 0x00000000 | Captured sample at CAP_ADDR (read-only, read increments CAP_ADDR). Index 0 is the first sample after arm; words at CAP_STAT.count and above are of an earlier capture. |
+| 0x0E0 | DDC | 0x00000001 | IF path: parallel down-converter channels (rtl-spec.md section 8f). Do not write while a sweep runs. |
+| 0x0E4 | DDC_CH_STEP | 0x00000000 | IF path: NCO increment from one channel to the next: channel c measures at the increment of the point + c * step (two's complement). Do not write while a sweep runs. |
 
 ## ID (0x000)
 
@@ -67,7 +69,7 @@ Register map version (major << 16 \| minor). Equals [map] version.
 
 | Bits | Name | Access | Reset | Description |
 |---|---|---|---|---|
-| 31:0 | version | const | 0x20002 | must equal map.version (gen_regs.py checks) |
+| 31:0 | version | const | 0x20003 | must equal map.version (gen_regs.py checks) |
 
 ## CTRL (0x008)
 
@@ -308,7 +310,8 @@ Optional functions of this bitstream, read-only. A map 2.0 core reads 0 here, so
 
 | Bits | Name | Access | Reset | Description |
 |---|---|---|---|---|
-| 4 | capture | ro | 0x0 | The capture buffer (CAP_* registers) is built (register map 2.2). Bits 1..3 are kept for the video IIR, the parallel channels and the FFT. |
+| 4 | capture | ro | 0x0 | The capture buffer (CAP_* registers) is built (register map 2.2). Bit 1 stays unused (the video IIR was dropped), bit 3 is kept for the FFT. |
+| 2 | channels | ro | 0x0 | Parallel down-converter channels (DDC, DDC_CH_STEP) are built (register map 2.3). |
 | 0 | point_group | ro | 0x0 | TABLE_W1.nco_restart and TABLE_W1.no_wait work: several measured points per LO step. |
 
 ## ATT_I2C (0x080)
@@ -482,3 +485,20 @@ Captured sample at CAP_ADDR (read-only, read increments CAP_ADDR). Index 0 is th
 |---|---|---|---|---|
 | 12 | ovr | ro | 0x0 | Over-range of this sample. |
 | 11:0 | sample | ro | 0x0 | Upper 12 bits of the 16-bit stream sample, two's complement (AD9226 module: the code with bit 11 inverted, unless FE_CFG.twos). |
+
+## DDC (0x0E0)
+
+IF path: parallel down-converter channels (rtl-spec.md section 8f). Do not write while a sweep runs.
+
+| Bits | Name | Access | Reset | Description |
+|---|---|---|---|---|
+| 11:8 | k | ro | 0x0 | Channels built into this bitstream. |
+| 3:0 | n_ch | rw | 0x1 | Channels that run at every measured point (0 acts as 1, more than k as k). Each gives one result word. |
+
+## DDC_CH_STEP (0x0E4)
+
+IF path: NCO increment from one channel to the next: channel c measures at the increment of the point + c * step (two's complement). Do not write while a sweep runs.
+
+| Bits | Name | Access | Reset | Description |
+|---|---|---|---|---|
+| 31:0 | step | rw | 0x0 |  |

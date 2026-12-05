@@ -30,7 +30,7 @@ States: open / in work / done / blocked.
   spread about 1.6 times the sum's at `N_AVG` = 5 * 2^k, 2 times at 10 * 2^k). The integration was started and taken
   out again before any commit; the engine and the register map stay at 2.2.
 
-## R3 Parallel down-converter channels (state: in work: module tested, not integrated)
+## R3 Parallel down-converter channels (state: in work: map 2.3 simulated and built, board test open)
 - `K` channels (parameter; propose 2 or 4 from the synthesis result), channel `n` at `inc + n * ch_step`.
 - One `measure` entry gives `K` result words in channel order; `POINT_COUNT` advances by `K`; over-range per
   channel. `IF_NCO_STEP` is the advance per entry.
@@ -40,6 +40,23 @@ States: open / in work / done / blocked.
 - Prepared 2026-12-05 (user's go for the code): `rtl/dsp/ddc_bank.sv`, `dspref.ddc_ref`, `tb_dsp_ddc`. Out of context:
   K = 2 3538 LUT, 8 DSP, 2 BRAM, WNS +0.68 ns; K = 4 7102 LUT, 16 DSP, 4 BRAM, +0.64 ns (today's `if_power` 1498 LUT).
   `K` for the bitstream is open: it wants the L2 numbers.
+- **Integrated 2026-12-05** (user chose this step, relayed by L): `K` = 4, register map 2.3, `rtl-spec.md` 8f.
+  `K` is read in `DDC.k`, not in `CAPS`; `CAPS.result_aw` is 13. Full build with ADC pads: 7604 LUT (43 %), 8027 FF,
+  32 BRAM tiles, 16 DSP, WNS +0.53 ns, WHS +0.012 ns, 0 critical warnings; `build/fpga_adc_map2.3_ddc4/`, bit.bin md5
+  `a3374007...`. `K` = 2 was not built in the full design (timing is met with 4). The cleanup below is done.
+- Open: the board test (needs L5): 1 channel as before, the same tone read by every channel, sweep time and spurs with
+  4 channels.
+
+- **Cleanup, part of this task** (done 2026-12-05) (user, 2026-12-05: "when starting with R3: add a cleanup to remove the now not needed
+  IIR parts"). Do it first, before the integration:
+  - Delete `rtl/dsp/video_iir.sv`; remove it from `test.sh`, `synth_dsp.sh` and the source lists.
+  - Remove `iir`, `iir_k` and the filter state from `if_power_x.sv`, `ddc_bank.sv` and `fft_mode.sv`'s testbench
+    hookup. **Keep `if_power_x` and `free_run` / `iq_valid`**: `ddc_bank` is built from it and `fft_mode` needs them.
+  - Remove `video_iir_ref`, `IIR_FRAC` and the `iir_k` arguments in `dspref.py`, the IIR cases in `gen_dsp.py`,
+    `test_dspref.py`, `tb_dsp_ifx` and `tb_dsp_ddc`.
+  - Documents: `dsp-modules.md`; the `FEATURES` text in `regmap.toml` (bit 1 stays reserved, no renumbering); the
+    IIR in `vbw-plan.md` marked as dropped.
+  - Done when: `test.sh` with simulations passes and the results without the IIR are bit-identical to before.
 
 ## R4 FFT mode (state: in work: module tested, not integrated)
 - Export I / Q from `if_power` (`yi`, `yq`, `v5`), shift left by 4, feed `fft_r2`, power with `iq_power`,
@@ -55,6 +72,13 @@ States: open / in work / done / blocked.
   through `sadiy_top`). 918 LUT, 14 BRAM tiles, 8 DSP, WNS +1.77 ns. The power sum is exact, `iq_power` is not used.
 
 ## Questions / notes for L
+- 2026-12-05, **register map 2.3** (`rtl-spec.md` 8f): `DDC` 0x0E0 (`n_ch`, `k`), `DDC_CH_STEP` 0x0E4, `FEATURES`
+  bit 2 `channels`, `CAPS.result_aw` 13. A measured entry stores `n_ch` words in channel order. The result memory
+  limit now counts **words**, not points (`reg_offload.max_points` / `plan_chunks`). Four of your tests expect 4096
+  results (`test_point_groups.py::test_board_check_long_sweep[13-1]`, `[12-2]`;
+  `test_ramp_test.py::test_main_exits_one_when_the_table_is_too_big`, `::test_main_fill_uses_the_whole_memory`).
+  Also changed by R: the version in `sw/tests/test_adc_fe_model.py`, the IIR tests taken out of `test_dspref.py`.
+  Software and bitstream must both be 2.3.
 - 2026-12-05, **register map 2.2** (user's go for the integration, relayed by L; agreed in messages): capture first,
   with the 8192 entry sweep table in the same bitstream; `RESULT_AW` stays 12 until a point stores several words.
   Interface: `rtl-spec.md` 8e; `FEATURES` bit 4 `capture`; `PlModel` has it (a capture completes at once). L confirmed
