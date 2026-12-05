@@ -1,20 +1,20 @@
-// Standalone test of rtl/dsp/if_power_x.sv (with video_iir):
-//   1. with iir = 0 and free_run = 0 it runs beside rtl/src/if_power.sv: sum, ovr, done and clr must agree in
+// Standalone test of rtl/dsp/if_power_x.sv:
+//   1. with free_run = 0 it runs beside rtl/src/if_power.sv: sum, ovr, done and clr must agree in
 //      every clock, over single points, a digital NCO sweep and an aborted measurement
-//   2. IIR video filter: results against sadiy_ebaz.dspref.if_power_x_ref (vectors/dsp_ifx_meta.hex), with and
-//      without gaps in the samples, and again after an aborted measurement
+//   2. results against sadiy_ebaz.ifpath.if_power_ref (vectors/dsp_ifx_meta.hex), with and without gaps in the
+//      samples, and again after an aborted measurement
 //   3. free run: the filter outputs on iq_valid against ifpath.iq_outputs, no sum and no done
 `timescale 1ns / 1ps
 module tb_dsp_ifx;
   logic clk = 0, resetn = 0;
   always #5 clk = ~clk;
 
-  logic run = 0, first = 1, s_valid = 0, s_ovr = 0, iir = 0, free_run = 0;
+  logic run = 0, first = 1, s_valid = 0, s_ovr = 0, free_run = 0;
   logic signed [15:0] s_data = '0;
   logic [31:0] nco_base = '0, nco_step = '0;
   logic [15:0] r = 16'd8;
   logic [5:0]  shift = '0;
-  logic [3:0]  skip = 4'd4, iir_k = '0;
+  logic [3:0]  skip = 4'd4;
   logic [11:0] n_avg = 12'd1;
 
   logic clr, ovr, done, iq_valid, iq_ovr;
@@ -33,7 +33,7 @@ module tb_dsp_ifx;
   endtask
 
   int compared = 0;
-  always @(negedge clk) if (resetn && !iir && !free_run) begin
+  always @(negedge clk) if (resetn && !free_run) begin
     if (done !== done0 || clr !== clr0) fail("done / clr differ from if_power");
     if (done && (sum !== sum0 || ovr !== ovr0)) fail($sformatf("sum %07x / %0b, if_power %07x / %0b", sum, ovr, sum0, ovr0));
     if (done) compared++;
@@ -77,27 +77,27 @@ module tb_dsp_ifx;
     $readmemh("vectors/dsp_ifx_iqmeta.hex", iqmeta);
     repeat (4) @(posedge clk); resetn <= 1; repeat (2) @(posedge clk);
 
-    // every case from the file: with iir off it also runs against if_power; each twice, the second with gaps
+    // every case from the file (it also runs against if_power); each twice, the second with gaps
     for (int c = 0; c < int'(meta[0]); c++) begin
-      base = 1 + 9 * c;
+      base = 1 + 7 * c;
       p = int'(meta[base]);
       nco_base <= meta[base+1]; r <= meta[base+2][15:0]; shift <= meta[base+3][5:0]; skip <= meta[base+4][3:0];
-      n_avg <= meta[base+5][11:0]; iir <= meta[base+6][0]; iir_k <= meta[base+7][3:0];
+      n_avg <= meta[base+5][11:0];
       for (int pass = 0; pass < 2; pass++) begin
         measure(p, pass ? 5 : 0, 1_000_000);
         repeat (3) @(posedge clk);
-        if ({1'b0, ovr, 2'b0, sum} !== meta[base+8][31:0])
-          fail($sformatf("case %0d pass %0d: %07x ovr %0b, reference %08x", c, pass, sum, ovr, meta[base+8]));
+        if ({1'b0, ovr, 2'b0, sum} !== meta[base+6][31:0])
+          fail($sformatf("case %0d pass %0d: %07x ovr %0b, reference %08x", c, pass, sum, ovr, meta[base+6]));
         stop();
       end
       measure(p, 0, int'(r) * 5); stop();           // aborted: must leave nothing behind
       measure(p, 0, 1_000_000); repeat (3) @(posedge clk);
-      if ({1'b0, ovr, 2'b0, sum} !== meta[base+8][31:0]) fail($sformatf("case %0d after an abort", c));
+      if ({1'b0, ovr, 2'b0, sum} !== meta[base+6][31:0]) fail($sformatf("case %0d after an abort", c));
       stop();
     end
 
     // a digital NCO sweep against if_power (the increment is kept from point to point)
-    iir <= 0; r <= 16'd8; shift <= 6'd8; skip <= 4'd4; n_avg <= 12'd3;
+    r <= 16'd8; shift <= 6'd8; skip <= 4'd4; n_avg <= 12'd3;
     nco_base <= 32'h2000_0000; nco_step <= 32'hFF00_0000;
     for (int pt = 0; pt < 6; pt++) begin
       first <= (pt == 0);
@@ -107,7 +107,7 @@ module tb_dsp_ifx;
     if (compared < 20) fail("too little compared with if_power");
 
     // free run
-    free_run <= 1; iir <= 1;                        // iir is ignored in a free run
+    free_run <= 1;
     nco_base <= iqmeta[1]; r <= iqmeta[2][15:0]; shift <= iqmeta[3][5:0]; skip <= iqmeta[4][3:0]; n_avg <= 12'd2;
     fork
       measure(int'(iqmeta[0]), 7, int'(iqmeta[2]) * (int'(iqmeta[4]) + int'(iqmeta[5]) + 4));

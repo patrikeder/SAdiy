@@ -98,7 +98,7 @@ module tb_dsp_fftmode;
 
   if_power_x u_if (
     .clk, .resetn, .run(c_run), .first(1'b1), .s_valid(c_valid), .s_data(c_data), .s_ovr(1'b0), .nco_base(c_inc),
-    .nco_step(32'd0), .r(c_r), .shift(c_shift), .skip(c_skip), .n_avg(12'd1), .iir(1'b0), .iir_k(4'd0),
+    .nco_step(32'd0), .r(c_r), .shift(c_shift), .skip(c_skip), .n_avg(12'd1),
     .free_run(1'b1), .iq_valid(c_iqv), .iq_i(c_i), .iq_q(c_q), .iq_ovr(c_iqo), .clr(), .sum(), .ovr(), .done());
   fft_mode u_fft (
     .clk, .resetn, .run(c_run), .logn(c_logn), .hann(c_hann), .first_bin(c_first), .n_bins(c_bins),

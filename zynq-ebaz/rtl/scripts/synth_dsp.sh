@@ -7,7 +7,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/env.sh"
 vivado_env
 OUT="$BUILD_DIR/dsp"
 mkdir -p "$OUT"
-TOPS=("$@"); [ ${#TOPS[@]} -eq 0 ] && TOPS=(fft_r2 fir_mac iq_power adc_ad9226 adc_spi_sar video_iir if_power_x ddc_bank:K=2 ddc_bank:K=4 fft_mode adc_capture)
+TOPS=("$@"); [ ${#TOPS[@]} -eq 0 ] && TOPS=(fft_r2 fir_mac iq_power adc_ad9226 adc_spi_sar if_power_x ddc_bank:K=2 ddc_bank:K=4 fft_mode adc_capture)
 rc=0
 for item in "${TOPS[@]}"; do
   top=${item%%:*}; generic=""; [ "$item" != "$top" ] && generic=${item#*:}

@@ -123,7 +123,7 @@ def note(x, y, s, cls="bt", anchor="start", rot=False):
 frame(10, 34, 2060, 1112, "ebaz_sadiy_top", "board top", "rtl/fpga/ebaz_sadiy_top.sv  (one clock: FCLK0 100 MHz)", "f0")
 frame(270, 72, 1480, 1000, "u_engine", "sadiy_top", "rtl/src/sadiy_top.sv  (no pads, no vendor cells)", "f1")
 frame(1790, 72, 270, 1000, "u_bd", "ebaz_sadiy_bd", "bd_ebaz_sadiy.tcl", "f2")
-frame(870, 752, 660, 268, "u_if", "if_power", "if_power.sv", "f3")
+frame(870, 752, 660, 268, "u_if", "ddc_bank", "4 channels (if_power_x), one drawn", "f3")
 note(20, 116, "pads, I/O buffers, FPGA pins", "hd")
 note(-265, 116, "devices outside the FPGA", "hd dev-h")
 
@@ -157,7 +157,7 @@ inline(300, 665, 100, 52, "input sync", "2-FF, inline")
 
 box(535, 100, 1195, 64, "u_regs", "axil_regs", [], cls="blk regs")
 note(680, 124, "register file generated from regmap.toml by gen_regs.py, map 2.2 (VERSION 0x00020002), 4 KiB at 0x43C0_0000")
-note(680, 140, "CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, FE_*, CAP_*, CAPS, FEATURES", "bt dim")
+note(680, 140, "CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, DDC*, FE_*, CAP_*, CAPS, FEATURES", "bt dim")
 
 box(545, 220, 170, 64, "u_spi", "adf4351_spi", ["32-bit word, MSB first"])
 box(545, 330, 170, 64, "u_att", "pcf8574_att", ["V1..V6 to the port byte", "make, final: one write"])
@@ -178,7 +178,7 @@ box(1110, 220, 200, 380, "u_seq", "sweep_seq", [
 mux(1115, 625, 50, 66, "path", "mode")
 
 box(1400, 270, 160, 70, "u_table", "sdp_ram", ["table 8192 x 44 bit"])
-box(1400, 410, 160, 70, "u_result", "sdp_ram", ["results 4096 x 32 bit"])
+box(1400, 410, 160, 70, "u_result", "sdp_ram", ["results 8192 x 32 bit"])
 inline(1590, 216, 92, 40, "irq gate", "en AND done")
 
 box(545, 780, 145, 110, "u_gen", "sample_gen", ["pattern player"])

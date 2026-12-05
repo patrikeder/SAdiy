@@ -158,6 +158,7 @@ module axil_regs (
 
   // FEATURES @ 0x07C
   input  logic features_point_group,
+  input  logic features_channels,
   input  logic features_capture,
 
   // ATT_I2C @ 0x080
@@ -247,7 +248,14 @@ module axil_regs (
   // CAP_DATA @ 0x0DC (ext)
   output logic cap_data_wr,
   output logic cap_data_rd,
-  input  logic [31:0] cap_data_rdata
+  input  logic [31:0] cap_data_rdata,
+
+  // DDC @ 0x0E0
+  output logic [3:0] ddc_n_ch,
+  input  logic [3:0] ddc_k,
+
+  // DDC_CH_STEP @ 0x0E4
+  output logic [31:0] ddc_ch_step_step
 );
 
   // ---- write channel
@@ -342,6 +350,8 @@ module axil_regs (
       fe_tie_otr <= 1'h0;
       fe_tg_inc_inc <= 32'h36C8B439;
       cap_ctrl_len <= 15'h0;
+      ddc_n_ch <= 4'h1;
+      ddc_ch_step_step <= 32'h0;
     end else if (wr_phase) begin
       case (waddr_q[11:2])
         10'h002: begin  // CTRL
@@ -469,6 +479,12 @@ module axil_regs (
         10'h037: begin  // CAP_DATA
           cap_data_wr <= 1'b1;
         end
+        10'h038: begin  // DDC
+          ddc_n_ch <= wdata_q[3:0];
+        end
+        10'h039: begin  // DDC_CH_STEP
+          ddc_ch_step_step <= wdata_q[31:0];
+        end
         default: ;
       endcase
     end
@@ -503,7 +519,7 @@ module axil_regs (
         rd_mux[31:0] = 32'h53410001;
       end
       10'h001: begin  // VERSION
-        rd_mux[31:0] = 32'h20002;
+        rd_mux[31:0] = 32'h20003;
       end
       10'h002: begin  // CTRL
         rd_mux[3] = ctrl_irq_en;
@@ -604,6 +620,7 @@ module axil_regs (
       end
       10'h01F: begin  // FEATURES
         rd_mux[0] = features_point_group;
+        rd_mux[2] = features_channels;
         rd_mux[4] = features_capture;
       end
       10'h020: begin  // ATT_I2C
@@ -683,6 +700,13 @@ module axil_regs (
       end
       10'h037: begin  // CAP_DATA
         rd_mux = cap_data_rdata;
+      end
+      10'h038: begin  // DDC
+        rd_mux[3:0] = ddc_n_ch;
+        rd_mux[11:8] = ddc_k;
+      end
+      10'h039: begin  // DDC_CH_STEP
+        rd_mux[31:0] = ddc_ch_step_step;
       end
       default: ;
     endcase

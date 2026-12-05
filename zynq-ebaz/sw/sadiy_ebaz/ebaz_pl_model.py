@@ -27,13 +27,16 @@ Test side of the model (what a testbench drives):
 A `start` write runs the whole sweep inside `write()`, except when it must wait for detector samples that only
 the caller can supply (DET_CFG.src = 0: DET_PUSH writes; src = 2 without a stream: never): then the model stays in
 SAMPLE, STATUS.busy = 1, STATUS.wait_sample = 1, until enough samples have been pushed (or `abort`).
+
+IF path with down-converter channels (register map 2.3): a measured entry stores one word per running channel
+(DDC.n_ch, limited to 1 .. `ddc_k`), channel c at the entry's NCO increment + c * DDC_CH_STEP.
 """
 from __future__ import annotations
 
 from typing import Callable, Dict, Generator, List, Optional
 
-from .dspref import capture_ref
-from .ifpath import _ROM, OVR_BIT, if_power_ref
+from .dspref import capture_ref, ddc_ref
+from .ifpath import _ROM, OVR_BIT
 from .platform import SUM_MASK, UNLOCKED_BIT, W1_USED_MASK, TableEntry
 from .regmap_toml import REGS
 
@@ -55,8 +58,9 @@ def _always_locked(result_index: int, last_spi_word: int) -> bool:
 
 
 class PlModel:
-    def __init__(self, table_aw: int = 13, result_aw: int = 12, clk_hz: int = 100_000_000,
-                 capture_aw: int = 14) -> None:
+    def __init__(self, table_aw: int = 13, result_aw: int = 13, clk_hz: int = 100_000_000,
+                 capture_aw: int = 14, ddc_k: int = 4) -> None:
+        self.ddc_k = ddc_k
         self.table_aw = table_aw
         self.result_aw = result_aw
         self.capture_aw = capture_aw
@@ -93,7 +97,6 @@ class PlModel:
         self._gen_mem = [0] * 4096
         self._gen_addr = 0
         self._if_inc = 0
-        self._ovr = False
         self._stream_ovr = False
         self._fe_count = 0
         self._fe_otr_seen = False
@@ -235,7 +238,8 @@ class PlModel:
             ("ENTRY_INDEX", "index"): self._entry,
             ("CAPS", "table_aw"): self.table_aw, ("CAPS", "result_aw"): self.result_aw,
             ("CAPS", "clk_mhz"): self.clk_hz // 1_000_000,
-            ("FEATURES", "point_group"): 1, ("FEATURES", "capture"): 1,
+            ("FEATURES", "point_group"): 1, ("FEATURES", "channels"): 1, ("FEATURES", "capture"): 1,
+            ("DDC", "k"): self.ddc_k,
             ("CAP_STAT", "busy"): int(self._cap_busy), ("CAP_STAT", "done"): int(self._cap_done),
             ("CAP_STAT", "ovr_seen"): int(self._cap_ovr), ("CAP_STAT", "depth_aw"): self.capture_aw,
             ("CAP_STAT", "count"): self._cap_count,
@@ -463,21 +467,22 @@ class PlModel:
                 return _END_STOP_ON_ERR
         if not no_wait:
             self._state = SETTLE
-        total = yield from self._sample(index, entry.nco_restart)
+        words = yield from self._sample(index, entry.nco_restart)
         self._state = STORE
-        if self._point_count >= len(self._results):
-            return _END_TABLE_FULL
-        self._results[self._point_count] = ((int(unlocked) << UNLOCKED_BIT) | (int(self._ovr) << OVR_BIT)
-                                            | (total & SUM_MASK))
-        self._point_count += 1
+        for total, ovr in words:                       # one per down-converter channel (map 2.3), else one
+            if self._point_count >= len(self._results):
+                return _END_TABLE_FULL
+            self._results[self._point_count] = ((int(unlocked) << UNLOCKED_BIT) | (int(ovr) << OVR_BIT)
+                                                | (total & SUM_MASK))
+            self._point_count += 1
         return None
 
     def _sample(self, index: int, nco_restart: bool = False) -> Generator:
-        """SAMPLE: sum N_AVG samples of the selected source; pauses while the caller must supply them."""
+        """SAMPLE: sum N_AVG samples of the selected source; pauses while the caller must supply them. Returns
+        the result words as (sum, over-range): one, or one per channel of the IF path."""
         n_avg = self._rw[("N_AVG", "n")] or 1
         src = self._rw[("DET_CFG", "src")]
         self._state = SAMPLE
-        self._ovr = False
         if self._rw[("DET_CFG", "mode")]:              # IF path: NCO, mixer, CIC, power (bit-exact reference)
             stream = self._stream()
             step = self._rw[("IF_NCO_STEP", "step")]
@@ -485,27 +490,26 @@ class PlModel:
             self._if_inc = self._rw[("IF_NCO", "inc")] if restart else (self._if_inc + step) & 0xFFFF_FFFF
             while stream is None:
                 yield                                   # no samples: forever (abort ends it)
-            total, self._ovr = if_power_ref(stream, self._if_inc, self._rw[("IF_CIC", "r")],
-                                            self._rw[("IF_CIC", "shift")], self._rw[("IF_CIC", "skip")], n_avg,
-                                            self._stream_ovr)
-            return total
+            n_ch = min(max(1, self._rw[("DDC", "n_ch")]), self.ddc_k)
+            return ddc_ref(stream, self._if_inc, self._rw[("DDC_CH_STEP", "step")], n_ch, self._rw[("IF_CIC", "r")],
+                           self._rw[("IF_CIC", "shift")], self._rw[("IF_CIC", "skip")], n_avg, self._stream_ovr)
         if src == 3:
             src = SRC_EXT                               # 3 = 2 since map 2.0
         if src == SRC_EXT and self._stream() is not None:
             stream = self._stream()                     # video path: negative samples count as 0
-            return sum(max(0, stream[k % len(stream)]) for k in range(n_avg))
+            return [(sum(max(0, stream[k % len(stream)]) for k in range(n_avg)), False)]
         if src == SRC_TEST:
             base = self._rw[("DET_TEST", "base")]
-            return n_avg * ((base + (index & 0xFF)) & 0xFFFF)
+            return [(n_avg * ((base + (index & 0xFF)) & 0xFFFF), False)]
         if src == SRC_EXT and self.ext_samples is not None:
-            return sum(self.ext_samples(index) & 0xFFFF for _ in range(n_avg))
+            return [(sum(self.ext_samples(index) & 0xFFFF for _ in range(n_avg)), False)]
         self._samples = []
         self._samples_needed = n_avg
         while src == SRC_EXT or len(self._samples) < n_avg:
             yield                      # PS source: wait for DET_PUSH; src 2 without a stream: forever (abort ends it)
         total = sum(self._samples)
         self._samples = []
-        return total
+        return [(total, False)]
 
     def _stream(self) -> Optional[List[int]]:
         """The selected sample stream as one period, or None when nothing delivers samples. The model plays it

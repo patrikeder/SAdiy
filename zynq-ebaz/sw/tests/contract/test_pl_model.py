@@ -77,7 +77,7 @@ def test_reset_values():
         for f in reg.fields.values():
             if f.access in ("rw", "const"):
                 assert g.f(reg.name, f.name) == f.reset, (reg.name, f.name)
-    assert g.r("ID") == 0x53410001 and g.r("VERSION") == 0x00020002
+    assert g.r("ID") == 0x53410001 and g.r("VERSION") == 0x00020003
     assert g.r("PE4302") == 0x13F
     assert g.r("STATUS") == 0
     assert (g.r("N_AVG"), g.r("SPI_DIV"), g.r("T_ATT_GAP_CYC")) == (1, 5, 100)
@@ -707,6 +707,57 @@ def test_nco_restart_with_a_negative_step():
     assert [w & 0x0FFF_FFFF for w in g.results()] == want * 2
 
 
+# ---- down-converter channels, register map 2.3 ----------------------------------------------------------------
+def channel_rig(n_ch, entries, result_aw=13, ddc_k=4):
+    g = Rig(result_aw=result_aw, ddc_k=ddc_k)
+    pattern = make_pattern(256, ((40, 20000.0), (23, 6000.0)))
+    g.w("GEN_ADDR", 0)
+    for v in pattern:
+        g.w("GEN_DATA", v & 0xFFFF)
+    g.w("GEN_CFG", REGS["GEN_CFG"].fields["enable"].put(1) | REGS["GEN_CFG"].fields["len_m1"].put(len(pattern) - 1))
+    g.w("DET_CFG", REGS["DET_CFG"].fields["mode"].put(1) | REGS["DET_CFG"].fields["stream"].put(1))
+    cic = REGS["IF_CIC"].fields
+    g.w("IF_CIC", cic["r"].put(8) | cic["shift"].put(shift_for(8)) | cic["skip"].put(4))
+    g.w("IF_NCO", inc_for(40 / 256, 1.0))
+    g.w("DDC", n_ch)
+    g.w("DDC_CH_STEP", inc_for(-9 / 256, 1.0))
+    g.w("N_AVG", 4)
+    g.own()
+    g.load(entries)
+    want = [if_power_ref(pattern, inc_for((40 - 9 * c) / 256, 1.0), 8, shift_for(8), 4, 4)[0] for c in range(4)]
+    assert len(set(want)) == 4
+    return g, want
+
+
+def test_channels_are_announced_with_their_number():
+    g = Rig(ddc_k=2)
+    assert g.f("FEATURES", "channels") == 1 and g.f("DDC", "k") == 2 and g.f("DDC", "n_ch") == 1
+
+
+@pytest.mark.parametrize("asked, running", [(0, 1), (1, 1), (3, 3), (4, 4), (9, 4)])
+def test_one_result_word_per_running_channel(asked, running):
+    entry = TableEntry(0, measure=True, skip_lock=True)
+    g, want = channel_rig(asked, [entry, entry])
+    g.start()
+    assert g.f("POINT_COUNT", "count") == 2 * running
+    assert [w & 0x0FFF_FFFF for w in g.results()] == want[:running] * 2
+
+
+def test_every_word_of_an_unlocked_entry_is_flagged():
+    g, _ = channel_rig(3, [TableEntry(1, spi_en=True, measure=True)] * 2)
+    g.m.lock_model = lambda index, word: index == 0           # result index of the entry's first word
+    g.start()
+    assert [w >> 31 for w in g.results()] == [0, 0, 0, 1, 1, 1]
+    assert g.f("FIRST_ERR_INDEX", "index") == 3
+
+
+def test_result_memory_full_in_the_middle_of_an_entry():
+    g, want = channel_rig(3, [TableEntry(0, measure=True, skip_lock=True)] * 4, result_aw=3)
+    g.start()
+    assert g.f("STATUS", "err_table") == 1 and g.f("POINT_COUNT", "count") == 8
+    assert [w & 0x0FFF_FFFF for w in g.results()] == (want[:3] * 3)[:8]
+
+
 # ---- capture buffer (register map 2.2) --------------------------------------------------------------------
 CAP = REGS["CAP_CTRL"].fields
 ARM, CLEAR = CAP["arm"].put(1), CAP["clear"].put(1)
@@ -726,7 +777,7 @@ def test_default_depths_are_those_of_the_engine():
     top = (Path(__file__).resolve().parents[3] / "rtl" / "src" / "sadiy_top.sv").read_text()
     param = {m[1]: int(m[2]) for m in re.finditer(r"parameter int (\w+_AW)\s*=\s*(\d+)", top)}
     g = Rig()
-    assert (g.f("CAPS", "table_aw"), g.f("CAPS", "result_aw")) == (param["TABLE_AW"], param["RESULT_AW"]) == (13, 12)
+    assert (g.f("CAPS", "table_aw"), g.f("CAPS", "result_aw")) == (param["TABLE_AW"], param["RESULT_AW"]) == (13, 13)
     assert g.f("CAP_STAT", "depth_aw") == param["CAPTURE_AW"] == 14
     assert g.f("FEATURES", "capture") == 1 and g.f("FEATURES", "point_group") == 1
 
