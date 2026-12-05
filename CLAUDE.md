@@ -18,7 +18,7 @@ Only one machine works on the project at a time; `origin` (GitHub) is the single
 
 ```
 . .venv/bin/activate
-pytest                                  # 1065 passed at last check (2026-12-05); GUI tests are skipped without the GUI deps
+pytest                                  # 1088 passed at last check (2026-12-05); GUI tests are skipped without the GUI deps
 python -m sadiy.server.sweepd --sim &   # simulated chain, tcp 5556 (frames) / 5557 (commands)
 python -m sadiy.ui.sa_gui --sim         # GUI against its own simulator
 python -m sadiy.server.sweepd --bench-only       # on the BBB: only bench mode, real hardware (add --sim for the fake board)
@@ -64,7 +64,7 @@ Free on a stock image: P8.7-P8.19 and P8.26 as GPIO (P8.7..P8.12 were the attenu
 
 ## Architecture in one paragraph
 
-`sweepd` is the only process that touches SPI, I2C, GPIO and the ADC; it publishes sweeps over ZeroMQ PUB (5556) and takes commands over REQ/REP JSON (5557). GUI and terminal clients never touch hardware and can run on another host. Layering: `hal` -> `drivers` -> `core` -> `server` -> `ui`. `hal/base.py` has the interfaces, `hal/linux.py` the real backends, `hal/fake.py` recording fakes. Bench mode (Pins tab, `docs/gui.md`) lives in `server/bench.py`, which enforces the safety rules, and is exclusive with sweeping. Per point the sweep engine waits for lock detect, takes the median of the ADC reads and flags points (unlocked, overload, at floor, outlier, image not suppressed) in an optional fourth frame part, and can sweep twice with the LO on both sides to remove the low-IF image (`image_reject`, off by default); trace modes, markers and peak search stay in the GUI. Logging (`logs.py`): levels error to trace, stderr/journald on the BBB, a numbered ring served by the `log` command and published on topic `log` for the GUI's Device log (Advanced tab); trace never leaves the BBB. `patterns.py` already makes PE4302 write sequences and ADF4351 SPI frames for logic analyzer comparison.
+`sweepd` is the only process that touches SPI, I2C, GPIO and the ADC; it publishes sweeps over ZeroMQ PUB (5556) and takes commands over REQ/REP JSON (5557). GUI and terminal clients never touch hardware and can run on another host. The GUI can start and stop `sweep.sh` on the EBAZ4205 over ssh (`ui/board_core.py`: key login, sudo password asked and never saved). Layering: `hal` -> `drivers` -> `core` -> `server` -> `ui`. `hal/base.py` has the interfaces, `hal/linux.py` the real backends, `hal/fake.py` recording fakes. Bench mode (Pins tab, `docs/gui.md`) lives in `server/bench.py`, which enforces the safety rules, and is exclusive with sweeping. Per point the sweep engine waits for lock detect, takes the median of the ADC reads and flags points (unlocked, overload, at floor, outlier, image not suppressed) in an optional fourth frame part, and can sweep twice with the LO on both sides to remove the low-IF image (`image_reject`, off by default); trace modes, markers and peak search stay in the GUI. Logging (`logs.py`): levels error to trace, stderr/journald on the BBB, a numbered ring served by the `log` command and published on topic `log` for the GUI's Device log (Advanced tab); trace never leaves the BBB. `patterns.py` already makes PE4302 write sequences and ADF4351 SPI frames for logic analyzer comparison.
 
 ## EBAZ4205 port
 
