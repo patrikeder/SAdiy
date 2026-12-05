@@ -58,14 +58,13 @@ States: open / in work / done / blocked.
   at the same time per point, it scatters more than the VBW sum (about 1.6x at N = 5*2^k, 2x at 10*2^k).
 - No map 2.3, no `IF_VIDEO`, no `FEATURES.video_iir`; nothing was written in this lane. VBW stays the sum of L1.
 
-## L5 Parallel down-converters (state: in work: software written, needs R3 on main and the board check)
+## L5 Parallel down-converters (state: in work: software and R3 on main, board check open)
 - Planner uses `K` points per entry, result unpacking, register setup, chunk limits. Fall back to 1 channel.
 - Done in software (2026-12-05, against RTL's map 2.3 messages): `[ad9226] channels` (default 4, 1 = off); inside a point
   group `min(channels, k, group size)` channels, one entry per that many points, surplus words dropped, result memory
   limit counted in words; `DDC.n_ch` set back to 1 after every sweep and at start (all other users of the IF path expect
   one word per entry). Without the `FEATURES.channels` bit nothing changes. Ungrouped sweeps use one channel.
-- Tests: `test_channels.py` (stand-in model until R3 is on main). Trial with RTL's uncommitted 2.3 model and register map
-  in a scratch copy: all tests pass.
+- Tests: `test_channels.py`, on RTL's model of map 2.3.
 - Board check, open: `sw/tools/pl_channel_check.py --mhz 100` (signal read on every channel; sweep times, floor, spurs,
   over-range with 1 and K channels), then `pl_timing.py`.
 

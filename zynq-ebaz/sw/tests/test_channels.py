@@ -1,17 +1,12 @@
-"""Parallel down-converter channels (task L5, register map 2.3) in the software, on the PL model. Until RTL's 2.3 is
-on main this file brings a stand-in: the registers as RTL announced them (2026-12-05), added to REGS only where
-regmap.toml does not have them, and a PlModel that stores `n_ch` result words per measured entry. No board."""
-import inspect
+"""Parallel down-converter channels (task L5, register map 2.3) in the software, on the PL model. No board."""
 import sys
 from pathlib import Path
 
 import pytest
-from sadiy_ebaz.ebaz_pl_model import _END_TABLE_FULL, PlModel
-from sadiy_ebaz.dspref import if_power_ref
+from sadiy_ebaz.ebaz_pl_model import PlModel
 from sadiy_ebaz.offload_sweep import plan_chunks
-from sadiy_ebaz.platform import SUM_MASK
 from sadiy_ebaz.platforms.ebaz_pl import EbazPlPlatform, engine_on
-from sadiy_ebaz.regmap_toml import REGS, Field, Reg
+from sadiy_ebaz.regmap_toml import REGS
 
 from sadiy import config
 from sadiy.core.freqplan import build_sweep
@@ -19,60 +14,13 @@ from sadiy.core.freqplan import build_sweep
 from test_point_groups import AD, IF_HZ, PFD_HZ, W, Mixer, pts, rd
 
 K = 4
-REAL_MODEL = "ddc_k" in inspect.signature(PlModel).parameters      # the model of map 2.3
-
-
-@pytest.fixture(autouse=True)
-def map_2_3(monkeypatch):
-    if "DDC" not in REGS:
-        monkeypatch.setitem(REGS, "DDC", Reg("DDC", 0x0E0, False, {
-            "n_ch": Field("n_ch", 0, 4, "rw", 1), "k": Field("k", 8, 4, "ro", 0)}))
-        monkeypatch.setitem(REGS, "DDC_CH_STEP", Reg("DDC_CH_STEP", 0x0E4, False, {
-            "step": Field("step", 0, 32, "rw", 0)}))
-    if "channels" not in REGS["FEATURES"].fields:
-        monkeypatch.setitem(REGS["FEATURES"].fields, "channels", Field("channels", 2, 1, "ro", 0))
-
-
-class StandInModel(PlModel):
-    """Channel c measures at the entry's NCO increment + c * DDC_CH_STEP."""
-
-    def __init__(self, k=K, **kw):
-        super().__init__(**kw)
-        self.k = k
-
-    def _ro_values(self):
-        values = super()._ro_values()
-        values[("FEATURES", "channels")] = int(self.k > 1)
-        values[("DDC", "k")] = self.k
-        return values
-
-    def _measure(self, entry):
-        end = yield from super()._measure(entry)
-        if end is not None or not self._rw[("DET_CFG", "mode")]:
-            return end
-        n_ch = min(max(1, self._rw[("DDC", "n_ch")]), self.k)
-        first = self._results[self._point_count - 1]
-        stream = self._stream()
-        for c in range(1, n_ch):
-            if self._point_count >= len(self._results):
-                return _END_TABLE_FULL
-            inc = (self._if_inc + c * self._rw[("DDC_CH_STEP", "step")]) & 0xFFFF_FFFF
-            total, _ovr = if_power_ref(stream, inc, self._rw[("IF_CIC", "r")], self._rw[("IF_CIC", "shift")],
-                                       self._rw[("IF_CIC", "skip")], self._rw[("N_AVG", "n")] or 1, self._stream_ovr)
-            self._results[self._point_count] = (first & ~SUM_MASK) | (total & SUM_MASK)
-            self._point_count += 1
-        return None
-
-
-def channel_model(k, **kw):
-    return PlModel(ddc_k=k, **kw) if REAL_MODEL else StandInModel(k, **kw)
 
 
 class ChannelMixer(Mixer):
     def __init__(self, k=K, **kw):
         super().__init__()
         fe_pins = self.m.fe_pins
-        self.m = channel_model(k, **kw)
+        self.m = PlModel(ddc_k=k, **kw)
         self.m.ld_now, self.m.pcf_address, self.m.fe_pins = True, 0x25, fe_pins
         self.writes = []                         # values written to DDC.n_ch
         self.steps = []                          # values written to DDC_CH_STEP
