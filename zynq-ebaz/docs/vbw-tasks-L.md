@@ -17,9 +17,12 @@ States: open / in work / done / blocked.
 - Limit found: `sweepd` answers commands only between sweeps, so with large `N` Stop and settings wait for the
   sweep end and the GUI may show "no reply" (warning in the log above 5 s per sweep). Not changed.
 
-## L2 Time per point (state: open, needs the user at the bench)
+## L2 Time per point (state: in work: script done, run on the board open)
 - Script in `sw/tools/`: sweep time against points, `N`, `cic_r` and the `T_*` registers; separate retune / lock /
   settle from sampling and from Python overhead. Result in `docs/ebaz-pl-measurements.md`.
+
+- Script `sw/tools/pl_timing.py [--mhz 100]` (2026-12-05, tested on the PL model): sweep times split into PL, read back,
+  Python, sampling and fixed waits; effect of `N`; level after LO jumps with shorter `T_MIN_US` / `T_SETTLE_US`.
 
 ## L3 Several points per LO step (state: done)
 - Planner: LO at the centre of a group of `m` points inside an IF window (config, start with +-1.5 MHz). With
@@ -46,9 +49,10 @@ States: open / in work / done / blocked.
   `docs/ebaz-pl-measurements.md`.
 - Copy a capture to the PC with `scp` and look at it: `python zynq-ebaz/sw/pc/show_capture.py <file>`.
 
-## L4 IIR video filter in script and GUI (state: open, after R2)
-- Video mode sum / IIR, `k` derived from the VBW setting (about `fs / cic_r * 2^-k / (2 pi)`), `N` large enough
-  to settle. Off unless `CAPS` has the bit.
+## L4 IIR video filter in script and GUI (state: dropped, user 2026-12-05)
+- Dropped together with R2 (user to R: stop and remove IIR if it makes things worse; relayed by R). It does: on noise,
+  at the same time per point, it scatters more than the VBW sum (about 1.6x at N = 5*2^k, 2x at 10*2^k).
+- No map 2.3, no `IF_VIDEO`, no `FEATURES.video_iir`; nothing was written in this lane. VBW stays the sum of L1.
 
 ## L5 Parallel down-converters (state: open, after R3 and L3)
 - Planner uses `K` points per entry, result unpacking, register setup, chunk limits. Fall back to 1 channel.
@@ -66,7 +70,7 @@ States: open / in work / done / blocked.
 - 2026-12-05, answer to R's interface message on R1: `ebaz_pl_probe.py` **stays strict** (version must equal the
   software's). `fpga.sh` then loads the deployed bitstream when the PL holds another one (e.g. the boot image's 2.0).
   So "handover ready" of R1 includes a built 2.1 bitstream.
-- L3 / L4 use R's read-only `FEATURES` register (0x07C, bit 0 point_group, bit 1 IIR) as the switch, not a `CAPS`
+- L3 / L4 use R's read-only `FEATURES` register (0x07C, bit 0 point_group; the IIR bit is not used, L4 dropped) as the switch, not a `CAPS`
   bit as `vbw-plan.md` says. `configure_if` must then write `IF_NCO_STEP`.
 - Open (L): `deploy_to_board.sh` takes `zynq-ebaz/build/fpga/ebaz_sadiy.bit.bin` of the checkout it runs from before
   R's worktree build; an old file there would be deployed instead of R's new one (main's holds the 2.1 build since R's
