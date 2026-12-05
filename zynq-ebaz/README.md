@@ -4,6 +4,8 @@ EBAZ4205 (Zynq 7010) port of the SAdiy spectrum analyzer: Linux software, FPGA R
 
 Start with `docs/ebaz4205-zynq-plan.md` (handover, work packages, ownership, repo layout in section 1b).
 
+Current work (2026-12-05): VBW and sweep speed-up, `docs/vbw-plan.md` with the task files `docs/vbw-tasks-R.md` and `docs/vbw-tasks-L.md`.
+
 | Folder | Content | Written by |
 |---|---|---|
 | `sw/` | Linux side: `sadiy_ebaz` package, config, deploy, tools, tests | session L |

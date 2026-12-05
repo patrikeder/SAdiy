@@ -1,33 +1,42 @@
 # SAdiy: DIY swept spectrum analyzer
 
-A swept low-IF spectrum analyzer built from ready-made RF modules. The main controller board is the EBAZ4205 (Zynq-7010, Linux on the PS, optional sweep engine in the PL; its part is in [zynq-ebaz/](zynq-ebaz/README.md)); the BeagleBone Black (BBB), the original controller, is only a backup. Both run the same `sweepd`. The software runs on a PC today against a simulated RF chain. It has not run on the real RF hardware yet: see [Status](#status).
+A swept low-IF spectrum analyzer built from ready-made RF modules. The main controller board is the EBAZ4205 (Zynq-7010, Linux on the PS, optional sweep engine in the PL; its part is in [zynq-ebaz/](zynq-ebaz/README.md)); the BeagleBone Black (BBB), the original controller, is only a backup. Both run the same `sweepd`. On the EBAZ4205 it sweeps real RF signals (since 2026-12-05), with the IF digitized by an AD9226; it also runs on a PC against a simulated RF chain. What is measured and what is still open: [Status](#status).
 
 The code is Python. C++ or Rust comes in only if a measured time per point demands it (`native/`).
 
 ## Signal chain
 
-Planned:
+As running on the EBAZ4205:
 
 ```
-RF in -> DC block/ESD -> PE4302 -> 500 MHz LPF -> 30 dB amp -> AD831 mixer -> 10.7 MHz IF filter -> IF amp -> log detector -> ADC -> BBB
-                                                                  ^
-ADF4351 (LO = RF + 10.7 MHz) -> LPF + pad -----------------------+
+RF in -> fixed att -> PE4302 -> 30 dB amp -> AD831 mixer -> 30 MHz LPF (one) -> fixed att -> AD9226 (12 bit, 50 MS/s)
+                                                  ^
+ADF4351 (LO = RF + 10.7 MHz) ---------------------+
+
+AD9226 -> PL: IF path (10.7 MHz down-conversion, CIC = RBW) -> PS: sweepd -> ZeroMQ -> GUI on the PC
 ```
-
-The log detector end of this chain is the original plan; the AD8318 module is dead and no replacement is bought. On the EBAZ4205 the IF is digitized instead:
-
-```
-AD831 IF out -> 30 MHz LPF module x2 (in series) -> AD9226 module (12 bit, 50 MS/s) -> PL: IF path (10.7 MHz down-conversion, CIC = RBW) -> PS -> sweepd
-```
-
-Facts and open points of the digital branch: [zynq-ebaz/docs/adc-module.md](zynq-ebaz/docs/adc-module.md). The BBB has no PL and cannot use it.
-
-Built so far: PE4302, amp, AD831, ADF4351 (the detector module is dead). Ordered: AD9226 module. The missing stages are listed in priority order in [hw/todo-parts.md](hw/todo-parts.md).
 
 - **Range:** 30 to 480 MHz by default (`config/default.toml`). The AD831 LO limit puts the ceiling at about 489 MHz.
-- **Image:** the low IF puts an image 21.4 MHz above each RF, so every signal also shows a copy 21.4 MHz lower on the sweep axis. The optional **Image reject** setting (two sweeps per trace with the LO on both sides, lower reading kept) removes it above about 45 MHz at twice the sweep time; tested in the simulator only.
-- **ADC:** on the EBAZ4205 the AD9226 module (parallel, 50 MS/s) feeds the PL IF path. The BBB has only its on-chip AIN0, behind a divider, for the analog path (the detector is dead for now). The ADS1115 of the earlier design was removed on 2026-11-25.
-- **Attenuator:** the PE4302 is set through a PCF8574 port expander on I2C (an LCD backpack board): P0..P2 = V1..V3, P4..P6 = V4..V6, P3 = the board's backlight, address found by search (0x25 = A1 jumper closed, 0x23 = A2, 0x26 = A0, 0x27 = none; PCF8574A: 0x3D, 0x3B, 0x3E, 0x3F). The expander runs on 5 V behind a level shifter for SDA, SCL and V1..V6. Each V line at the PE4302 needs a 2.2 kohm pull-up to 3.3 V, and the PE4302 itself must not be powered from 5 V (datasheet maximum 4.0 V). See [hw/boards/pe4302.md](hw/boards/pe4302.md).
+- **RBW:** set digitally by the CIC filter in the PL. With `cic_r = "auto"` the 3 dB width follows the point spacing, about 26 kHz to 3.3 MHz.
+- **Level:** `chain_gain_db` = +8 dB, measured at 100 MHz only (about +-1 dB). Measure again after any change in the chain.
+- **Image:** the low IF puts an image 21.4 MHz above each RF, so every signal also shows a copy 21.4 MHz lower on the sweep axis. The optional **Image reject** setting (two sweeps per trace with the LO on both sides, lower reading kept) removes it above about 45 MHz at twice the sweep time.
+- **Attenuator:** the PE4302 runs on 3.3 V and is set through a PCF8574 port expander on I2C: P0..P2 = V1..V3, P4..P6 = V4..V6, address found by search. The I2C adapter has been changed (2026-12-05); [hw/boards/pe4302.md](hw/boards/pe4302.md) still describes the earlier one.
+- **Alias protection:** with one 30 MHz low-pass the ideal attenuation at the fold band (about 37.8 to 40.8 MHz) is 31 to 38 dB, so a strong signal can show up as a weak ghost.
+- **Not fitted yet:** input low-pass (about 500 MHz), LO low-pass and pad, DC block / ESD protection: see [hw/todo-parts.md](hw/todo-parts.md).
+- **Analog detector branch:** the AD8318 module is dead and no replacement is bought. The BBB has no PL and so has no detector at the moment.
+
+Digital IF details: [zynq-ebaz/docs/adc-module.md](zynq-ebaz/docs/adc-module.md).
+
+## Quick start (EBAZ4205)
+
+```bash
+sh zynq-ebaz/sw/deploy/deploy_to_board.sh <ebaz-ip>   # on the PC: code and bitstream to the board
+ssh petalinux@<ebaz-ip>
+cd ~/sadiy && ./sweep.sh                              # on the board: sweep with the PL engine
+sh zynq-ebaz/sw/pc/gui.sh <ebaz-ip>                   # on the PC: GUI, then press Run
+```
+
+Details and the other board scripts: [docs/how-to-start.md](docs/how-to-start.md).
 
 ## Quick start (PC, no hardware)
 
@@ -95,18 +104,18 @@ The daemon enforces the safety rules: the attenuator starts at 31.5 dB, RF outpu
 ## How it fits together
 
 ```
- sweepd (one process, on the BBB)               clients (any number, any host)
+ sweepd (one process, on the board)             clients (any number, any host)
  +-----------------------------------+          +---------------------------+
  | sweep engine or bench mode        |   PUB    | sa_gui / cli_client       |
- | lock detect, median, flags, cal   | -------> |  sweeps: dBm + flags      |
- | ADF4351 (SPI) AIN0 (IIO)          |          |  log: errors, warnings    |
+ | EBAZ4205: PL engine, AD9226 IF    | -------> |  sweeps: dBm + flags      |
+ | ADF4351 (SPI)                     |          |  log: errors, warnings    |
  | PE4302 via PCF8574 (I2C)          |   REP    | plot, markers, Pins,      |
  | log ring                          | <------- | Device log                |
  +-----------------------------------+          | commands (JSON)           |
-        +--> stderr / journald (ssh)             +---------------------------+
+        +--> stderr / journal (ssh)             +---------------------------+
 ```
 
-`sweepd` is the only process that touches the hardware. Clients talk to it over ZeroMQ: sweep frames and log records on port 5556, JSON commands on port 5557. The BBB does the per-point work (lock detect, median of the reads, calibration, flags for points it does not trust); the GUI keeps the trace modes, markers and peak search. Code layers as `hal` -> `drivers` -> `core` -> `server` -> `ui`, and only `hal` touches the OS, so everything above it runs on a PC against fakes and the simulator. Details and the design decisions are in [docs/architecture.md](docs/architecture.md).
+`sweepd` is the only process that touches the hardware. Clients talk to it over ZeroMQ: sweep frames and log records on port 5556, JSON commands on port 5557. The board does the per-point work (on the EBAZ4205 in the PL) and flags points it does not trust; the GUI keeps the trace modes, markers and peak search. Code layers as `hal` -> `drivers` -> `core` -> `server` -> `ui`, and only `hal` and the EBAZ backends (`zynq-ebaz/sw/`) touch the hardware, so the rest runs on a PC against fakes and the simulator. Details and the design decisions are in [docs/architecture.md](docs/architecture.md).
 
 ## Repository layout
 
@@ -124,7 +133,6 @@ The daemon enforces the safety rules: the attenuator starts at 31.5 dB, RF outpu
 | `config/` | TOML configuration; values marked VERIFY need checking on the real boards |
 | `hw/` | wiring, diagrams, netlist, per-board notes, test points, missing parts, adapter board (KiCad) |
 | `docs/` | architecture, bring-up plans, GUI manual, `handoff.md` (starting on another PC) |
-| `deploy/` | BBB setup notes, systemd units, install, update and pin mode scripts, example local config |
 | `zynq-ebaz/` | EBAZ4205 port: Linux side (`sw/`), FPGA sweep engine (`rtl/`), PetaLinux notes, plan and status files (`docs/`); start with its README |
 | `sna/` | second project: a scalar network analyzer reusing the same chain |
 | `tools/` | bring-up and calibration helpers, `gen_diagrams.py` |
@@ -147,22 +155,13 @@ The adapter board has no Raspberry Pi connector any more; it carries the modules
 
 ## Status
 
+State 2026-12-05: all functions are in place and work on the EBAZ4205. **Calibration is open.**
+
 | Part | State |
 |---|---|
-| Frequency plan and PLL math, detector model, calibration, auto-ranging | done, tested |
-| Sweep engine, `sweepd`, protocol, terminal client, simulator | done, tested against the simulator |
-| Per-point lock gating, median of the reads, flags (unlocked, overload, at floor, outlier) | done, tested with fakes and the simulator; thresholds (`max_dbm`, `floor_dbm`, `outlier_db`) not yet checked on the real detector, and the lock line is not read from a real GPIO until `build_hw_engine` exists |
-| Image rejection (two sweeps, opposite LO side, lower reading kept) | done, tested against the simulator; the real mixer with a low-side LO is not verified |
-| Logging on the BBB (levels, journald, ring, `log` command) and the GUI Device log | done, tested; never run on a real BBB |
-| Spectrum analyzer GUI | done, smoke-tested offscreen against the simulator; not yet used with real hardware or on a real display |
-| PE4302 driver | done, tested with fakes; weights and polarity not yet confirmed on the module (`pe4302-walk`) |
-| PE4302 through the PCF8574 (2026-11-25) | driver, bench mode, GUI and PL engine done, tested with fakes, models and simulation only; **never run with a real expander**. The ADS1115 was removed |
-| Bench mode (Pins tab) | done, **tested on the fake backend only**; the Linux backend has never run on a BBB |
-| ADF4351 register packing | R0..R5 written and unit-tested for field positions; **not yet checked against the datasheet text or ADI's software** |
-| Sweeping on real hardware (`build_hw_engine`) | **not written** for the BBB; the EBAZ4205 has a PL-engine backend (`sadiy_ebaz.platforms.ebaz_pl`, register access) that is untested on the board |
-| Platform choice BBB / EBAZ4205 (`--platform` of `sweepd` and the tools, pin maps, figures; the GUI shows the EBAZ4205 only) | done, tested on the fake backend and the simulator; `sweepd --platform ebaz --bench-only` gives the Pins tab the real board (Linux owns the pins; worked on the board 2026-11-16 with the old attenuator wiring: ADF4351 frequencies, attenuation, ADC values) |
-| EBAZ4205 port (`zynq-ebaz/`) | image boots, EMIO readback checked at the bench (2026-11-14); PL sweep engine written and simulated, not run on the board; see `zynq-ebaz/docs/STATUS-linux.md` and `log_rtl.md` |
-| ADF4351 chip enable from Linux (`drivers/synth_ce.py`, `bringup.py synth-ce`) | done, tested with fakes; never run on a board. A PL mux that takes CE over is only a request to the RTL lane so far |
-| GPIO backend | sysfs; moves to libgpiod once the image is fixed |
+| Sweep on real hardware (PL engine, AD9226), GUI over the network, attenuator, bench mode | works |
+| Level calibration | open: `chain_gain_db` set at 100 MHz only (about +-1 dB), flatness over frequency not established |
+| BeagleBone Black (backup) | bench mode only, tested on the fake backend; real sweeping not written, no detector |
+| SNA ([sna/](sna/README.md)) | planned, not written |
 
-Unverified on a real BBB: the pin map, pin multiplexing and `config-pin` modes, and the SPI and I2C device numbers. Unverified on the EBAZ4205: which signal sits on which DATA3 / DATA2 pin (to be probed with a DMM or the logic analyzer), the adapter connected, SPI frames, I2C.
+Details: [zynq-ebaz/docs/STATUS-linux.md](zynq-ebaz/docs/STATUS-linux.md) and [zynq-ebaz/log_rtl.md](zynq-ebaz/log_rtl.md).
