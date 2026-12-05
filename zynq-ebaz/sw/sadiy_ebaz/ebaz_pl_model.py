@@ -215,6 +215,7 @@ class PlModel:
             ("ENTRY_INDEX", "index"): self._entry,
             ("CAPS", "table_aw"): self.table_aw, ("CAPS", "result_aw"): self.result_aw,
             ("CAPS", "clk_mhz"): self.clk_hz // 1_000_000,
+            ("FEATURES", "point_group"): 1,
             ("FE_STAT", "last_code"): self._fe_sample(self._fe_count)[0] if self._rw[("FE_CFG", "enable")] else 0,
             ("FE_STAT", "last_otr"): int(self._fe_sample(self._fe_count)[1]) if self._rw[("FE_CFG", "enable")] else 0,
             ("FE_STAT", "otr_seen"): int(self._fe_otr_seen), ("FE_STAT", "count"): self._fe_count,
@@ -381,8 +382,10 @@ class PlModel:
         """WAIT_MIN .. STORE of one measured entry. Returns None to go on, or the reason the sweep ends."""
         index = self._point_count
         unlocked = False
-        self._state = WAIT_MIN
-        if not entry.skip_lock:
+        no_wait = entry.no_wait and not entry.spi_en and not entry.att_en
+        if not no_wait:
+            self._state = WAIT_MIN
+        if not no_wait and not entry.skip_lock:
             self._state = WAIT_LOCK
             unlocked = not self.lock_model(index, self._last_spi_word)
         if unlocked:
@@ -391,8 +394,9 @@ class PlModel:
             self._err_lock = True
             if self._rw[("CTRL", "stop_on_err")]:
                 return _END_STOP_ON_ERR
-        self._state = SETTLE
-        total = yield from self._sample(index)
+        if not no_wait:
+            self._state = SETTLE
+        total = yield from self._sample(index, entry.nco_restart)
         self._state = STORE
         if self._point_count >= len(self._results):
             return _END_TABLE_FULL
@@ -401,7 +405,7 @@ class PlModel:
         self._point_count += 1
         return None
 
-    def _sample(self, index: int) -> Generator:
+    def _sample(self, index: int, nco_restart: bool = False) -> Generator:
         """SAMPLE: sum N_AVG samples of the selected source; pauses while the caller must supply them."""
         n_avg = self._rw[("N_AVG", "n")] or 1
         src = self._rw[("DET_CFG", "src")]
@@ -410,7 +414,8 @@ class PlModel:
         if self._rw[("DET_CFG", "mode")]:              # IF path: NCO, mixer, CIC, power (bit-exact reference)
             stream = self._stream()
             step = self._rw[("IF_NCO_STEP", "step")]
-            self._if_inc = self._rw[("IF_NCO", "inc")] if index == 0 else (self._if_inc + step) & 0xFFFF_FFFF
+            restart = index == 0 or nco_restart
+            self._if_inc = self._rw[("IF_NCO", "inc")] if restart else (self._if_inc + step) & 0xFFFF_FFFF
             while stream is None:
                 yield                                   # no samples: forever (abort ends it)
             total, self._ovr = if_power_ref(stream, self._if_inc, self._rw[("IF_CIC", "r")],

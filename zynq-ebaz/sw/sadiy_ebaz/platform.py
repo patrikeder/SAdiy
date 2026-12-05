@@ -13,8 +13,9 @@ from sadiy.hal.base import GpioLine, SpiBus
 
 # Table entry word 1 (rtl-spec.md section 5)
 ATT_MASK = 0x3F
+NCO_RESTART_BIT, NO_WAIT_BIT = 6, 7              # register map 2.1 (FEATURES.point_group)
 SPI_EN_BIT, ATT_EN_BIT, MEASURE_BIT, SKIP_LOCK_BIT = 8, 9, 10, 11
-W1_USED_MASK = ATT_MASK | (1 << SPI_EN_BIT) | (1 << ATT_EN_BIT) | (1 << MEASURE_BIT) | (1 << SKIP_LOCK_BIT)
+W1_USED_MASK = ATT_MASK | (1 << NCO_RESTART_BIT) | (1 << NO_WAIT_BIT) | (1 << SPI_EN_BIT) | (1 << ATT_EN_BIT) | (1 << MEASURE_BIT) | (1 << SKIP_LOCK_BIT)
 
 # Result word (section 5)
 SUM_MASK = 0x0FFF_FFFF
@@ -32,6 +33,8 @@ class TableEntry:
     att_en: bool = False
     measure: bool = False
     skip_lock: bool = False
+    nco_restart: bool = False       # IF path: IF_NCO.inc for this point (needs `measure`)
+    no_wait: bool = False           # sample at once; the core ignores it with `spi_en` or `att_en`
 
     def w0(self) -> int:
         return self.word & 0xFFFF_FFFF
@@ -39,13 +42,15 @@ class TableEntry:
     def w1(self) -> int:
         return ((self.att & ATT_MASK)
                 | (int(self.spi_en) << SPI_EN_BIT) | (int(self.att_en) << ATT_EN_BIT)
-                | (int(self.measure) << MEASURE_BIT) | (int(self.skip_lock) << SKIP_LOCK_BIT))
+                | (int(self.measure) << MEASURE_BIT) | (int(self.skip_lock) << SKIP_LOCK_BIT)
+                | (int(self.nco_restart) << NCO_RESTART_BIT) | (int(self.no_wait) << NO_WAIT_BIT))
 
     @classmethod
     def from_words(cls, w0: int, w1: int) -> "TableEntry":
         return cls(word=w0 & 0xFFFF_FFFF, att=w1 & ATT_MASK,
                    spi_en=bool(w1 >> SPI_EN_BIT & 1), att_en=bool(w1 >> ATT_EN_BIT & 1),
-                   measure=bool(w1 >> MEASURE_BIT & 1), skip_lock=bool(w1 >> SKIP_LOCK_BIT & 1))
+                   measure=bool(w1 >> MEASURE_BIT & 1), skip_lock=bool(w1 >> SKIP_LOCK_BIT & 1),
+                   nco_restart=bool(w1 >> NCO_RESTART_BIT & 1), no_wait=bool(w1 >> NO_WAIT_BIT & 1))
 
 
 @dataclass

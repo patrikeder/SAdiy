@@ -134,7 +134,7 @@ device(DX, 140, DW, 178, "ADF4351 eval board (LO)", ["25 MHz osc, 5 V DC jack", 
 device(DX, 334, DW, 52, "PE4302 module", ["V1..V6 = 0.5 .. 16 dB, high = in", "pull-ups to 3.3 V: 31.5 dB"])
 device(DX, 400, DW, 112, "PCF8574 (I2C, auto addr.)", ["LCD adapter, 5 V, level shifter", "P0..P2 = V1..V3, P3 = LED",
                                                 "P4..P6 = V4..V6, P7 spare", "written by the PL or PS I2C0"])
-device(DX, 896, DW, 48, "AD9226 module (not wired yet)", ["50 ohm SMA in, 5 V, 3.3 V logic"])
+device(DX, 896, DW, 48, "AD9226 module (DATA2)", ["50 ohm SMA in, 5 V, 3.3 V logic"])
 device(DX, 1090, DW, 44, "Ethernet PHY (EBAZ4205)", ["MII, 25 MHz clock from the PL"])
 
 # =============================================================== pads
@@ -145,7 +145,7 @@ pad(295, "adf4351_ld", "input, also EMIO n=7", "M17")
 pad(360, "pe4302_v[5:0]: spare", "IOBUF g_pe, EMIO 0..5", "R19 R18 P19 T19 U20 U19", dashed=True)
 pad(425, "i2c_scl", "IOBUF u_scl", "N17")
 pad(490, "i2c_sda", "IOBUF u_sda", "P18")
-pad(920, "adc_clk, adc_d, otr", "ADC_PADS build only", "DATA2 (long header rows 9..16)", dashed=True)
+pad(920, "adc_clk, adc_d, otr", "ADC_PADS build only", "DATA2, header rows 9..16")
 pad(1112, "ENET0 MII, MDIO", "direct, IOBUF u_mdio", "U14..Y19, W15, Y14")
 
 # =============================================================== engine blocks
@@ -156,8 +156,8 @@ box(280, 120, 150, 500, "u_pins", "pin_mux", [
 inline(300, 665, 100, 52, "input sync", "2-FF, inline")
 
 box(535, 100, 1195, 64, "u_regs", "axil_regs", [], cls="blk regs")
-note(680, 124, "register file generated from regmap.toml by gen_regs.py, map 2.0 (VERSION 0x00020000), 4 KiB at 0x43C0_0000")
-note(680, 140, "CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, FE_*", "bt dim")
+note(680, 124, "register file generated from regmap.toml by gen_regs.py, map 2.1 (VERSION 0x00020001), 4 KiB at 0x43C0_0000")
+note(680, 140, "CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, FE_*, CAPS, FEATURES", "bt dim")
 
 box(545, 220, 170, 64, "u_spi", "adf4351_spi", ["32-bit word, MSB first"])
 box(545, 330, 170, 64, "u_att", "pcf8574_att", ["V1..V6 to the port byte", "make, final: one write"])
@@ -171,6 +171,7 @@ sub(827, 584, 136, 54, "n_avg accumulator", ["28-bit sum, then done"])
 box(1110, 220, 200, 380, "u_seq", "sweep_seq", [
     "one table entry per step:", "",
     "IDLE", "FETCH      read entry", "ATT        attenuator", "SPI        ADF4351 word",
+    "  no_wait: straight to SAMPLE",
     "WAIT_MIN   T_MIN_US", "WAIT_LOCK  LD stable", "SETTLE     T_SETTLE_US", "SAMPLE     detector run",
     "STORE      result word", "NEXT", "", "abort, stop on error,", "lock timeout, counters"],
     cls="blk seq", tcls="bt mono")
@@ -191,7 +192,7 @@ for x, (t, l) in zip(CX, [("complex mixer", ["x cos, x sin"]), ("CIC, 3 stages",
                           ("sum, normalise", ["exp / mant"])]):
     sub(x, 800, 92, 56, t, l)
 sub(900, 925, 150, 60, "u_rom : nco_rom", ["2048 x 16 sin / cos"], cls="sub inst")
-sub(1090, 925, 150, 60, "phase accumulator", ["32 bit, base + n * step"])
+sub(1090, 925, 150, 60, "phase accumulator", ["32 bit; + step, or restart"])
 
 # =============================================================== block design
 box(1808, 100, 236, 70, "axi_pc_0", "axi_protocol_converter", ["AXI3 to AXI4-Lite"], cls="blk amba")
@@ -324,8 +325,8 @@ for i, (c, s) in enumerate(LEG):
     x = 30 + 215 * i
     top.append(f'<path class="w w-{c}" d="M{x},{LY - 4} L{x + 34},{LY - 4}"/>')
     top.append(f'<text class="bt" x="{x + 42}" y="{LY}">{esc(s)}</text>')
-top.append(f'<text class="bt dim" x="{30 + 215 * 8 + 20}" y="{LY}">not built yet: ADC pads (ADC_PADS), '
-           f'FFT</text>')
+top.append(f'<text class="bt dim" x="{30 + 215 * 8 + 20}" y="{LY}">ADC pads only with SADIY_ADC_PADS=1; '
+           f'not in the engine: FFT, FIR</text>')
 
 # =============================================================== output
 STYLE = """

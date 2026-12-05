@@ -13,12 +13,13 @@ Written so that a later session (Sonnet) can maintain the RTL without the histor
 The Zynq PL takes over the per-point timing of a sweep: write the ADF4351, wait for lock, let the detector
 settle, sum N detector samples, store the sum. Python on the PS prepares everything and reads the results.
 
-State of this document: register map 2.0 (2026-11-25). The PE4302 is driven through a PCF8574 I2C port expander
+State of this document: register map 2.1 (2026-12-05: `FEATURES`, point groups, section 6). The PE4302 is driven through a PCF8574 I2C port expander
 (section 9; user decision 2026-11-25: no direct GPIO to the PE4302, no ADS1115). The detector samples come from the
 PS (push), a test generator or a sample stream (8b); the stream can also go through the IF path (8c). The stream can come from the ADC front end for the AD9226 module (8d, map 1.3: clock, capture, tie-off
 and traffic generator, pins only in a special build). Standalone modules that are not in the engine yet (FFT, FIR,
 SPI ADC adapter) are in `dsp-modules.md`. What has run on the board: `ebaz-pl-measurements.md` (maps 1.0 to 1.3;
-map 2.0 has not run on the board).
+the AD9226 sweep has run with map 2.0 since 2026-12-05;
+map 2.1 has not run on the board).
 
 Rules that must survive every change:
 
@@ -129,6 +130,12 @@ AXI4-Lite, 32-bit words, 4 KiB address space, base address `0x43C0_0000` in the 
 it from its configuration, default `devmem.DEFAULT_BASE`; access is through /dev/mem, not UIO). Writes are full words, `WSTRB` is ignored. Unknown
 addresses read 0 and ignore writes; the response is always OKAY.
 
+**Optional functions** (from map 2.1) are announced in `FEATURES` (0x07C), one bit each: bit 0 `point_group`. An older
+core reads 0 there, so software uses a function only when its bit is set. Every such function is off unless a table
+flag or register asks for it; without that, results are those of map 2.0. A new minor version is not a new major:
+map 2.0 software accepts a 2.1 core (it checks the major only). The board probe `ebaz_pl_probe.py` is stricter on
+purpose: it wants the version of the deployed `regmap.toml`, so `fpga.sh` loads the deployed bitstream otherwise.
+
 ### Generated module `axil_regs` (port rules)
 
 For a register `FOO` with field `bar` the port is `foo_bar`:
@@ -158,6 +165,8 @@ Table entry, 64 bit, written as two words (`TABLE_W0`, then `TABLE_W1`, which co
 |---|---|---|
 | W0 31:0 | word | SPI word for the ADF4351, sent MSB first |
 | W1 5:0 | att | PE4302 levels V1..V6, bit 0 = V1 (levels, not dB: Python applies weights and polarity), sent to the PCF8574 |
+| W1 6 | nco_restart | with `measure`, IF path: this point uses `IF_NCO.inc` (map 2.1) |
+| W1 7 | no_wait | with `measure`: sample at once; ignored with `spi_en` or `att_en` (map 2.1) |
 | W1 8 | spi_en | send `word` |
 | W1 9 | att_en | apply `att` (make-before-break) before the SPI word |
 | W1 10 | measure | after the SPI word take one measurement and store one result |
@@ -167,6 +176,13 @@ One sweep executes entries `0 .. N_ENTRIES-1` in order. A point of the sweep is 
 with a `measure` entry; Python sends only the register words that changed since the previous point (R0 always,
 last, because it starts the VCO band selection), so most points are one or two entries. An entry with neither
 `spi_en`, `att_en` nor `measure` is a no-op.
+
+**Point group** (map 2.1): several points at one LO setting. The first point of the group is a normal point (changed
+SPI words, `measure` on the last) with `nco_restart` on that `measure` entry. Every further point is one entry with
+`measure | no_wait` (no SPI word, no attenuator change); its NCO increment is the previous one plus
+`IF_NCO_STEP.step`. With high-side injection (IF = LO - RF) the step is negative (two's complement). A `no_wait`
+point is never flagged unlocked: software copies the flag of the group's first point to the others, and must not
+split a group over two tables (the first entry of a table has no LO setting of its own).
 
 Result word, 32 bit, one per `measure` entry, index = order of the `measure` entries:
 
@@ -194,6 +210,8 @@ FETCH : read the entry (2 clocks: synchronous RAM)
 ATT   : if att_en: pins = make(old, att); wait T_ATT_GAP_CYC; pins = att; wait T_ATT_GAP_CYC
 SPI   : if spi_en: send word (section 7)
         if not measure -> NEXT
+        if no_wait and not spi_en and not att_en -> SAMPLE (map 2.1: no minimum wait, lock wait or settle;
+                                          the point is not flagged unlocked)
 WAIT_MIN  : T_MIN_US
 WAIT_LOCK : skipped if skip_lock. Locked when LD was high for T_LOCK_STABLE_US in a row (0 = the first
             clock with LD high). Timeout after T_LOCK_TIMEOUT_US in this state: the point is flagged
@@ -305,8 +323,8 @@ stream -> x * cos, x * sin (NCO, 2048-entry sine table, phase starts at 0)      
           bit 30 = over-range (stream `ovr` or saturation after the shift), bit 31 = unlocked
 ```
 
-- NCO increment: `IF_NCO.inc` for the first point of a sweep, plus `IF_NCO_STEP.step` for every further
-  point. Step 0 = a fixed IF for all points (normal swept operation: the LO moves). A non-zero step sweeps
+- NCO increment: `IF_NCO.inc` for the first point of a sweep and for every point with the table flag
+  `nco_restart`, otherwise the previous increment plus `IF_NCO_STEP.step`. Step 0 = a fixed IF for all points (normal swept operation: the LO moves). A non-zero step sweeps
   digitally inside the IF window without moving the LO.
 - Resolution bandwidth: the CIC response, first null at `fs / R`, noise bandwidth about `fs / R`. R = 1 ..
   65535. Software converts the sum to power: `sum / N_AVG`, then dB; a tone of peak amplitude A at the
@@ -454,9 +472,9 @@ for `done`; read results; check `ATT_STAT.err_nack`. The PCF8574 keeps its level
 | `tb_axil_regs` | reset values, rw / ro / const / w1p / ext behaviour, bus handshakes |
 | `tb_adf4351_spi` | bit stream of every word in `spi_words.hex` decoded as an ADF4351 would; frame shape; divider values |
 | `tb_att` | `sadiy_top` with a behavioural PCF8574 on the pads: I2C hand-over PS / engine, the byte sent when the pins are taken, increase = one byte, decrease = make then final in one transaction (make held one byte, SCL count), port mapping and P3 / P7, active-low make, sweep entries before their SPI word, wrong address (NACK, STOP right after the address, `err_nack` until `start`), divider, no transaction while the PS owns the pins, CE through `ADF_PINS` |
-| `tb_if` | generator and IF path through `sadiy_top`: three NCO sweeps against `if<k>_result.hex` from the Python reference, bit for bit (one sample per clock and slower, saturation and the over-range bit, repeatability); video path from the generator; the `det_ext` port as the stream; the ADC front end as the stream (tie-off bit-exact, OTR, tone) |
+| `tb_if` | generator and IF path through `sadiy_top`: a sweep in point groups (`nco_restart`, negative step, `no_wait`), three NCO sweeps against `if<k>_result.hex` from the Python reference, bit for bit (one sample per clock and slower, saturation and the over-range bit, repeatability); video path from the generator; the `det_ext` port as the stream; the ADC front end as the stream (tie-off bit-exact, OTR, tone) |
 | `tb_adc_fe` | `adc_fe` alone: clock off / spacing, tie-off, OTR, clear, two's complement, generator modes against the sine table, pin source against a behavioural AD9226 (all phases, X in the transition) |
-| `tb_sweep` | `sadiy_top` through AXI: table upload, full sweep with a behavioural lock model, SPI words and results against `sweep_*.hex`; lock timeout with and without stop_on_err; abort; PS push source; pin owner; refused start |
+| `tb_sweep` | `sadiy_top` through AXI: table upload, full sweep with a behavioural lock model, SPI words and results against `sweep_*.hex`; lock timeout with and without stop_on_err; abort; PS push source; pin owner; refused start; `no_wait` entries (no waiting state, no flag) and `no_wait` ignored with an SPI word or attenuator change |
 
 The testbenches were checked by breaking the RTL on purpose (lost lock flag, ignored stop_on_err / abort,
 table write while busy, wrong sample count, break-before-make, lost SPI bit, owner change during a sweep):
@@ -465,6 +483,8 @@ For the PCF8574 path (2026-11-25): P3 / P4 swapped, no make byte, active-low ign
 bus, NACK not reported, bytes sent after a NACK; each makes `tb_att` fail. For the IF path: wrong cosine offset, mixer shift, comb delay,
 skip count, NCO step; each makes `tb_if` fail (a phase increment error of 1 LSB does not: it is below the
 resolution of the sine table in these runs).
+For point groups (2026-12-05): `nco_restart` not wired (`tb_if` fails), `no_wait` accepted with `spi_en` / `att_en`
+(`tb_sweep`), `no_wait` ignored (both).
 
 RTL files carry no `timescale`; `sim.sh` passes `-timescale 1ns/1ps` to xelab.
 
@@ -497,6 +517,9 @@ RTL are checked against each other.
 - Register map 2.0 (2026-11-25, user decision): ADS1115 reader and the direct PE4302 pins removed; the PE4302 goes
   through a PCF8574 on I2C (`ATT_I2C`, `ATT_I2C_DIV`, `ATT_STAT` at 0x080..0x088), `PIN_STATE.pe_*` removed,
   `i2c_pl` = pin owner, `DET_CFG.src = 3` = 2. Major version because software of map 1.x would misuse it.
+- Register map 2.1 (2026-12-05, user request, plan `vbw-plan.md` task R1): table flags `nco_restart` and `no_wait`
+  for several points per LO step, announced in the new register `FEATURES` (the plan said a `CAPS` bit; `CAPS` has
+  none free).
 - Session R also owns the Vivado project for the engine (`rtl/fpga/`, user decision 2026-11-14). Session L's
   `rtl/vivado/` (Phase 1, `pins.toml`) is untouched and stays the master for pin locations.
 

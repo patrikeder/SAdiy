@@ -1,6 +1,7 @@
 // Sweep sequencer. docs/rtl-spec.md section 6 is the specification; keep both in step.
 // Executes table entries 0 .. n_entries-1: attenuator (make-before-break), one SPI word, and for
-// `measure` entries: minimum wait, lock wait, settle, sample, store. It only forwards table
+// `measure` entries: minimum wait, lock wait, settle, sample, store. A `no_wait` entry (no SPI word, no
+// attenuator change) goes straight to sample: a further point at the same LO. It only forwards table
 // content; it never creates an SPI word.
 `default_nettype none
 module sweep_seq #(
@@ -57,6 +58,7 @@ module sweep_seq #(
   input  wire logic        mbb_busy,
   // detector sampler
   output      logic        det_run,
+  output      logic        nco_restart,       // valid while det_run: this point starts the IF path's NCO sweep anew
   input  wire logic        det_done,
   input  wire logic [27:0] det_sum,
   input  wire logic        det_ovr,           // with det_done: over-range in this point (result bit 30)
@@ -82,6 +84,7 @@ module sweep_seq #(
   logic [31:0] ent_word;
   logic [5:0]  ent_att;
   logic        ent_spi_en, ent_att_en, ent_measure, ent_skip_lock;
+  logic        ent_nco_restart, ent_no_wait;
   // point being measured
   logic        unlocked;
   logic [27:0] sum_q;
@@ -98,6 +101,7 @@ module sweep_seq #(
   assign busy          = (state != S_IDLE) || start_pend;
   assign wait_sample   = (state == S_SAMPLE);
   assign det_run       = (state == S_SAMPLE);
+  assign nco_restart   = ent_nco_restart;
   assign state_o       = state;
   assign point_count   = pcount[15:0];
   assign tbl_raddr     = entry_index[TABLE_AW-1:0];
@@ -162,6 +166,8 @@ module sweep_seq #(
       ent_att_en      <= 1'b0;
       ent_measure     <= 1'b0;
       ent_skip_lock   <= 1'b0;
+      ent_nco_restart <= 1'b0;
+      ent_no_wait     <= 1'b0;
       unlocked        <= 1'b0;
       sum_q           <= '0;
       ovr_q           <= 1'b0;
@@ -239,6 +245,9 @@ module sweep_seq #(
               ent_att_en    <= tbl_rdata[32+9];
               ent_measure   <= tbl_rdata[32+10];
               ent_skip_lock <= tbl_rdata[32+11];
+              ent_nco_restart <= tbl_rdata[32+6];
+              // no_wait only without anything that would need settling
+              ent_no_wait     <= tbl_rdata[32+7] && !tbl_rdata[32+8] && !tbl_rdata[32+9];
               state <= S_ATT;
               ph    <= 1'b0;
             end
@@ -258,7 +267,7 @@ module sweep_seq #(
             if (spi_exit) begin
               ph <= 1'b0;
               if (ent_measure) begin
-                state    <= S_WAIT_MIN;
+                state    <= ent_no_wait ? S_SAMPLE : S_WAIT_MIN;
                 unlocked <= 1'b0;
               end else begin
                 state <= S_NEXT;

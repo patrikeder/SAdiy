@@ -7,7 +7,19 @@ it) and `../log_rtl.md` (state). `src/` (the engine, in the bitstream), `dsp/` (
 
 ```
 scripts/test.sh        # everything that needs no hardware
-scripts/build_bit.sh   # bitstream, output in ../build/fpga/
+scripts/build_bit.sh   # bitstream, output in ../build/fpga/ (default build: no ADC pads)
 scripts/synth_dsp.sh   # standalone DSP modules, out-of-context build, output in ../build/dsp/
 scripts/make_bringup_pkg.sh   # what the board needs: bitstream, pl_bringup.py, sweepd launcher
+python3 scripts/gen_blockdiagram.py   # ../docs/blockdiagram.svg (hand-laid-out: edit the script when the design changes)
+python3 scripts/gen_pinmap.py         # ../docs/pinmap.md and the pin figures
 ```
+
+The board runs a build **with the ADC pads** (the AD9226 is wired to DATA2). Its own project and output folder:
+
+```
+SADIY_ADC_PADS=1 SADIY_VIVADO_DIR=<..>/EBAZ_SAdiy_adc scripts/create_project.sh   # once
+SADIY_VIVADO_DIR=<..>/EBAZ_SAdiy_adc SADIY_FPGA_OUT=<out> scripts/build_bit.sh
+```
+
+`sw/deploy/deploy_to_board.sh` takes the bitstream from `build/fpga/` of the checkout it runs from: put the ADC pads build
+there (main checkout), or name it with `BITSTREAM=<file>`.

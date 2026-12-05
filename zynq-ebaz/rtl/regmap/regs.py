@@ -4,7 +4,7 @@ generated from regmap.toml by gen_regs.py, do not edit.
 """
 
 ADDR_WIDTH = 12
-MAP_VERSION = 0x00020000
+MAP_VERSION = 0x00020001
 ID_MAGIC = 0x53410001
 
 
@@ -28,7 +28,7 @@ ID_MAGIC_WIDTH = 32
 ID_MAGIC_MASK = 0xFFFFFFFF
 
 VERSION = 0x004
-VERSION_RESET = 0x00020000
+VERSION_RESET = 0x00020001
 VERSION_VERSION_LSB = 0
 VERSION_VERSION_WIDTH = 32
 VERSION_VERSION_MASK = 0xFFFFFFFF
@@ -236,6 +236,12 @@ TABLE_W1_RESET = 0x00000000
 TABLE_W1_ATT_LSB = 0
 TABLE_W1_ATT_WIDTH = 6
 TABLE_W1_ATT_MASK = 0x0000003F
+TABLE_W1_NCO_RESTART_LSB = 6
+TABLE_W1_NCO_RESTART_WIDTH = 1
+TABLE_W1_NCO_RESTART_MASK = 0x00000040
+TABLE_W1_NO_WAIT_LSB = 7
+TABLE_W1_NO_WAIT_WIDTH = 1
+TABLE_W1_NO_WAIT_MASK = 0x00000080
 TABLE_W1_SPI_EN_LSB = 8
 TABLE_W1_SPI_EN_WIDTH = 1
 TABLE_W1_SPI_EN_MASK = 0x00000100
@@ -275,6 +281,12 @@ CAPS_RESULT_AW_MASK = 0x0000FF00
 CAPS_CLK_MHZ_LSB = 16
 CAPS_CLK_MHZ_WIDTH = 16
 CAPS_CLK_MHZ_MASK = 0xFFFF0000
+
+FEATURES = 0x07C
+FEATURES_RESET = 0x00000000
+FEATURES_POINT_GROUP_LSB = 0
+FEATURES_POINT_GROUP_WIDTH = 1
+FEATURES_POINT_GROUP_MASK = 0x00000001
 
 ATT_I2C = 0x080
 ATT_I2C_RESET = 0x00000327
@@ -436,7 +448,7 @@ REGISTERS = {
         "offset": 0x004,
         "ext": False,
         "fields": {
-            "version": {"lsb": 0, "width": 32, "access": "const", "reset": 0x00020000},
+            "version": {"lsb": 0, "width": 32, "access": "const", "reset": 0x00020001},
         },
     },
     "CTRL": {
@@ -615,6 +627,8 @@ REGISTERS = {
         "ext": True,
         "fields": {
             "att": {"lsb": 0, "width": 6, "access": "rw", "reset": 0x00000000},
+            "nco_restart": {"lsb": 6, "width": 1, "access": "rw", "reset": 0x00000000},
+            "no_wait": {"lsb": 7, "width": 1, "access": "rw", "reset": 0x00000000},
             "spi_en": {"lsb": 8, "width": 1, "access": "rw", "reset": 0x00000000},
             "att_en": {"lsb": 9, "width": 1, "access": "rw", "reset": 0x00000000},
             "measure": {"lsb": 10, "width": 1, "access": "rw", "reset": 0x00000000},
@@ -643,6 +657,13 @@ REGISTERS = {
             "table_aw": {"lsb": 0, "width": 8, "access": "ro", "reset": 0x00000000},
             "result_aw": {"lsb": 8, "width": 8, "access": "ro", "reset": 0x00000000},
             "clk_mhz": {"lsb": 16, "width": 16, "access": "ro", "reset": 0x00000000},
+        },
+    },
+    "FEATURES": {
+        "offset": 0x07C,
+        "ext": False,
+        "fields": {
+            "point_group": {"lsb": 0, "width": 1, "access": "ro", "reset": 0x00000000},
         },
     },
     "ATT_I2C": {

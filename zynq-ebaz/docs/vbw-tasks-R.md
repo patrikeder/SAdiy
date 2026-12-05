@@ -2,7 +2,7 @@
 
 States: open / in work / done / blocked.
 
-## R1 Several points per LO step (state: open)
+## R1 Several points per LO step (state: done: built and simulated, not committed, not run on the board)
 - Table word 1, free bits: bit 6 `nco_restart` (this point uses `IF_NCO.inc`, not previous + step), bit 7
   `no_wait` (go from SPI straight to SAMPLE: no `T_MIN_US`, lock wait or `T_SETTLE_US`).
 - `no_wait` is only valid with `spi_en = 0` and `att_en = 0`; otherwise it is ignored.
@@ -41,4 +41,8 @@ States: open / in work / done / blocked.
 - Done when: bit-exact against `fft_ref` through `sadiy_top`; BRAM and timing reported.
 
 ## Questions / notes for L
-(none yet)
+- R1 interface (2026-12-05): `CAPS` has no free bit, so features are announced in a new register `FEATURES` (0x07C),
+  bit 0 = `point_group`. A map 2.0 core reads 0 there. `nco_restart` counts on the `measure` entry of a point.
+- `sw/tools/ebaz_pl_probe.py` wants the exact map version: with 2.1 software the deployed bitstream must be 2.1 too,
+  or `fpga.sh` / `sweep.sh` stop. Your file, your decision. Answered by L: it stays strict.
+- R1 bitstream (ADC pads, map 2.1): `build/fpga_adc_map2.1/` in the R worktree, bit.bin md5 `85232b70...`.

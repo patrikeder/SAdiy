@@ -22,7 +22,22 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 ## State in one line
 
-**2026-11-25: register map 2.0 built (not on the board): PE4302 through a PCF8574 on the I2C bus, ADS1115 reader and direct PE4302 pins removed; xsim, pytest (1007), lint pass; bitstream timing met. Map 1.3 ran on the board on 2026-11-24 (`fe` 19/19, `lock adc` with a real ADF4351 LD, virtual spectrum). Not tested: map 2.0 on the board, a real PCF8574, the AD9226 module and its pins, RF through the chain.**
+**2026-12-05: the AD9226 sweep works on the board with register map 2.0. Map 2.1 (point groups, VBW plan task R1) is built with the ADC pads and simulated, not run on the board. R2 (IIR video filter) is open; R3 and R4 wait for the user's go or the earlier steps (`docs/vbw-tasks-R.md`).**
+
+## 2026-12-05 R1: several points per LO step (register map 2.1; not on the board)
+
+- Table word 1: bit 6 `nco_restart` (this point takes `IF_NCO.inc`), bit 7 `no_wait` (SPI -> SAMPLE; ignored with `spi_en`
+  or `att_en`; never flagged unlocked). `CAPS` has no free bit: new register `FEATURES` (0x07C), bit 0 `point_group`.
+  `TableEntry`, `PlModel`, vectors (`if3_*`: groups of 4 with a negative NCO step, `if<k>_flags.hex`), `rtl-spec.md`
+  sections 4, 5, 6, 8c, 10, 11.
+- Flags 0: the earlier golden result vectors are unchanged. `test.sh` passes (1043 tests, lint, 10 testbenches, with
+  L's L1 merged). Broken on purpose: `nco_restart` unwired (`tb_if` fails), `no_wait` taken with `spi_en` / `att_en`
+  (`tb_sweep`), `no_wait` ignored (both).
+- Build with ADC pads (project `EBAZ_SAdiy_adc`): WNS +1.68 ns, WHS +0.032 ns, 2886 LUT, 3177 FF, 12.5 BRAM tiles,
+  4 DSP, 0 critical warnings. `build/fpga_adc_map2.1/`, bit.bin md5 `85232b705442c16909561d88f8aa8cb4`.
+- Map 2.0 software accepts 2.1 (major check only, read in the code); `ebaz_pl_probe.py` wants the exact version (L: stays
+  so). The boot image still holds 2.0, so `fpga.sh` loads the deployed file after a power cycle.
+- No gain in sweep time until L3 builds the groups.
 
 ## 2026-12-05 First AD9226 sweep on the board works
 

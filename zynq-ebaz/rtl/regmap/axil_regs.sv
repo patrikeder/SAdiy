@@ -156,6 +156,9 @@ module axil_regs (
   input  logic [7:0] caps_result_aw,
   input  logic [15:0] caps_clk_mhz,
 
+  // FEATURES @ 0x07C
+  input  logic features_point_group,
+
   // ATT_I2C @ 0x080
   output logic [6:0] att_i2c_addr,
   output logic att_i2c_p3,
@@ -459,7 +462,7 @@ module axil_regs (
         rd_mux[31:0] = 32'h53410001;
       end
       10'h001: begin  // VERSION
-        rd_mux[31:0] = 32'h20000;
+        rd_mux[31:0] = 32'h20001;
       end
       10'h002: begin  // CTRL
         rd_mux[3] = ctrl_irq_en;
@@ -557,6 +560,9 @@ module axil_regs (
         rd_mux[7:0] = caps_table_aw;
         rd_mux[15:8] = caps_result_aw;
         rd_mux[31:16] = caps_clk_mhz;
+      end
+      10'h01F: begin  // FEATURES
+        rd_mux[0] = features_point_group;
       end
       10'h020: begin  // ATT_I2C
         rd_mux[6:0] = att_i2c_addr;

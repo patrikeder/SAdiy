@@ -1,13 +1,13 @@
 <!-- generated from regmap.toml by gen_regs.py, do not edit -->
 # Register map
 
-Map `sadiy`, version 0x00020000, 12-bit address, 32-bit registers. Writes are full words (WSTRB ignored); bits without a field read 0.
+Map `sadiy`, version 0x00020001, 12-bit address, 32-bit registers. Writes are full words (WSTRB ignored); bits without a field read 0.
 Registers marked *ext* are implemented outside `axil_regs.sv`.
 
 | Offset | Name | Reset | Description |
 |---|---|---|---|
 | 0x000 | ID | 0x53410001 | Magic number, identifies the core. |
-| 0x004 | VERSION | 0x00020000 | Register map version (major << 16 \| minor). Equals [map] version. |
+| 0x004 | VERSION | 0x00020001 | Register map version (major << 16 \| minor). Equals [map] version. |
 | 0x008 | CTRL | 0x00000000 | Control. Pulse bits read 0. |
 | 0x00C | STATUS | 0x00000000 | Status, read-only. |
 | 0x010 | N_ENTRIES | 0x00000000 | Number of table entries one sweep executes (1 .. 2^TABLE_AW). |
@@ -33,6 +33,7 @@ Registers marked *ext* are implemented outside `axil_regs.sv`.
 | 0x070 | RESULT_ADDR (ext) | 0x00000000 | Result index for the next RESULT_DATA read. Read / write; increments by one on every RESULT_DATA read. |
 | 0x074 | RESULT_DATA (ext) | 0x00000000 | Result word at RESULT_ADDR (read-only, read increments RESULT_ADDR). Wait at least 2 clk cycles after writing RESULT_ADDR (always true from the PS). |
 | 0x078 | CAPS | 0x00000000 | Build parameters. |
+| 0x07C | FEATURES | 0x00000000 | Optional functions of this bitstream, read-only. A map 2.0 core reads 0 here, so software uses a function only when its bit is set. |
 | 0x080 | ATT_I2C | 0x00000327 | PCF8574 port expander that drives the PE4302 (P0..P2 = V1..V3, P3 = backlight LED, P4..P6 = V4..V6, P7 spare). New values apply with the next attenuator write. |
 | 0x084 | ATT_I2C_DIV | 0x000000FA | PCF8574 bus: I2C quarter bit period in clk cycles (f_scl = f_clk / (4 * div)). Values below 4 are treated as 4. Reset 250 = 100 kHz at 100 MHz, the PCF8574 maximum. |
 | 0x088 | ATT_STAT | 0x00000000 | Attenuator status, read-only. |
@@ -62,7 +63,7 @@ Register map version (major << 16 \| minor). Equals [map] version.
 
 | Bits | Name | Access | Reset | Description |
 |---|---|---|---|---|
-| 31:0 | version | const | 0x20000 | must equal map.version (gen_regs.py checks) |
+| 31:0 | version | const | 0x20001 | must equal map.version (gen_regs.py checks) |
 
 ## CTRL (0x008)
 
@@ -266,6 +267,8 @@ Word 1 of the table entry (flags). Writing it stores {W1, TABLE_W0} at TABLE_ADD
 | 10 | measure | rw | 0x0 | after the SPI word: wait, lock, settle, sample, store one result |
 | 9 | att_en | rw | 0x0 | apply att, make-before-break, before the SPI word |
 | 8 | spi_en | rw | 0x0 | send word 0 to the ADF4351 |
+| 7 | no_wait | rw | 0x0 | with measure: sample at once, without T_MIN_US, lock wait and T_SETTLE_US; the point is never flagged unlocked. Only with spi_en = 0 and att_en = 0, otherwise ignored (register map 2.1) |
+| 6 | nco_restart | rw | 0x0 | with measure: the IF path takes IF_NCO.inc for this point, not the previous increment + IF_NCO_STEP.step (register map 2.1, FEATURES.point_group) |
 | 5:0 | att | rw | 0x0 | PE4302 pin levels V1..V6 (bit 0 = V1), used when att_en = 1 |
 
 ## RESULT_ADDR (0x070) ext
@@ -294,6 +297,14 @@ Build parameters.
 | 31:16 | clk_mhz | ro | 0x0 | fabric clock in MHz (the microsecond tick divides by this) |
 | 15:8 | result_aw | ro | 0x0 | result depth = 2^result_aw points |
 | 7:0 | table_aw | ro | 0x0 | table depth = 2^table_aw entries |
+
+## FEATURES (0x07C)
+
+Optional functions of this bitstream, read-only. A map 2.0 core reads 0 here, so software uses a function only when its bit is set.
+
+| Bits | Name | Access | Reset | Description |
+|---|---|---|---|---|
+| 0 | point_group | ro | 0x0 | TABLE_W1.nco_restart and TABLE_W1.no_wait work: several measured points per LO step. |
 
 ## ATT_I2C (0x080)
 

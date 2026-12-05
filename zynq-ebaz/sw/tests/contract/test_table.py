@@ -33,7 +33,7 @@ def test_entry_word_layout():
 
 
 def test_entry_round_trip():
-    for flags in itertools.product((False, True), repeat=4):
+    for flags in itertools.product((False, True), repeat=6):
         e = TableEntry(0x12345678, 0x15, *flags)
         assert TableEntry.from_words(e.w0(), e.w1()) == e
     assert TableEntry.from_words(0, 0xFFFFFFFF).att == 0x3F       # undefined bits are ignored
@@ -43,7 +43,8 @@ def test_entry_layout_matches_regmap():
     f = REGS["TABLE_W1"].fields
     e = TableEntry(0, 0x3F)
     assert e.w1() == f["att"].mask
-    for name, kw in (("spi_en", "spi_en"), ("att_en", "att_en"), ("measure", "measure"), ("skip_lock", "skip_lock")):
+    for name, kw in (("spi_en", "spi_en"), ("att_en", "att_en"), ("measure", "measure"), ("skip_lock", "skip_lock"),
+                     ("nco_restart", "nco_restart"), ("no_wait", "no_wait")):
         assert TableEntry(0, **{kw: True}).w1() == f[name].mask
 
 
