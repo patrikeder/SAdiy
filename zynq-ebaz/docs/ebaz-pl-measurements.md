@@ -3,11 +3,24 @@
 Newest first. What was measured, with which setup, and what is still open. Source of the numbers: the user's runs on the
 EBAZ4205 with a logic analyzer (recorded by session R from the user's reports, 2026-11-14); no raw captures are in the repo.
 
-Register map 2.0 (2026-11-25: PE4302 through a PCF8574 on I2C, ADS1115 reader removed) has not run on the board.
+Register map 2.0 (2026-11-25: PE4302 through a PCF8574 on I2C, ADS1115 reader removed) runs on the board since
+2026-12-04 (entry below). Map 2.1 (2026-12-05, point groups) has not run on the board.
 The `adc` stage and the `PIN_STATE.pe_*` readings below belong to maps 1.1 to 1.3 and no longer exist.
 
 The 2026-11-23 entry is map 1.3 (`VERSION` 0x00010003, stage `fe`). Everything below the 2026-11-16 entry was measured with register map 1.0. The 2026-11-16 entry is map 1.2
 (`VERSION` 0x00010002): `lock`, `adc` and `if` have run; `owner`, `ce` and `ctrl` have not been repeated on map 1.2.
+
+## 2026-12-04 / 05 map 2.0 with the AD9226 (user runs; ADC_PADS bitstream md5 289d3cd8..., new adapter board, DATA2)
+
+| What | Measured |
+|---|---|
+| `pl_bringup.py adc`, input terminated | mean code 2043, rms 0.8 codes |
+| Generator (High-Z setting) 600 mVpp / 2 Vpp | span 126 / 407 codes, every code in the span present, OTR never |
+| IF path, 1 MHz tone, 2 Vpp | 61 dB over the null; capture phases 0 and 1 alike |
+| PCF8574 | found at 0x23 by the address search |
+| `sweep.sh`, 100 MHz signal (2026-12-05) | peak at 99.997 MHz, 3 dB width 22..27 kHz at CIC R 1000, floor median -60.6 dBm (before the chain gain was set), about 56 dB below the peak |
+
+Level and linearity checks of 2026-12-05: `STATUS-linux.md`. Details: `../log_rtl.md`.
 
 ## 2026-11-23 map 1.3: stage `fe` (user run, `sudo sh ./bringup-pkg/run.sh fe`, script output pasted)
 

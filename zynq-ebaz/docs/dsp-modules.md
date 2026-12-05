@@ -1,8 +1,9 @@
 # Standalone DSP modules (`rtl/dsp/`): interfaces for later integration
 
-Written by session R, 2026-11-15. These modules are **not in the bitstream**. Each one is built and tested on
+Written by session R, 2026-11-15. Except `adc_ad9226` (in the engine inside `adc_fe` since map 1.3, runs on the board),
+these modules are **not in the bitstream**. Each one is built and tested on
 its own: a bit-exact Python reference (`sw/sadiy_ebaz/dspref.py`), a testbench in `rtl/sim/tb_dsp_*.sv` that
-compares word for word, and an out-of-context place and route (`rtl/scripts/synth_dsp.sh`). Nothing here has run
+compares word for word, and an out-of-context place and route (`rtl/scripts/synth_dsp.sh`). The others have not run
 on the board. The engine itself is described in `rtl-spec.md`; the sample stream format in its section 8b.
 
 Common rules: one clock `clk` (100 MHz), synchronous active-low `resetn`, no vendor cells, all data two's

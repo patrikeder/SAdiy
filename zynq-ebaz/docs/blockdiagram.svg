@@ -199,7 +199,7 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <text class="bt dim" x="34" y="518">P4..P6 = V4..V6, P7 spare</text>
 <text class="bt dim" x="34" y="531">written by the PL or PS I2C0</text>
 <rect class="dev" x="25" y="956" width="190" height="48" rx="6"/>
-<text class="dt" x="34" y="974">AD9226 module (not wired yet)</text>
+<text class="dt" x="34" y="974">AD9226 module (DATA2)</text>
 <text class="bt dim" x="34" y="988">50 ohm SMA in, 5 V, 3.3 V logic</text>
 <rect class="dev" x="25" y="1150" width="190" height="44" rx="6"/>
 <text class="dt" x="34" y="1168">Ethernet PHY (EBAZ4205)</text>
@@ -228,10 +228,10 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <text class="pn" x="317" y="541">i2c_sda</text>
 <text class="bt dim" x="317" y="554">IOBUF u_sda</text>
 <text class="ball" x="317" y="567">P18</text>
-<rect class="pad dash" x="310" y="958" width="145" height="44" rx="3"/>
+<rect class="pad" x="310" y="958" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="971">adc_clk, adc_d, otr</text>
 <text class="bt dim" x="317" y="984">ADC_PADS build only</text>
-<text class="ball" x="317" y="997">DATA2 (long header rows 9..16)</text>
+<text class="ball" x="317" y="997">DATA2, header rows 9..16</text>
 <rect class="pad" x="310" y="1150" width="145" height="44" rx="3"/>
 <text class="pn" x="317" y="1163">ENET0 MII, MDIO</text>
 <text class="bt dim" x="317" y="1176">direct, IOBUF u_mdio</text>
@@ -294,15 +294,16 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <text class="bt mono" x="1409" y="368" xml:space="preserve">FETCH      read entry</text>
 <text class="bt mono" x="1409" y="381" xml:space="preserve">ATT        attenuator</text>
 <text class="bt mono" x="1409" y="394" xml:space="preserve">SPI        ADF4351 word</text>
-<text class="bt mono" x="1409" y="407" xml:space="preserve">WAIT_MIN   T_MIN_US</text>
-<text class="bt mono" x="1409" y="420" xml:space="preserve">WAIT_LOCK  LD stable</text>
-<text class="bt mono" x="1409" y="433" xml:space="preserve">SETTLE     T_SETTLE_US</text>
-<text class="bt mono" x="1409" y="446" xml:space="preserve">SAMPLE     detector run</text>
-<text class="bt mono" x="1409" y="459" xml:space="preserve">STORE      result word</text>
-<text class="bt mono" x="1409" y="472" xml:space="preserve">NEXT</text>
-<text class="bt mono" x="1409" y="485" xml:space="preserve"></text>
-<text class="bt mono" x="1409" y="498" xml:space="preserve">abort, stop on error,</text>
-<text class="bt mono" x="1409" y="511" xml:space="preserve">lock timeout, counters</text>
+<text class="bt mono" x="1409" y="407" xml:space="preserve">  no_wait: straight to SAMPLE</text>
+<text class="bt mono" x="1409" y="420" xml:space="preserve">WAIT_MIN   T_MIN_US</text>
+<text class="bt mono" x="1409" y="433" xml:space="preserve">WAIT_LOCK  LD stable</text>
+<text class="bt mono" x="1409" y="446" xml:space="preserve">SETTLE     T_SETTLE_US</text>
+<text class="bt mono" x="1409" y="459" xml:space="preserve">SAMPLE     detector run</text>
+<text class="bt mono" x="1409" y="472" xml:space="preserve">STORE      result word</text>
+<text class="bt mono" x="1409" y="485" xml:space="preserve">NEXT</text>
+<text class="bt mono" x="1409" y="498" xml:space="preserve"></text>
+<text class="bt mono" x="1409" y="511" xml:space="preserve">abort, stop on error,</text>
+<text class="bt mono" x="1409" y="524" xml:space="preserve">lock timeout, counters</text>
 <polygon class="inl" points="1405,685 1455,695 1455,741 1405,751"/>
 <text class="st" x="1430.0" y="716.0" text-anchor="middle">path</text>
 <text class="bt dim" x="1430.0" y="729.0" text-anchor="middle">mode</text>
@@ -353,7 +354,7 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <text class="bt dim" x="1265.0" y="1015" text-anchor="middle">2048 x 16 sin / cos</text>
 <rect class="sub" x="1380" y="985" width="150" height="60" rx="4"/>
 <text class="st" x="1455.0" y="1001" text-anchor="middle">phase accumulator</text>
-<text class="bt dim" x="1455.0" y="1015" text-anchor="middle">32 bit, base + n * step</text>
+<text class="bt dim" x="1455.0" y="1015" text-anchor="middle">32 bit; + step, or restart</text>
 <rect class="blk amba" x="2098" y="160" width="236" height="70" rx="5"/>
 <text class="bi" x="2107" y="178">axi_pc_0</text>
 <text class="bm" x="2107" y="192">axi_protocol_converter</text>
@@ -402,8 +403,8 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <circle class="d-cfg" cx="2002" cy="505" r="3.8"/>
 <text class="hd" x="310" y="176" text-anchor="start">pads, I/O buffers, FPGA pins</text>
 <text class="hd dev-h" x="25" y="176" text-anchor="start">devices outside the FPGA</text>
-<text class="bt" x="970" y="184" text-anchor="start">register file generated from regmap.toml by gen_regs.py, map 2.0 (VERSION 0x00020000), 4 KiB at 0x43C0_0000</text>
-<text class="bt dim" x="970" y="200" text-anchor="start">CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, FE_*</text>
+<text class="bt" x="970" y="184" text-anchor="start">register file generated from regmap.toml by gen_regs.py, map 2.1 (VERSION 0x00020001), 4 KiB at 0x43C0_0000</text>
+<text class="bt dim" x="970" y="200" text-anchor="start">CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, FE_*, CAPS, FEATURES</text>
 <text class="wl l-pin" x="263" y="219" text-anchor="middle">SPI writes</text>
 <text class="wl l-pin" x="263" y="284" text-anchor="middle">CE, high = on</text>
 <text class="wl l-pin" x="263" y="349" text-anchor="middle">lock detect</text>
@@ -488,5 +489,5 @@ text{font-family:'DejaVu Sans',Verdana,sans-serif}
 <text class="bt" x="1362" y="1262">AMBA: AXI, interrupt</text>
 <path class="w w-ps" d="M1535,1258 L1569,1258"/>
 <text class="bt" x="1577" y="1262">PS side: EMIO, clock, reset</text>
-<text class="bt dim" x="1770" y="1262">not built yet: ADC pads (ADC_PADS), FFT</text>
+<text class="bt dim" x="1770" y="1262">ADC pads only with SADIY_ADC_PADS=1; not in the engine: FFT, FIR</text>
 </svg>

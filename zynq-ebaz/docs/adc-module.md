@@ -1,8 +1,11 @@
 # AD9226 module and the IF filter in front of it
 
-State 2026-11-23 (front end built, see section 6). User decision: the IF digitizer is the AD9226 module below; the log detector (AD8310 / AD8318) is not
-bought. The facts come from the seller's listing (images in `adc-module/`, the listing text could not be fetched
-automatically); nothing here is measured yet. Items marked **check** need the module on the bench.
+State 2026-12-05: the module is wired to DATA2 and **the sweep with it works on the board** (a 100 MHz signal; the chain
+now has one 30 MHz low-pass and fixed attenuators; `chain_gain_db` = +8 dB measured at 100 MHz only). Board results:
+`../log_rtl.md` and `STATUS-linux.md`; open points in section 5. User decision: the IF digitizer is the AD9226 module
+below; the log detector (AD8310 / AD8318) is not bought. The module's data in section 1 come from the seller's listing
+(images in `adc-module/`, the listing text could not be fetched automatically). Items marked **check** still need
+measuring; sections 2, 3 and 3a are the plan as it was made, not the chain as built.
 
 ## 1. The module (listing, "AD9226_01")
 
@@ -65,7 +68,8 @@ Consequences:
 ### 3a. A 10 MHz low-pass module in front of the ADC (user, 2026-12-01)
 
 **Superseded 2026-12-04 (user):** this module is replaced by a 30 MHz low-pass; the IF stays at 10.7 MHz. Fixed attenuators
-were added at the RF input and at the ADC input (values not recorded here).
+were added at the RF input and at the ADC input (values not recorded here). As of 2026-12-05 the chain has **one** 30 MHz
+low-pass, not the two in series planned above.
 
 The user added a 10 MHz low-pass module before the ADC and can add one more 30 MHz module if needed. The module's type is
 not recorded; the ideal numbers below assume the same class as the 30 MHz one (7th order Chebyshev, 1 dB ripple, cutoff =
@@ -147,15 +151,18 @@ OTR, CLK through the rows, which put CLK at the far end, away from D0 / D1 where
 
 ## 5. Open points
 
-1. Pin table of the module's header (photo is not legible). **User**
-2. Coupling, real input attenuation, 3V3 net with a DMM, mixer IF output level with the scope. **User at the bench**
-3. What load the AD831 IF port wants (datasheet or module photo). **Open**
-4. ~~Register map 1.3~~ done 2026-11-23 (section 6). Left: the pins (ADC_PADS build, mapped to the new adapter board 2026-12-01, not tried on the board), the
-   capture phase against the module on the bench. The real-ADC bring-up stage `adc` of `pl_bringup.py` exists since 2026-12-02 (not run on
-   the board yet): `./run.sh adc` (clock, per-bit statistics, stuck lines, OTR; no pin ownership, no I2C) and `./run.sh adc --tone-hz <Hz>`
-   (a tone through the IF path at every capture phase; takes the pins, so one I2C write to the PCF8574). Options `--adc-div`, `--adc-phase`,
-   `--adc-reads`, `--min-span`, `--adc-hold <s>` (read for that long with the clock running, to probe adc_clk with the scope; per-bit min / max, code histogram).
-5. `ebaz4205-zynq-plan.md` appendix E still says "the module attenuates its input by about 8.4 dB" and
+Settled on the board (2026-12-04 / 05): the module's header order (read from its silk), the pins in a `SADIY_ADC_PADS=1`
+build, clock, capture and data lines (`pl_bringup.py adc`, 11 / 11; every code present in a span of 408), the sweep.
+
+1. Order of D8, D9, D10: needs more than about 1.3 Vpp at the module input (a span past code 256 around mid scale
+   exercises D8; D10 needs about 3 Vpp). **User at the bench**
+2. Input impedance (the listing says 50 ohm): the full scale of `full_scale_dbm` and every dBm value assume it. Coupling
+   and the 3V3 net are not measured either. **User at the bench**
+3. OTR: never driven high on purpose (the flag was seen once, in a 1 kHz run). **User at the bench**
+4. Capture phase at 10.7 MHz: phases 0 and 1 read the same at 1 MHz; `[ad9226] phase` = 1 is not confirmed at the IF.
+5. Level over frequency and the attenuator's steps are not calibrated (L, `STATUS-linux.md`).
+6. What load the AD831 IF port wants (datasheet or module photo). **Open**
+7. `ebaz4205-zynq-plan.md` appendix E still says "the module attenuates its input by about 8.4 dB" and
    "DRVDD = 3.3 V to check"; this file has the newer facts.
 
 ## 6. What is built (register map 1.3, 2026-11-23)
@@ -170,7 +177,7 @@ pins, so the whole path can be tested before the module is wired:
 | 1 | traffic generator: ramp / walking one / tone / constant | clock, capture, conversion, data-line order (walking one), IF path at 50 MS/s |
 | 2 | pins (`adc_d`, `adc_otr`) | the module; needs a build with `SADIY_ADC_PADS=1` and the module wired to DATA2 (section 4) |
 
-Pins in the default build: none for the ADC (data lines tied to 0x800, no `adc_clk` pad). `adc_pins.xdc` has the
+The board runs a build with `SADIY_ADC_PADS=1`. Pins in the default build: none for the ADC (data lines tied to 0x800, no `adc_clk` pad). `adc_pins.xdc` has the
 14 DATA2 balls of pins.toml in the pairs of the module's header (section 4); it is not used by the default build.
 
 Use on the board (after loading the 1.3 bitstream): `./run.sh fe` runs the checks above automatically (no module
