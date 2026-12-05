@@ -8,6 +8,8 @@ sweepd stopped, with a steady signal of known frequency at the input:
 1. Level: the signal is read with one LO setting per point and with groups, at five places in a group, i.e. at five
    IF offsets. The difference is what grouping changes: mainly the chain's level against the IF.
 2. Time per sweep of both ways, for a few spans.
+With --depth instead: one sweep of 4001 points without groups, to check the sweep table (register map 2.2 holds 8192
+entries, so it runs as one table; the signal must read as before).
 The RF outputs are switched off at the end.
 """
 from __future__ import annotations
@@ -26,6 +28,7 @@ from sadiy.core.freqplan import build_sweep  # noqa: E402
 
 DEFAULT_WINDOW_HZ = 1.5e6
 SPANS = ((4e6, 41), (4e6, 401), (100e6, 401), (450e6, 401))       # (span, points) timed in part 2
+LONG_SWEEP = (100e6, 4001)                                           # (span, points) of --depth
 
 
 def _mean_db(values: Sequence[float]) -> float:
@@ -85,6 +88,31 @@ def check_times(engine, cfg, f_hz: float, window_hz: float, atten_db: float, swe
     return rows
 
 
+def run_depth(engine, cfg, *, f_hz: float, atten_db: float = 0.0, sweeps: int = 5, out=print) -> int:
+    """A long sweep without point groups: table depth of the bitstream, tables per sweep, time and the signal."""
+    offload = engine.offload
+    core = getattr(offload, "offload", None)
+    if core is None or not hasattr(offload, "group_window_hz"):
+        out('needs [platform] detector = "ad9226"')
+        return 1
+    rf = cfg["rf"]
+    span, n = LONG_SWEEP
+    start = max(rf["rf_min_hz"], min(f_hz - span / 2.0, rf["rf_max_hz"] - span))
+    points = build_sweep(start, start + span, n, rf["if_hz"], rf["injection"], cfg["synth"]["pfd_hz"])
+    before = offload.group_window_hz
+    try:
+        results, seconds, unlocked, over = _measure(engine, points, atten_db, 0.0, sweeps)
+        tables = offload.chunks
+    finally:
+        offload.group_window_hz = before
+    peak = max(range(n), key=lambda k: results[-1][k])
+    out(f"core: sweep table {core.max_entries} entries, result memory {core.max_points} points")
+    out(f"{n} points, {span / 1e6:g} MHz, no groups: {tables} table{'s' if tables != 1 else ''} per sweep, "
+        f"{seconds * 1e3:.0f} ms per sweep, {unlocked} unlocked, {over} over-range")
+    out(f"strongest point {points[peak].f_rf_hz / 1e6:.3f} MHz at {_mean_db([r[peak] for r in results]):.2f} dBm")
+    return 0
+
+
 def report(levels: Sequence[dict], times: Sequence[dict], out=print) -> None:
     out("level of the signal    IF offset    one LO/point    grouped   difference")
     for r in levels:
@@ -123,6 +151,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--atten", type=float, default=0.0, help="PE4302 attenuation in dB (default 0)")
     ap.add_argument("--sweeps", type=int, default=5, help="sweeps averaged per reading (default 5)")
     ap.add_argument("--config", help="TOML file merged over config/default.toml")
+    ap.add_argument("--depth", action="store_true", help="only the 4001 point sweep without groups (sweep table size)")
     args = ap.parse_args(argv)
 
     from sadiy_ebaz.platforms.ebaz_pl import build_engine
@@ -130,6 +159,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     cfg = config.load(args.config)
     engine = build_engine(cfg)
     try:
+        if args.depth:
+            return run_depth(engine, cfg, f_hz=args.mhz * 1e6, atten_db=args.atten, sweeps=max(1, args.sweeps))
         return run_check(engine, cfg, f_hz=args.mhz * 1e6, step_hz=args.step_khz * 1e3, atten_db=args.atten,
                          sweeps=max(1, args.sweeps))
     finally:
