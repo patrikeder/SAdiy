@@ -24,7 +24,7 @@ def test_a_missing_or_broken_as_delivered_file_falls_back_to_the_builtin_values(
 
 def test_round_trip_with_and_without_connection():
     s = core.SaSettings(start_hz=100e6, stop_hz=200e6, points=801, averages=8, atten_db=5.5, auto_atten=False,
-                        image_reject=True, vbw_hz=2500.0, ref_dbm=-40.0, db_per_div=5.0)
+                        image_reject=True, vbw_hz=2500.0, fft=True, ref_dbm=-40.0, db_per_div=5.0)
     d = sc.to_dict(s, "max_hold")
     assert "connection" not in d
     back = sc.parse(json.loads(json.dumps(d)))

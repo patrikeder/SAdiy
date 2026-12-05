@@ -8,7 +8,8 @@
     "atten_db": 10.0,
     "auto_atten": true,
     "image_reject": false,
-    "vbw_hz": 0.0
+    "vbw_hz": 0.0,
+    "fft": false
   },
   "display": {
     "ref_dbm": -20.0,

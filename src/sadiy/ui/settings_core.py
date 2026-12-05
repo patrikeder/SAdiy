@@ -14,7 +14,7 @@ The folder is `$SADIY_CONFIG_DIR`, else `$XDG_CONFIG_HOME/sadiy`, else `~/.confi
 Layout (format 1; unknown keys are ignored so a newer file still loads):
     {"format": 1,
      "sweep": {"start_hz", "stop_hz", "points", "averages", "atten_db", "auto_atten", "image_reject",
-               "vbw_hz"},
+               "vbw_hz", "fft"},
      "display": {"ref_dbm", "db_per_div", "trace_mode"},
      "connection": {"host", "pub_port", "rep_port", "ssh_user"}}   # only in the user's default.json
 A value that is missing keeps the as-delivered one; a value of the wrong type or out of range is reported in
@@ -73,6 +73,7 @@ def to_dict(settings: core.SaSettings, trace_mode: str, connection: Optional[Con
             "auto_atten": bool(settings.auto_atten),
             "image_reject": bool(settings.image_reject),
             "vbw_hz": float(settings.vbw_hz),
+            "fft": bool(settings.fft),
         },
         "display": {"ref_dbm": float(settings.ref_dbm), "db_per_div": float(settings.db_per_div),
                     "trace_mode": trace_mode},
@@ -144,7 +145,7 @@ def parse(d, limits: Optional[core.Limits] = None, base: Optional[core.SaSetting
         s.vbw_hz = min(max(vbw, 0.0), core.VBW_MAX_HZ)
         if s.vbw_hz != vbw:
             notes.append(f"VBW {vbw:g} Hz set to {s.vbw_hz:g} Hz")
-    for key in ("auto_atten", "image_reject"):
+    for key in ("auto_atten", "image_reject", "fft"):
         v = _flag(sweep, key, notes)
         if v is not None:
             setattr(s, key, v)

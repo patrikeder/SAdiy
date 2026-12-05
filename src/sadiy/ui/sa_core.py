@@ -104,6 +104,7 @@ class SaSettings:
     auto_atten: bool = True
     image_reject: bool = False
     vbw_hz: float = 0.0             # video bandwidth, 0 = off (`averages` decides)
+    fft: bool = False               # FFT mode for narrow point spacing (EBAZ4205, register map 2.4)
     ref_dbm: float = -20.0
     db_per_div: float = 10.0
 
@@ -145,6 +146,7 @@ class SaSettings:
             "averages": int(self.averages),
             "image_reject": bool(self.image_reject),
             "vbw_hz": float(self.vbw_hz),
+            "fft": bool(self.fft),
         }
 
     def apply_server(self, d: dict) -> None:
@@ -158,6 +160,8 @@ class SaSettings:
             self.auto_atten = bool(d["auto_atten"])
         if "image_reject" in d:
             self.image_reject = bool(d["image_reject"])
+        if "fft" in d:
+            self.fft = bool(d["fft"])
 
 
 def _hz(f: float) -> str:
@@ -172,8 +176,10 @@ def vbw_text(info: Optional[dict], asked_hz: float) -> str:
     `info` is None when the source does not report one; `asked_hz` is the setting (0 = off)."""
     if not info:
         return "VBW has no effect with this source" if asked_hz > 0 else ""
-    text = (f"VBW {_hz(info['effective_hz'])}, N {info['n_avg']}, {info['point_s'] * 1e3:.3g} ms/point, "
-            f"{info['sampling_s']:.3g} s sampling/sweep")
+    fft = info.get("mode") == "fft"
+    head = f"FFT {info['fft_size']}, RBW {_hz(info['rbw_hz'])}, " if fft else ""
+    text = (f"{head}VBW {_hz(info['effective_hz'])}, N {info['n_avg']}{' frames' if fft else ''}, "
+            f"{info['point_s'] * 1e3:.3g} ms/point, {info['sampling_s']:.3g} s sampling/sweep")
     limit = {"max": ". Limit: N is at its maximum, wider than asked",
              "min": ". Limit: one filter output, narrower than asked"}
     return text + limit.get(info.get("limit"), "")

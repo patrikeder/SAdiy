@@ -278,6 +278,15 @@ def test_flags_accumulate_over_a_hold_and_clear_without_flags(win):
 
 # ---------------------------------------------------------------- image rejection
 
+def test_fft_checkbox_goes_to_the_command_and_follows_the_server(win):
+    assert win.settings.to_command()["fft"] is False
+    win.fft_chk.setChecked(True)
+    assert win.settings.fft and win.settings.to_command()["fft"] is True
+    win.settings.apply_server({"fft": False})
+    win._refresh_controls()
+    assert not win.fft_chk.isChecked()
+
+
 def test_image_reject_checkbox_goes_to_the_command_and_the_info_line(win):
     assert win.settings.to_command()["image_reject"] is False
     win.img_chk.setChecked(True)

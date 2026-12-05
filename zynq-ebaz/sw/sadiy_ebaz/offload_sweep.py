@@ -13,11 +13,12 @@ from sadiy.core.freqplan import SweepPoint
 from sadiy.drivers.pe4302 import DEFAULT_WEIGHTS_DB, STEP_DB
 
 from . import ifpath
+from .fft_plan import FFT_R, FftPlan, full_scale_power, plan_fft
+from .ifconst import AUTO_R_MAX, CIC3_WIDTH, FULL_SCALE_STREAM, GRID_TOL_HZ, MIN_LEVEL_DBM
 from .platform import SweepOffload, TableEntry, att_pins_for, point_words, table_from_words
 
 log = logging.getLogger("sadiy.ebaz_pl")
 DEFAULT_STEPS = tuple(int(round(w / STEP_DB)) for w in DEFAULT_WEIGHTS_DB)
-GRID_TOL_HZ = 1.0                 # how exactly the points of a group have to be evenly spaced
 
 
 @dataclass(frozen=True)
@@ -221,17 +222,15 @@ class OffloadSweep:
             release()
 
 
-FULL_SCALE_STREAM = 32768        # peak of a full-scale tone in stream units ((code - 2048) << 4)
-MIN_LEVEL_DBM = -150.0           # what a point with a power sum of zero reads
 NO_PADS_CODE = 0x800             # the front end's data lines in a bitstream without ADC pads
-CIC3_WIDTH = 0.523               # full 3 dB width of the 3-stage CIC is this times fs / R
 AUTO_R_MIN = 8                   # about fs / 15 wide; the filter's first null (fs / R) stays below a 10.7 MHz IF
-AUTO_R_MAX = 1000                # 26 kHz at 50 MS/s: narrower, and the LO's frequency error (reference, FRAC
-                                 # rounding) can put the signal outside the filter; also 160 us per point at N_AVG 4
 SINGLE_POINT_R = 217
 VBW_FACTOR = 0.443               # video bandwidth of a boxcar sum of N filter outputs: about this * fs / (R * N)
                                  # (neighbouring CIC outputs are correlated, so it is approximate)
 MAX_VIDEO_N = 4095               # N_AVG register
+FFT_WINDOW_HZ = 1.5e6            # FFT mode: bins within [rf] if_hz +- this are used (every alias is 50 dB down there)
+FFT_MAX_STEP_HZ = 100e3          # FFT mode only up to this point spacing: with wider spacing an LO setting serves so few
+                                 # points that the swept mode is as fast or faster
 
 
 def vbw_count(vbw_hz: float, r: int, fs_hz: float) -> Tuple[int, Optional[str]]:
@@ -270,6 +269,11 @@ class IfSweep(OffloadSweep):
     inside a point group, one measured entry then takes that many neighbouring points at once. The surplus words of a
     group's last entry are dropped. Without groups nothing changes, and the core is back on one channel after a sweep.
 
+    `fft` switches the FFT mode on (map 2.4, `FEATURES.fft`): a sweep with a point spacing of at most FFT_MAX_STEP_HZ
+    then takes a block of bins at every LO setting (`fft_plan`) instead of one point; wider spacing, and a bitstream
+    without the mode, sweep as before. `n_avg` and `vbw_hz` then count frames. A number as `cic_r` gives the wanted
+    resolution bandwidth. `last_fft` is the plan of the last sweep (None: not FFT).
+
     `vbw_hz` (0 = off) sets the video bandwidth: the number of filter outputs summed per point then follows from
     it and from the filter in use (`vbw_count`) instead of from the caller's `n_avg`. `last_vbw` says what the
     last sweep used."""
@@ -279,7 +283,7 @@ class IfSweep(OffloadSweep):
     def __init__(self, offload, synth, atten_steps: Sequence[int] = DEFAULT_STEPS, active_high: bool = True, *,
                  if_hz: float, div: int = 2, phase: int = 1, cic_r="auto", skip: int = 4,
                  full_scale_dbm: float = 24.0, vbw_hz: float = 0.0, group_window_hz: float = 0.0, channels: int = 1,
-                 **kw) -> None:
+                 fft: bool = False, **kw) -> None:
         super().__init__(offload, synth, atten_steps, active_high, **kw)
         fs_hz = offload.clk_hz / div if 2 <= div <= 255 else 0.0
         if not fs_hz:
@@ -305,6 +309,13 @@ class IfSweep(OffloadSweep):
         self.if_response: Optional[Callable[[float], float]] = None
         self.last_groups: Optional[PointGroups] = None         # grouping of the last sweep (None: one point per LO)
         self._grouped: Optional[tuple] = None                  # (what it was made from, the grouping): see _group
+        self.fft_on = bool(fft)
+        self.last_fft: Optional[FftPlan] = None                # plan of the last sweep (None: swept mode)
+        self._fft_cache: Optional[tuple] = None                # (what it was made from, the plan): see _fft_plan
+        self._fft_words: List[np.ndarray] = []                 # decoded result words of a sweep in FFT mode, per table
+        self._logged_fft: Optional[tuple] = None               # its own: one pass of two may be swept (image reject)
+        if fft and not getattr(offload, "has_fft", False):
+            log.info("this bitstream has no FFT mode (register map 2.4): sweeping point by point")
         if group_window_hz and not getattr(offload, "point_group", False):
             log.info("this bitstream has no point groups (register map 2.1): one point per LO setting")
         self._setup = dict(nco_inc=ifpath.inc_for(if_hz, fs_hz), cic_skip=skip, adc_div=div, adc_phase=phase)
@@ -347,10 +358,28 @@ class IfSweep(OffloadSweep):
             self._grouped = (key, self._grouped[1])        # the newest point objects, as in `run_points`
         return self._grouped[1]
 
+    def _fft_plan(self, points: Sequence, step_hz: float) -> Optional[FftPlan]:
+        """The FFT plan of a sweep, or None: the swept mode serves it."""
+        if not (self.fft_on and getattr(self.offload, "has_fft", False)) or len(points) < 2:
+            return None
+        if step_hz > FFT_MAX_STEP_HZ + GRID_TOL_HZ:
+            return None
+        width = None if self.auto_r else CIC3_WIDTH * self.fs_hz / self.cic_r
+        key = (list(points), self.if_hz, width)
+        if self._fft_cache is None or self._fft_cache[0] != key:
+            logn_max = getattr(self.offload, "fft_logn_max", 12)
+            self._fft_cache = (key, plan_fft(points, self.if_hz, self.fs_hz, FFT_WINDOW_HZ, logn_max=logn_max,
+                                             width_hz=width))
+        else:
+            self._fft_cache = (key, self._fft_cache[1])        # the newest point objects, as in `run_points`
+        return self._fft_cache[1]
+
     def _table_key(self, points, att_pins: int) -> tuple:
-        return super()._table_key(points, att_pins) + (self.last_groups, self.last_channels)
+        return super()._table_key(points, att_pins) + (self.last_groups, self.last_channels, self.last_fft)
 
     def _build_plan(self, points: Sequence, att_pins: int) -> list:
+        if self.last_fft is not None:
+            return self._build_fft_plan(points, att_pins)
         g = self.last_groups
         if g is None:
             return super()._build_plan(points, att_pins)
@@ -379,8 +408,57 @@ class IfSweep(OffloadSweep):
             runs.append((n_words, table, keep if len(keep) < n_words else None))
         return runs
 
+    def _build_fft_plan(self, points: Sequence, att_pins: int) -> list:
+        """One measured entry per LO setting; every entry stores `n_bins` result words."""
+        fft = self.last_fft
+        words = point_words([points[c] for c in fft.centres], self.synth)
+        chunks = plan_chunks(words, getattr(self.offload, "max_entries", None),
+                             getattr(self.offload, "max_points", None), full=self.full, per_entry=fft.n_bins)
+        return [((stop - first) * fft.n_bins,
+                 table_from_words(words[first:stop], att_pins, full=self.full, skip_lock=self.skip_lock), None)
+                for first, stop in chunks]
+
+    def _run_fft(self, points: Sequence, atten_db: float, n_avg: int,
+                 fft: FftPlan) -> Tuple[List[float], List[bool], float]:
+        n = 1 << fft.logn
+        asked = self.vbw_hz if self.vbw_hz > 0 else 0.0
+        limit = None
+        if asked:                                   # a frame of n outputs counts like n outputs of the swept mode
+            n_avg, limit = vbw_count(asked, fft.r * n, self.fs_hz)
+        frames = max(1, n_avg)
+        shift = max(0, ifpath.shift_for(fft.r) - 1)
+        plan = (fft.logn, fft.n_bins, len(fft.centres))
+        if plan != self._logged_fft:
+            self._logged_fft = plan
+            log.info("AD9226: FFT mode, %d bins of %.4g kHz (resolution bandwidth %.4g kHz), %d LO settings for %d "
+                     "points", n, fft.df_hz / 1e3, fft.width_hz / 1e3, len(fft.centres), len(points))
+        self._fft_words = []
+        try:
+            _none, unlocked, atten_set = super().run_points(points, atten_db, frames)
+        finally:                                    # everything else on the IF path expects one result word per entry
+            self.offload.set_fft(None)
+        full = full_scale_power(fft.r, shift, frames)
+        levels = fft.levels(np.concatenate(self._fft_words), full, self.full_scale_dbm)
+        unlocked = fft.per_point(unlocked).tolist()
+        self.last_overrange = fft.per_point(self.last_overrange).tolist()
+        self._fft_words = []
+        if self.if_response is not None:
+            for k, p in enumerate(points):
+                offset = -fft.side * (p.f_rf_hz - points[fft.centres[fft.entry_of[k]]].f_rf_hz)
+                levels[k] -= self.if_response(offset)
+        sampling = len(fft.centres) * fft.entry_seconds(frames, self._setup["cic_skip"])
+        self.last_vbw = {"vbw_hz": asked, "effective_hz": VBW_FACTOR * self.fs_hz / (fft.r * n * frames),
+                         "n_avg": frames, "point_s": sampling / len(points), "sampling_s": sampling,
+                         "points": len(points), "channels": 1, "limit": limit, "rbw_hz": fft.width_hz, "mode": "fft",
+                         "fft_size": n, "lo_settings": len(fft.centres)}
+        return levels.tolist(), unlocked, atten_set
+
     def run_points(self, points: Sequence, atten_db: float, n_avg: int) -> Tuple[List[float], List[bool], float]:
         step = abs(points[1].f_rf_hz - points[0].f_rf_hz) if len(points) > 1 else 0.0
+        fft = self.last_fft = self._fft_plan(points, step)
+        if fft is not None:
+            self.last_groups, self.last_channels = None, 1
+            return self._run_fft(points, atten_db, n_avg, fft)
         if self.auto_r:
             self._use_r(auto_cic_r(step, self.fs_hz))
         g = self.last_groups = self._group(points)
@@ -422,7 +500,7 @@ class IfSweep(OffloadSweep):
         measured = sum((stop - first + n_ch - 1) // n_ch for first, stop in g.groups) if g else len(points)
         self.last_vbw = {"vbw_hz": asked, "effective_hz": VBW_FACTOR * self.fs_hz / (self.cic_r * n), "n_avg": n,
                          "point_s": point_s, "sampling_s": point_s * measured, "points": len(points),
-                         "channels": n_ch, "limit": limit, "rbw_hz": self.width_hz}
+                         "channels": n_ch, "limit": limit, "rbw_hz": self.width_hz, "mode": "swept"}
         return levels, unlocked, atten_set
 
     def check_adc(self) -> bool:
@@ -452,15 +530,26 @@ class IfSweep(OffloadSweep):
         return np.maximum(MIN_LEVEL_DBM, dbfs + self.full_scale_dbm)
 
     def _begin_sweep(self) -> None:
-        self.offload.configure_if(**self._setup)      # the self-test and the virtual spectrum rewrite these
         self.last_overrange = []
+        fft = self.last_fft
+        if fft is None:
+            self.offload.configure_if(**self._setup)  # the self-test and the virtual spectrum rewrite these
+            return
+        self.offload.configure_if(nco_inc=ifpath.inc_for(self.if_hz, self.fs_hz), cic_r=fft.r,
+                                  cic_shift=max(0, ifpath.shift_for(fft.r) - 1), cic_skip=self._setup["cic_skip"],
+                                  adc_div=self._setup["adc_div"], adc_phase=self._setup["adc_phase"])
+        self.offload.set_fft((fft.logn, fft.first_bin, fft.n_bins))
 
     def _levels(self, res) -> List[float]:
         self.last_overrange += list(res.overrange)
         words = np.asarray(res.sums, dtype=np.int64)            # `ifpath.decode` on all of them at once
         mantissa = (words & ((1 << ifpath.MANT_BITS) - 1)).astype(float)
         exponent = ((words >> ifpath.MANT_BITS) & 0x3F).astype(np.int32)   # ldexp takes a C int (32 bit board)
-        return self._dbm(np.ldexp(mantissa, exponent), res.n_avg).tolist()
+        power = np.ldexp(mantissa, exponent)
+        if self.last_fft is not None:               # words are bins, not points: converted when the sweep is complete
+            self._fft_words.append(power)
+            return []
+        return self._dbm(power, res.n_avg).tolist()
 
     def virtual(self, detector, cal):
         vs = super().virtual(detector, cal)

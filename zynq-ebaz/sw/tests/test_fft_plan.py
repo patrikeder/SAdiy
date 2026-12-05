@@ -4,12 +4,12 @@ import math
 import numpy as np
 import pytest
 from sadiy_ebaz import dspref, ifpath
-from sadiy_ebaz.fft_plan import FftPlan, droop, frames_for_vbw, full_scale_power, plan_fft
-from sadiy_ebaz.offload_sweep import FULL_SCALE_STREAM
+from sadiy_ebaz.fft_plan import FftPlan, droop, full_scale_power, plan_fft
+from sadiy_ebaz.ifconst import FULL_SCALE_STREAM
 
 from sadiy.core.freqplan import build_sweep
 
-FS, IF_HZ, W, PFD = 50e6, 30e6, 1.5e6, 25e6
+FS, IF_HZ, W, PFD = 50e6, 10.7e6, 1.5e6, 25e6
 FS_DBM = 24.0
 
 
@@ -94,9 +94,12 @@ def test_zero_words_read_the_floor_of_the_scale():
     assert set(plan.levels(np.zeros(plan.words), 1.0, FS_DBM).tolist()) == {-150.0}
 
 
-def test_time_and_frames():
+def test_time_of_an_entry():
     plan = plan_fft(sweep(100e6, 200e6, 4001), IF_HZ, FS, W)
     n, one = 512, 512 * 4 / FS + (2 * 512 * 9 + 512) / 100e6
     assert plan.entry_seconds(4, 4, 150e-6) == pytest.approx(150e-6 + 16 / FS + 4 * one + plan.n_bins / 100e6)
-    assert frames_for_vbw(1e3, 4, 9, FS) == math.ceil(0.443 * FS / (4 * n * 1e3))
-    assert frames_for_vbw(1e9, 4, 9, FS) == 1 and frames_for_vbw(1e-3, 4, 9, FS) == 4095
+
+
+def test_index_arrays_have_the_platforms_index_type():
+    plan = plan_fft(sweep(100e6, 104e6, 401), IF_HZ, FS, W)
+    assert {plan.entry_of.dtype, plan.start.dtype, plan.stop.dtype} == {np.dtype(np.intp)}      # 32 bit on the board

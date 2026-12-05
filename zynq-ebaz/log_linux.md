@@ -299,3 +299,8 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - `sw/sadiy_ebaz/fft_plan.py` with tests against `dspref.fft_mode_ref`; not used by the sweep yet. 1165 tests pass.
 - `test_ramp_test.py`: the fill test takes the smaller of table and result depth (map 2.4 has a result memory of 16384).
 - RTL's map 2.4 is built, not on main yet. Planned figures and the fall back for coarse spacing: `docs/vbw-tasks-L.md` L6.
+
+## 2026-12-06 L6 in the sweep (map 2.4), model only
+- `[ad9226] fft` (default false), `sweepd` set "fft", GUI "FFT for narrow steps"; used up to 100 kHz point spacing, else
+  the swept mode. Check script `sw/tools/pl_fft_check.py`. Not run on the board.
+- Constants shared by both modes moved to `sadiy_ebaz/ifconst.py`.
