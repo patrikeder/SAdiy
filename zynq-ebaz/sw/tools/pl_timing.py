@@ -83,7 +83,7 @@ def time_sweep(engine, points, atten_db: float, window_hz: float, sweeps: int) -
     g = offload.last_groups
     settings = len(g.groups) if g else len(points)
     n = offload.last_vbw["n_avg"]
-    sampling = len(points) * offload.last_vbw["point_s"]
+    sampling = offload.last_vbw["sampling_s"]                    # less than points * time with parallel channels
     waits = settings * (_reg(core, "T_MIN_US") + _reg(core, "T_SETTLE_US")) * 1e-6
     hw, read = total["hw"] / sweeps, total["read"] / sweeps
     return {"points": len(points), "settings": settings, "tables": total["runs"] // sweeps, "r": offload.cic_r, "n": n,
@@ -105,7 +105,8 @@ def check_sizes(engine, cfg, f_hz: float, atten_db: float, window_hz: float, swe
                 sizes: Sequence = SIZES, averages: Sequence[int] = AVERAGES) -> None:
     core = engine.offload.offload
     out(f"timing registers: T_MIN_US {_reg(core, 'T_MIN_US')}, T_SETTLE_US {_reg(core, 'T_SETTLE_US')}, "
-        f"SPI_DIV {_reg(core, 'SPI_DIV')}; times in ms per sweep")
+        f"SPI_DIV {_reg(core, 'SPI_DIV')}; down-converter channels in grouped sweeps: {engine.offload.usable_channels()}; "
+        "times in ms per sweep")
     for label, window in (("one LO setting per point", 0.0), (f"point groups +-{window_hz / 1e6:g} MHz", window_hz)):
         out(f"1. {label}")
         _header(out)

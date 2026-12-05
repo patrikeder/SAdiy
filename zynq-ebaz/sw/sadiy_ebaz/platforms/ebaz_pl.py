@@ -211,7 +211,8 @@ def engine_on(plat: EbazPlPlatform, cfg: dict, *, sleep: Callable[[float], None]
                           cic_r=adc.get("cic_r", "auto"), skip=int(adc.get("skip", 4)),
                           full_scale_dbm=float(adc.get("full_scale_dbm", 24.0)),
                           vbw_hz=float(adc.get("vbw_hz", 0.0)),
-                          group_window_hz=float(adc.get("group_window_hz", 0.0)))
+                          group_window_hz=float(adc.get("group_window_hz", 0.0)),
+                          channels=int(adc.get("channels", 1)))
         det = Detector.from_level_config(adc)
         cal = Cal(default_gain_db=float(adc.get("chain_gain_db", 0.0)))
         log.info("AD9226: %.3g MS/s, IF %.4g MHz, CIC R %s", offload.fs_hz / 1e6, offload.if_hz / 1e6,

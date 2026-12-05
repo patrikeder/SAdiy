@@ -74,6 +74,14 @@ class RegOffload:
         self.point_group = bool(_fld("FEATURES", "point_group").get(self._rd(_off("FEATURES"))))
         cap = REGS["FEATURES"].fields.get("capture")            # raw ADC capture buffer (map 2.2)
         self.has_capture = bool(cap and cap.get(self._rd(_off("FEATURES"))))
+        # parallel down-converter channels of the IF path (map 2.3); 1 = a bitstream without them
+        feat = REGS["FEATURES"].fields.get("channels")
+        self.channels = 1
+        if feat and "DDC" in REGS and feat.get(self._rd(_off("FEATURES"))):
+            self.channels = max(1, _fld("DDC", "k").get(self._rd(_off("DDC"))))
+        self.n_ch = 1                     # channels running now: result words per measured entry
+        if self.channels > 1:
+            self.set_channels(1)          # whatever an interrupted program left behind
         self.table_dirty = False          # the table holds something else than the last `upload` (see send_words)
         self.last_sweep_s = 0.0           # last `run`: start write until done is seen (hardware time + poll granularity)
         self.last_read_s = 0.0            # last `run`: reading the results back (register accesses of the host)
@@ -191,10 +199,22 @@ class RegOffload:
             self._sleep(min(self._poll_s, 0.0005))
 
     # ---- IF path on the ADC front end (rtl-spec.md sections 8c, 8d) ----------------------------------------------
+    def set_channels(self, n_ch: int, ch_step: int = 0) -> None:
+        """Down-converter channels that run at every measured entry (map 2.3): channel c measures at the entry's NCO
+        increment + c * `ch_step`, and the entry stores `n_ch` result words. Only while idle. Every other user of the IF
+        path expects one word per entry, so set 1 again after a sweep."""
+        if not 1 <= n_ch <= self.channels:
+            raise ValueError(f"{n_ch} channels: this bitstream has {self.channels}")
+        if self.channels > 1:
+            self._wr(_off("DDC"), _fld("DDC", "n_ch").put(n_ch))
+            self._wr(_off("DDC_CH_STEP"), ch_step & 0xFFFF_FFFF)
+        self.n_ch = n_ch
+
     def configure_if(self, *, nco_inc: int, cic_r: int, cic_shift: int, cic_skip: int, adc_div: int = 2,
-                     adc_phase: int = 1, nco_step: int = 0) -> None:
+                     adc_phase: int = 1, nco_step: int = 0, n_ch: int = 1, ch_step: int = 0) -> None:
         """ADC clock on, capture from the pins, and the stream of the front end into the IF path. The NCO is `nco_inc`
         for the first point and every point with `nco_restart`, the others add `nco_step` (0: one fixed IF).
+        `n_ch` / `ch_step`: see `set_channels` (with `n_ch` channels, `nco_step` is the advance per entry).
         Writes every register this mode depends on, so it also undoes what the self-test or the virtual spectrum set.
         FE_CFG is only written when it differs (a running clock is left alone). Only while idle."""
         fe, d, cic = REGS["FE_CFG"].fields, REGS["DET_CFG"].fields, REGS["IF_CIC"].fields
@@ -205,6 +225,7 @@ class RegOffload:
         self._wr(_off("IF_NCO"), nco_inc)
         self._wr(_off("IF_NCO_STEP"), nco_step)
         self._wr(_off("IF_CIC"), cic["r"].put(cic_r) | cic["shift"].put(cic_shift) | cic["skip"].put(cic_skip))
+        self.set_channels(n_ch, ch_step)
 
     def stop_adc_clock(self) -> None:
         """FE_CFG.enable = 0: adc_clk pin low (a soft reset does not do this)."""
@@ -266,8 +287,8 @@ class RegOffload:
         if len(entries) > self.max_entries:
             raise ValueError(f"{len(entries)} table entries, the core holds {self.max_entries}")
         n_measure = sum(1 for e in entries if e.measure)
-        if n_measure > self.max_points:
-            raise ValueError(f"{n_measure} measured points, the core stores {self.max_points}")
+        if n_measure * self.n_ch > self.max_points:
+            raise ValueError(f"{n_measure * self.n_ch} measured points, the core stores {self.max_points}")
         self._wr(_off("TABLE_ADDR"), 0)
         for e in entries:
             self._wr(_off("TABLE_W0"), e.w0())

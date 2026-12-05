@@ -235,7 +235,7 @@ def test_board_check_long_sweep(table_aw, tables):
     engine = engine_on(EbazPlPlatform(mix.m.read, mix.m.write, detector="ad9226", poll_s=0.0), cfg, sleep=lambda s: None)
     lines = []
     assert pl_group_check.run_depth(engine, cfg, f_hz=100e6, sweeps=1, out=lines.append) == 0
-    assert lines[0] == f"core: sweep table {1 << table_aw} entries, result memory 4096 points"
+    assert lines[0] == f"core: sweep table {1 << table_aw} entries, result memory {1 << mix.m.result_aw} points"
     assert lines[1].startswith(f"4001 points, 100 MHz, no groups: {tables} table{'s' if tables > 1 else ''} per sweep")
     assert "0 unlocked" in lines[1] and lines[2].startswith("at the signal   100.0") and lines[3].startswith("strongest point ")
     # the model's mixer has no filter: the signal, its image (IF 10.7 MHz) and the aliases of 50 MS/s all respond

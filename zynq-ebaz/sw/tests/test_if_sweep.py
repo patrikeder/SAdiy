@@ -246,7 +246,7 @@ def test_the_run_timeout_covers_the_largest_n():
 
 def test_sweepd_sets_vbw_and_reports_it():
     cfg = config.load()
-    cfg["ad9226"] = {**cfg["ad9226"], **AD, "vbw_hz": 40e3}
+    cfg["ad9226"] = {**cfg["ad9226"], **AD, "vbw_hz": 40e3, "channels": 1}      # one point sampled at a time
     engine = engine_on(platform(model()), cfg, sleep=lambda s: None)
     d = Sweepd(cfg, engine)
     assert d.settings["vbw_hz"] == 40e3 and d.apply({"cmd": "status"})["vbw"] == {"available": True, "last": None}

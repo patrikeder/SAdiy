@@ -360,7 +360,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--base", type=lambda s: int(s, 0), default=DEFAULT_BASE, help="DET_TEST.base (0..0xFFFF)")
     ap.add_argument("--sweeps", type=int, default=DEFAULT_SWEEPS,
                     help="checked sweeps per run, each with another base (a poison sweep comes first; from 3 the last repeats the first)")
-    ap.add_argument("--fill", action="store_true", help="use as many points as the table and result memory hold (4096)")
+    ap.add_argument("--fill", action="store_true", help="use as many points as the table and result memory hold")
     ap.add_argument("--t-min", type=int, default=20, help="T_MIN_US during the test (restored afterwards)")
     ap.add_argument("--t-settle", type=int, default=20, help="T_SETTLE_US during the test (restored afterwards)")
     ap.add_argument("-v", "--verbose", action="store_true", help="list every check, not one line per sweep")
