@@ -17,12 +17,16 @@ States: open / in work / done / blocked.
 - Limit found: `sweepd` answers commands only between sweeps, so with large `N` Stop and settings wait for the
   sweep end and the GUI may show "no reply" (warning in the log above 5 s per sweep). Not changed.
 
-## L2 Time per point (state: in work: script done, run on the board open)
+## L2 Time per point (state: done)
 - Script in `sw/tools/`: sweep time against points, `N`, `cic_r` and the `T_*` registers; separate retune / lock /
   settle from sampling and from Python overhead. Result in `docs/ebaz-pl-measurements.md`.
 
 - Script `sw/tools/pl_timing.py [--mhz 100]` (2026-12-05, tested on the PL model): sweep times split into PL, read back,
   Python, sampling and fixed waits; effect of `N`; level after LO jumps with shorter `T_MIN_US` / `T_SETTLE_US`.
+- Board run (user, 2026-12-05): fixed waits are 70 to 84 % of an ungrouped sweep; a steady signal reads the same down to
+  50 / 10 us; sampling dominates only with the narrow filter. Numbers and limits in `docs/ebaz-pl-measurements.md`.
+- 2026-12-05 (user's yes): default waits 100 / 50 us (`[sweep] min_wait_s`, new, and `settle_s`); board check open.
+  Open, not started: Python time per point.
 
 ## L3 Several points per LO step (state: done)
 - Planner: LO at the centre of a group of `m` points inside an IF window (config, start with +-1.5 MHz). With

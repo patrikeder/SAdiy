@@ -2,7 +2,7 @@
 """Where the time of a PL sweep goes (task L2, docs/vbw-tasks-L.md). Runs ON the EBAZ4205 as root with sweepd stopped:
 
   cd ~/sadiy && ./stop.sh; ./fpga.sh && . ./env.sh && sudo env PYTHONPATH="$PYTHONPATH" \\
-      python3 zynq-ebaz/sw/tools/pl_timing.py --mhz 100          # without --mhz: no part 3
+      python3 zynq-ebaz/sw/tools/pl_timing.py --mhz 100          # without --mhz: no part 3; --cic-r 23: wide filter
 
 1. Sweeps of several sizes, with and without point groups: wall time, time in the PL, time reading the results back and
    the rest (Python). From the registers: the sampling time and the fixed waits (T_MIN_US + T_SETTLE_US per LO
@@ -29,7 +29,7 @@ from sadiy_ebaz.regmap_toml import REGS  # noqa: E402
 
 SIZES = ((4e6, 401), (100e6, 401), (450e6, 401), (100e6, 4001))      # (span, points) of part 1
 AVERAGES = (1, 4, 16, 64)                                            # part 2, on 100 MHz / 401
-WAITS = ((200, 200), (200, 100), (200, 50), (200, 10), (100, 50), (50, 10))  # part 3: (T_MIN_US, T_SETTLE_US)
+WAITS = ((200, 500), (200, 200), (200, 100), (200, 50), (200, 10), (100, 50), (50, 10))  # part 3: (T_MIN_US, T_SETTLE_US)
 JUMPS_HZ = (25e3, 5e6, 50e6, 300e6)                                  # LO jump before each reading of part 3
 JUMP_READS = 20
 SETTLE_CIC_R = 217                                                   # about 120 kHz wide: the signal need not be exact
@@ -133,7 +133,7 @@ def jump_points(cfg, f_hz: float, jump_hz: float, reads: int):
 
 
 def check_waits(engine, cfg, f_hz: float, atten_db: float, sweeps: int, out=print, waits: Sequence = WAITS,
-                jumps: Sequence[float] = JUMPS_HZ, reads: int = JUMP_READS) -> List[dict]:
+                jumps: Sequence[float] = JUMPS_HZ, reads: int = JUMP_READS, settle_r: int = SETTLE_CIC_R) -> List[dict]:
     offload = engine.offload
     core = offload.offload
     configured = (_reg(core, "T_MIN_US"), _reg(core, "T_SETTLE_US"))
@@ -141,8 +141,8 @@ def check_waits(engine, cfg, f_hz: float, atten_db: float, sweeps: int, out=prin
     rows: List[dict] = []
     try:
         offload.auto_r, offload.group_window_hz = False, 0.0
-        offload._use_r(SETTLE_CIC_R)
-        out(f"3. the signal read after an LO jump (CIC R {SETTLE_CIC_R}); level against T_MIN_US {configured[0]}, "
+        offload._use_r(settle_r)
+        out(f"3. the signal read after an LO jump (CIC R {settle_r}); level against T_MIN_US {configured[0]}, "
             f"T_SETTLE_US {configured[1]}")
         out("     jump   T_MIN  T_SETTLE      level     change  worst reading  unlocked")
         for jump in jumps:
@@ -187,7 +187,7 @@ def run_timing(engine, cfg, *, f_hz: Optional[float], atten_db: float = 0.0, swe
             out("3. skipped: no signal given (--mhz)")
         else:
             check_waits(engine, cfg, f_hz, atten_db, sweeps, out,
-                        **{k: kw[k] for k in ("waits", "jumps", "reads") if k in kw})
+                        **{k: kw[k] for k in ("waits", "jumps", "reads", "settle_r") if k in kw})
     finally:
         offload.group_window_hz, offload.vbw_hz = window, vbw
     return 0
@@ -198,6 +198,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--mhz", type=float, help="frequency of a steady signal at the input (needed for part 3)")
     ap.add_argument("--atten", type=float, default=0.0, help="PE4302 attenuation in dB (default 0)")
     ap.add_argument("--sweeps", type=int, default=3, help="sweeps averaged per figure (default 3)")
+    ap.add_argument("--cic-r", type=int, default=SETTLE_CIC_R,
+                    help=f"CIC decimation of part 3 (default {SETTLE_CIC_R}; 23 is what a 450 MHz span uses)")
     ap.add_argument("--config", help="TOML file merged over config/default.toml")
     args = ap.parse_args(argv)
 
@@ -207,7 +209,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     engine = build_engine(cfg)
     try:
         return run_timing(engine, cfg, f_hz=None if args.mhz is None else args.mhz * 1e6, atten_db=args.atten,
-                          sweeps=max(1, args.sweeps))
+                          sweeps=max(1, args.sweeps), settle_r=args.cic_r)
     finally:
         engine.safe_state()
 

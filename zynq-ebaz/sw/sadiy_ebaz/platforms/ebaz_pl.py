@@ -200,9 +200,10 @@ def engine_on(plat: EbazPlPlatform, cfg: dict, *, sleep: Callable[[float], None]
     atten = PE4302(plat.atten_port(), att["weights_db"], active_high)
     steps = [int(round(w / STEP_DB)) for w in att["weights_db"]]
     sw = cfg["sweep"]
-    # the PL does the settling: its T_SETTLE_US register follows [sweep] settle_s
-    settle_us = max(1, int(round(float(sw.get("settle_s", 0.0005)) * 1e6)))
-    plat.offload()._wr(REGS["T_SETTLE_US"].offset, settle_us)
+    # the PL does the waiting: T_MIN_US follows [sweep] min_wait_s, T_SETTLE_US follows settle_s. A config without them
+    # gets the register map's reset values (200 and 500 us)
+    for name, key, default_s in (("T_MIN_US", "min_wait_s", 0.0002), ("T_SETTLE_US", "settle_s", 0.0005)):
+        plat.offload()._wr(REGS[name].offset, max(1, int(round(float(sw.get(key, default_s)) * 1e6))))
     if plat.detector_kind == "ad9226":
         adc = cfg.get("ad9226", {})
         offload = IfSweep(plat.offload(), synth, steps, active_high, atten=None, if_hz=float(rf["if_hz"]),

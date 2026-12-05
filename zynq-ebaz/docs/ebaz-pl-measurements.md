@@ -10,6 +10,43 @@ The `adc` stage and the `PIN_STATE.pe_*` readings below belong to maps 1.1 to 1.
 The 2026-11-23 entry is map 1.3 (`VERSION` 0x00010003, stage `fe`). Everything below the 2026-11-16 entry was measured with register map 1.0. The 2026-11-16 entry is map 1.2
 (`VERSION` 0x00010002): `lock`, `adc` and `if` have run; `owner`, `ce` and `ctrl` have not been repeated on map 1.2.
 
+## 2026-12-05 time per point (L2)
+
+Setup: user run on the board, register map 2.2 (software 870aab4 plus `sw/tools/pl_timing.py --mhz 100`), 100 MHz source
+reading -10.7 dBm, `T_MIN_US` 200, `T_SETTLE_US` 500, `SPI_DIV` 5, 3 sweeps per figure, skip 4. Times in ms per sweep.
+"Waits" is `T_MIN_US + T_SETTLE_US` per LO setting; "rest of PL" is lock wait, SPI words and polling.
+
+| Span, points | LO settings | CIC R | Total | PL | Read | Python | Sampling | Waits | Rest of PL |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 MHz, 401 | 401 | 1000 | 398.7 | 367.6 | 2.7 | 28.5 | 64.2 | 280.7 | 22.7 |
+| 100 MHz, 401 | 401 | 105 | 341.1 | 310.0 | 2.7 | 28.4 | 6.7 | 280.7 | 22.5 |
+| 450 MHz, 401 | 401 | 23 | 334.9 | 304.6 | 2.8 | 27.5 | 1.5 | 280.7 | 22.4 |
+| 100 MHz, 4001 | 4001 | 1000 | 3969.3 | 3661.9 | 27.0 | 280.5 | 640.2 | 2800.7 | 221.0 |
+| 4 MHz, 401, grouped | 2 | 1000 | 102.0 | 66.9 | 2.7 | 32.3 | 64.2 | 1.4 | 1.4 |
+| 100 MHz, 401, grouped | 31 | 105 | 65.5 | 30.6 | 2.7 | 32.2 | 6.7 | 21.7 | 2.2 |
+| 450 MHz, 401, grouped | 134 | 23 | 139.0 | 103.6 | 2.8 | 32.6 | 1.5 | 93.8 | 8.3 |
+| 100 MHz, 4001, grouped | 34 | 1000 | 1018.5 | 667.5 | 27.0 | 324.1 | 640.2 | 23.8 | 3.5 |
+
+Filter outputs summed per point (100 MHz, 401 points, one LO setting per point): `N` 1, 4, 16, 64 gave 338.1, 351.6,
+361.9, 406.8 ms. Python was 28 to 43 ms in these rows, so differences of about 10 ms in the total are scatter.
+
+Level after an LO jump (CIC R 217): jumps of 25 kHz, 5, 50 and 300 MHz, each with `T_MIN_US` / `T_SETTLE_US` of 200/500,
+200/200, 200/100, 200/50, 200/10, 100/50 and 50/10. Mean level within 0.01 dB of 200/500 in every row, worst single
+reading 0.03 dB off, no point unlocked.
+
+Read from this:
+- Ungrouped, the fixed waits are 70 to 84 % of the sweep. Grouped, they matter where many LO settings remain (450 MHz).
+- Sampling dominates only with the narrow filter (4 MHz span, or 4001 points): 63 % when grouped; at 100 and 450 MHz
+  with 401 points it is 10 % or less.
+- Python takes about 70 to 80 us per point; at 100 MHz / 401 grouped that is half of the sweep.
+- Shorter waits do not change the level of a steady signal at the tested settings.
+
+Limits: one signal frequency (so every jump ends at the same LO setting), a strong signal, 0 dB attenuation, no
+attenuator change, noise floor and spurs after a jump not looked at. At CIC R 217 the 4 skipped filter outputs add about
+17 us after `T_SETTLE_US`; at R 23 they add only 2 us, so 50/10 is not shown to be enough for wide spans. 100/50 waits
+150 us before the skip, more than 50/10 plus the skip (77 us) did here. The run itself changed nothing; the defaults were set to 100 / 50 afterwards (`[sweep] min_wait_s`, `settle_s`), not
+yet checked on the board (`pl_timing.py --mhz 100 --cic-r 23`).
+
 ## 2026-12-05 map 2.2: capture buffer and 8192-entry table
 
 Setup: user at the board, software commit 870aab4, 2.2 bitstream with ADC pads (md5 db40273a...), 100 MHz source,

@@ -3,27 +3,18 @@
 Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Replace this file at the next handover.
 
 ## Where things are
-- Register map 2.2 works on the board. The L2 script and this handover are committed and on main.
+- Register map 2.2 works on the board. L2 is measured and recorded; the default waits are 100 / 50 us since then.
 - Work in `/media/patrik/Workspaces/uC/SAdiy-linux` (branch `linux`); the main checkout only gets `--no-ff` merges.
-  R (RTL) works in `../SAdiy-rtl`; find that session with ListAgents (was `sadiy-99`).
+  The partner session is called **RTL** (formerly "R") and works in `../SAdiy-rtl`; find it with ListAgents.
 - Tests: 1122 passed.
-- R reported uncommitted docs of its own (IIR dropped, 2.2 board record); check whether they are on main yet.
+- RTL's docs (IIR dropped, 2.2 board record, `handover-R.md`) are on main (73dcb33).
 - Commit, merge and push only on the user's word in this session (skill `lane-commit-merge-push`).
 
-## Next step: L2, waiting for the user's board run
-Copy one file; no deploy needed (the board runs the 870aab4 software with the 2.2 bitstream):
-
-    scp /media/patrik/Workspaces/uC/SAdiy-linux/zynq-ebaz/sw/tools/pl_timing.py petalinux@<ebaz-ip>:sadiy/zynq-ebaz/sw/tools/
-
-On the board, with the 100 MHz source connected:
-
-    cd ~/sadiy && ./stop.sh; ./fpga.sh && . ./env.sh
-    sudo env PYTHONPATH="$PYTHONPATH" python3 zynq-ebaz/sw/tools/pl_timing.py --mhz 100
-
-Then: evaluate the pasted output, record it in `docs/ebaz-pl-measurements.md`, close L2.
-- Expectation (not measured): the fixed waits (T_MIN_US 200 + T_SETTLE_US 500 per LO setting; `[sweep] settle_s`)
-  dominate an ungrouped sweep. Part 3 shows how short they can be.
-- The L2 figures feed the decision between parallel down-converters (R3) and FFT.
+## Next step: step 5, parallel down-converters (user, 2026-12-05)
+- The user chose R3 / L5 over the FFT. RTL integrates `ddc_bank` (R3); L5 is the software (`vbw-tasks-L.md`).
+- Board check open for the new waits (100 / 50 us): deploy, then `pl_timing.py --mhz 100 --cic-r 23` (the wide filter);
+  rows with longer waits must not read differently.
+- Not started: Python time per point (about 70 to 80 us).
 
 ## Decided
 - IIR video filter (R2 / L4) is dropped (2026-12-05). VBW stays the sum.
