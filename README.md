@@ -163,6 +163,7 @@ State 2026-12-05: all functions are in place and work on the EBAZ4205. **Calibra
 | VBW setting for the AD9226 sweep | works on the board (2026-12-05) |
 | Several points per LO setting (faster narrow-step sweeps) | works on the board: within 0.13 dB of one LO setting per point at 100 MHz, 2.4 to 5 times faster |
 | Raw ADC capture (map 2.2) and a sweep table of 8192 entries | works on the board: test ramp read back in order, a tone reads the same from the raw samples and the sweep, 4001 points in one table; the ADC's over-range pin not tested |
+| Four parallel down-converter channels (map 2.3, faster narrow-step sweeps) | built and passes simulation and tests; not run on the board |
 | Start / stop the sweep on the board from the GUI (over ssh) | tested on a PC against a fake board; not tried on the EBAZ4205 |
 | Level calibration | open: `chain_gain_db` set at 100 MHz only (about +-1 dB), flatness over frequency not established |
 | BeagleBone Black (backup) | bench mode only, tested on the fake backend; real sweeping not written, no detector |

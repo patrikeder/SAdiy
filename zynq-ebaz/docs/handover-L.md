@@ -3,17 +3,18 @@
 Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Replace this file at the next handover.
 
 ## Where things are
-- Register map 2.2 works on the board. L2 is measured and recorded; the default waits are 100 / 50 us since then.
+- Register map 2.2 works on the board; 2.3 is on main and not run on it. L2 is measured and recorded; the default waits are 100 / 50 us since then.
 - Work in `/media/patrik/Workspaces/uC/SAdiy-linux` (branch `linux`); the main checkout only gets `--no-ff` merges.
   The partner session is called **RTL** (formerly "R") and works in `../SAdiy-rtl`; find it with ListAgents.
-- Tests: 1122 passed.
+- Tests: 1143 passed.
 - RTL's docs (IIR dropped, 2.2 board record, `handover-R.md`) are on main (73dcb33).
 - Commit, merge and push only on the user's word in this session (skill `lane-commit-merge-push`).
 
 ## Next step: step 5, parallel down-converters (user, 2026-12-05)
 - The user chose R3 / L5 over the FFT. RTL integrates `ddc_bank` (R3); L5 is the software (`vbw-tasks-L.md`).
 - The new waits (100 / 50 us) passed on the board, also with the wide filter (CIC R 23).
-- Waiting for RTL's register names for R3 (asked by message).
+- R3 (map 2.3, 4 channels) and L5 are on main. Main's `build/fpga/` holds the 2.3 bitstream (md5 `a3374007...`).
+  Open: deploy and board check `sw/tools/pl_channel_check.py --mhz 100`, then `pl_timing.py --mhz 100`; record both.
 - Not started: Python time per point (about 70 to 80 us).
 
 ## Decided

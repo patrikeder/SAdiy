@@ -65,7 +65,8 @@ def group_points(points: Sequence, if_hz: float, window_hz: float,
 
 
 def plan_chunks(words_per_point: Sequence[Sequence[int]], max_entries: Optional[int], max_points: Optional[int],
-                *, full: bool = False, sizes: Optional[Sequence[int]] = None) -> List[Tuple[int, int]]:
+                *, full: bool = False, sizes: Optional[Sequence[int]] = None,
+                per_entry: int = 1) -> List[Tuple[int, int]]:
     """Split a sweep into runs that each fit the core: (first, stop) point index pairs, in order, no gaps.
 
     A run is a table of whole points. Its first point carries every register word (the table of a run does not
@@ -73,8 +74,9 @@ def plan_chunks(words_per_point: Sequence[Sequence[int]], max_entries: Optional[
     most `max_entries` entries and `max_points` points (None = no limit). Raises ValueError when one point alone
     does not fit.
 
-    With `sizes`, `words_per_point[k]` are the words of the group k of `sizes[k]` points (one LO setting, one
-    more entry per further point): a group is not split, and the pairs are group indices."""
+    With `sizes`, `words_per_point[k]` are the words of the group k of `sizes[k]` measured entries (one LO setting,
+    one more table entry per further one): a group is not split, and the pairs are group indices. `per_entry` result
+    words are stored by every measured entry (parallel channels); `max_points` limits the result words."""
     chunks: List[Tuple[int, int]] = []
     start, entries, last, points = 0, 0, {}, 0
     for k, words in enumerate(words_per_point):
@@ -88,9 +90,9 @@ def plan_chunks(words_per_point: Sequence[Sequence[int]], max_entries: Optional[
                     seen[reg] = word
                     n += 1
             fits = (max_entries is None or entries + n <= max_entries) and \
-                   (max_points is None or points + size <= max_points)
+                   (max_points is None or points + size * per_entry <= max_points)
             if fits:
-                last, entries, points = seen, entries + n, points + size
+                last, entries, points = seen, entries + n, points + size * per_entry
                 break
             if attempt or k == start:       # a new run would not help: this point alone is too big
                 raise ValueError(f"point {k} needs {n} table entries, the core holds {max_entries}")
@@ -117,7 +119,8 @@ class OffloadSweep:
         self.uploads = 0                 # how often a table was sent (for tests and logging)
         self._key: Optional[tuple] = None          # the table of the whole sweep is the one in the core
         self._plan_key: Optional[tuple] = None
-        self._plan: List[Tuple[int, List[TableEntry]]] = []   # (points, table) per run of the sweep
+        # per run of the sweep: (result words, table, indices of the words that are points; None = all of them)
+        self._plan: List[Tuple[int, List[TableEntry], Optional[List[int]]]] = []
         self.chunks = 0                            # runs of the last sweep (1 = the sweep fitted the core)
 
     def code_for(self, db: float) -> int:
@@ -129,12 +132,12 @@ class OffloadSweep:
         return (list(points), att_pins, s.outputs, getattr(s, "cp_index", None), getattr(s, "low_spur", None),
                 getattr(s, "band_select_div", None), getattr(s, "mod_max", None), self.full, self.skip_lock)
 
-    def _build_plan(self, points: Sequence, att_pins: int) -> List[Tuple[int, List[TableEntry]]]:
+    def _build_plan(self, points: Sequence, att_pins: int) -> list:
         words = point_words(points, self.synth)
         chunks = plan_chunks(words, getattr(self.offload, "max_entries", None),
                              getattr(self.offload, "max_points", None), full=self.full)
-        return [(stop - first, table_from_words(words[first:stop], att_pins, full=self.full, skip_lock=self.skip_lock))
-                for first, stop in chunks]
+        return [(stop - first, table_from_words(words[first:stop], att_pins, full=self.full, skip_lock=self.skip_lock),
+                 None) for first, stop in chunks]
 
     def run_points(self, points: Sequence, atten_db: float, n_avg: int) -> Tuple[List[float], List[bool], float]:
         """Returns (volts per point, unlocked per point, attenuation set in dB). A sweep that does not fit the
@@ -154,17 +157,20 @@ class OffloadSweep:
         unlocked: List[bool] = []
         self._begin_sweep()
         self.chunks = len(self._plan)
-        for n_points, table in self._plan:
+        for n_words, table, keep in self._plan:
             if len(self._plan) > 1 or key != self._key:
                 self._key = None
                 self.offload.upload(table)
                 self._key = key if len(self._plan) == 1 else None
                 self.uploads += 1
             res = self.offload.run(n_avg)
-            if res.aborted or len(res.sums) != n_points:
+            if res.aborted or len(res.sums) != n_words:
                 self._key = None
                 raise RuntimeError(f"offloaded sweep incomplete: {len(volts) + len(res.sums)} of {len(points)} points"
                                    f"{', aborted' if res.aborted else ''}")
+            if keep is not None:
+                res = replace(res, sums=[res.sums[i] for i in keep], unlocked=[res.unlocked[i] for i in keep],
+                              overrange=[res.overrange[i] for i in keep] if res.overrange else [])
             volts += self._levels(res)
             unlocked += list(res.unlocked)
         return volts, unlocked, code * STEP_DB
@@ -251,6 +257,10 @@ class IfSweep(OffloadSweep):
     waits for the synthesiser. `if_response(offset_hz) -> dB` is the hook for the chain's level against the IF offset
     (None = flat; the values have to come from a calibration).
 
+    `channels` (1 = off) is the most parallel down-converter channels to use when the bitstream has them (map 2.3):
+    inside a point group, one measured entry then takes that many neighbouring points at once. The surplus words of a
+    group's last entry are dropped. Without groups nothing changes, and the core is back on one channel after a sweep.
+
     `vbw_hz` (0 = off) sets the video bandwidth: the number of filter outputs summed per point then follows from
     it and from the filter in use (`vbw_count`) instead of from the caller's `n_avg`. `last_vbw` says what the
     last sweep used."""
@@ -259,7 +269,8 @@ class IfSweep(OffloadSweep):
 
     def __init__(self, offload, synth, atten_steps: Sequence[int] = DEFAULT_STEPS, active_high: bool = True, *,
                  if_hz: float, div: int = 2, phase: int = 1, cic_r="auto", skip: int = 4,
-                 full_scale_dbm: float = 24.0, vbw_hz: float = 0.0, group_window_hz: float = 0.0, **kw) -> None:
+                 full_scale_dbm: float = 24.0, vbw_hz: float = 0.0, group_window_hz: float = 0.0, channels: int = 1,
+                 **kw) -> None:
         super().__init__(offload, synth, atten_steps, active_high, **kw)
         fs_hz = offload.clk_hz / div if 2 <= div <= 255 else 0.0
         if not fs_hz:
@@ -276,6 +287,10 @@ class IfSweep(OffloadSweep):
         if not 0 <= group_window_hz < min(if_hz, fs_hz / 2 - if_hz):
             raise ValueError(f"[ad9226] group_window_hz = {group_window_hz:g}: 0 (off) or below both the IF and half the "
                              "sample rate minus the IF")
+        if not 1 <= channels <= 15:
+            raise ValueError(f"[ad9226] channels = {channels}: 1 (off) .. 15")
+        self.max_channels = int(channels)
+        self.last_channels = 1                     # channels of the last sweep
         self.if_hz, self.fs_hz, self.full_scale_dbm = float(if_hz), fs_hz, float(full_scale_dbm)
         self.group_window_hz = float(group_window_hz)
         self.if_response: Optional[Callable[[float], float]] = None
@@ -300,18 +315,26 @@ class IfSweep(OffloadSweep):
         self._setup.update(cic_r=r, cic_shift=self.shift)
         self._p_full = ifpath.tone_power(FULL_SCALE_STREAM, r, self.shift)
 
+    def usable_channels(self) -> int:
+        """Channels a grouped sweep may use: the setting, limited to what the bitstream has."""
+        return min(self.max_channels, getattr(self.offload, "channels", 1))
+
     def _group(self, points: Sequence) -> Optional[PointGroups]:
         if not getattr(self.offload, "point_group", False):
             return None
         # a group has to fit one table: up to six words for its first point and one entry per further point
         limits = [x for x in (getattr(self.offload, "max_points", None),
                               (getattr(self.offload, "max_entries", None) or 0) - 5) if x and x > 0]
-        return group_points(points, self.if_hz, self.group_window_hz, min(limits) if limits else None)
+        size = min(limits) if limits else None
+        k = self.usable_channels()
+        if size and size >= k:
+            size -= size % k            # the last entry's surplus words need room too
+        return group_points(points, self.if_hz, self.group_window_hz, size)
 
     def _table_key(self, points, att_pins: int) -> tuple:
-        return super()._table_key(points, att_pins) + (self.last_groups,)
+        return super()._table_key(points, att_pins) + (self.last_groups, self.last_channels)
 
-    def _build_plan(self, points: Sequence, att_pins: int) -> List[Tuple[int, List[TableEntry]]]:
+    def _build_plan(self, points: Sequence, att_pins: int) -> list:
         g = self.last_groups
         if g is None:
             return super()._build_plan(points, att_pins)
@@ -320,20 +343,24 @@ class IfSweep(OffloadSweep):
             f_rf = points[first].f_rf_hz
             leads.append(SweepPoint(f_rf, g.lo_hz(f_rf), self.synth.plan(g.lo_hz(f_rf))))
         words = point_words(leads, self.synth)
-        sizes = [stop - first for first, stop in g.groups]
+        n_ch = self.last_channels
+        sizes = [(stop - first + n_ch - 1) // n_ch for first, stop in g.groups]        # measured entries per group
         chunks = plan_chunks(words, getattr(self.offload, "max_entries", None),
-                             getattr(self.offload, "max_points", None), full=self.full, sizes=sizes)
+                             getattr(self.offload, "max_points", None), full=self.full, sizes=sizes, per_entry=n_ch)
         runs = []
         for first, stop in chunks:
-            table, k = [], first
+            table, k, keep, n_words = [], first, [], 0
             for entry in table_from_words(words[first:stop], att_pins, full=self.full, skip_lock=self.skip_lock):
                 if not entry.measure:
                     table.append(entry)
                     continue
                 table.append(replace(entry, nco_restart=True))      # every group starts at the same IF
                 table += [TableEntry(word=0, measure=True, no_wait=True)] * (sizes[k] - 1)
+                start, end = g.groups[k]
+                keep += range(n_words, n_words + end - start)                           # words are in point order
+                n_words += sizes[k] * n_ch
                 k += 1
-            runs.append((sum(sizes[first:stop]), table))
+            runs.append((n_words, table, keep if len(keep) < n_words else None))
         return runs
 
     def run_points(self, points: Sequence, atten_db: float, n_avg: int) -> Tuple[List[float], List[bool], float]:
@@ -341,9 +368,13 @@ class IfSweep(OffloadSweep):
         if self.auto_r:
             self._use_r(auto_cic_r(step, self.fs_hz))
         g = self.last_groups = self._group(points)
+        n_ch = self.last_channels = min(self.usable_channels(), g.size) if g else 1
+        point_inc = ifpath.inc_for(g.step_hz, self.fs_hz) if g else 0
         self._setup.update(nco_inc=ifpath.inc_for(g.if0_hz if g else self.if_hz, self.fs_hz),
-                           nco_step=ifpath.inc_for(g.step_hz, self.fs_hz) if g else 0)
-        plan = (self.cic_r, round(step), g and (g.size, len(g.groups)))
+                           nco_step=(n_ch * point_inc) & 0xFFFF_FFFF)       # the advance per measured entry
+        if getattr(self.offload, "channels", 1) > 1:
+            self._setup.update(n_ch=n_ch, ch_step=point_inc if n_ch > 1 else 0)
+        plan = (self.cic_r, round(step), g and (g.size, len(g.groups), n_ch))
         if plan != self._logged:
             self._logged = plan
             log.info("AD9226: CIC R %d, resolution bandwidth %.4g kHz (point spacing %.4g kHz)%s", self.cic_r,
@@ -352,13 +383,18 @@ class IfSweep(OffloadSweep):
                      if step > 1.5 * self.width_hz else "")
             if g:
                 ends = sorted((g.if0_hz, g.if0_hz + (g.size - 1) * g.step_hz))
-                log.info("AD9226: up to %d points per LO setting (%d settings for %d points), IF %.4g to %.4g MHz",
-                         g.size, len(g.groups), len(points), ends[0] / 1e6, ends[1] / 1e6)
+                log.info("AD9226: up to %d points per LO setting (%d settings for %d points), IF %.4g to %.4g MHz%s",
+                         g.size, len(g.groups), len(points), ends[0] / 1e6, ends[1] / 1e6,
+                         f", {n_ch} channels in parallel" if n_ch > 1 else "")
         asked = self.vbw_hz if self.vbw_hz > 0 else 0.0
         limit = None
         if asked:
             n_avg, limit = vbw_count(asked, self.cic_r, self.fs_hz)      # after auto RBW: it depends on R
-        levels, unlocked, atten_set = super().run_points(points, atten_db, n_avg)
+        try:
+            levels, unlocked, atten_set = super().run_points(points, atten_db, n_avg)
+        finally:
+            if n_ch > 1:                # everything else on the IF path expects one result word per entry
+                self.offload.set_channels(1)
         if g:                       # the core never flags a point without a wait: the group's first point speaks
             for first, stop in g.groups:
                 unlocked[first:stop] = [unlocked[first]] * (stop - first)
@@ -367,9 +403,10 @@ class IfSweep(OffloadSweep):
                         levels[k] -= self.if_response(g.if0_hz + (k - first) * g.step_hz - self.if_hz)
         n = max(1, n_avg)
         point_s = (self._setup["cic_skip"] + n) * self.cic_r / self.fs_hz
+        measured = sum((stop - first + n_ch - 1) // n_ch for first, stop in g.groups) if g else len(points)
         self.last_vbw = {"vbw_hz": asked, "effective_hz": VBW_FACTOR * self.fs_hz / (self.cic_r * n), "n_avg": n,
-                         "point_s": point_s, "sampling_s": point_s * len(points), "limit": limit,
-                         "rbw_hz": self.width_hz}
+                         "point_s": point_s, "sampling_s": point_s * measured, "points": len(points),
+                         "channels": n_ch, "limit": limit, "rbw_hz": self.width_hz}
         return levels, unlocked, atten_set
 
     def check_adc(self) -> bool:

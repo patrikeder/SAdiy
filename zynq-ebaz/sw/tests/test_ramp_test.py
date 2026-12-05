@@ -191,7 +191,7 @@ def test_main_against_the_model_exits_zero(capsys):
 
 
 def test_main_exits_one_when_the_table_is_too_big(capsys):
-    assert rt.main(["--model", "--points", "5000"]) == 1
+    assert rt.main(["--model", "--points", str((1 << PlModel().result_aw) + 1)]) == 1       # one more than it holds
     assert "table can hold the test" in capsys.readouterr().out
 
 
@@ -339,4 +339,4 @@ def test_model_is_recognised_as_simulated():
 
 def test_main_fill_uses_the_whole_memory(capsys):
     assert rt.main(["--model", "--fill", "--sweeps", "2"]) == 0
-    assert "4096 points" in capsys.readouterr().out
+    assert f"{1 << PlModel().result_aw} points" in capsys.readouterr().out         # 4096 up to map 2.2, then 8192

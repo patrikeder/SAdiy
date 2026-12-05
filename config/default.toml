@@ -60,6 +60,8 @@ skip = 4                  # filter outputs dropped at the start of a point
 group_window_hz = 1.5e6   # several points per LO setting (register map 2.1): the IF moves within [rf] if_hz +- this and
                           # only the first point of a group waits for the synthesiser, so narrow-step sweeps are faster.
                           # 0 = off. The chain's level against the IF offset is not calibrated
+channels = 4              # parallel down-converter channels (register map 2.3): inside such a group, this many points
+                          # are measured at once, at most as many as the bitstream has. 1 = off
 full_scale_dbm = 24.0     # level at the module input for ADC full scale: 10 Vpp into 50 ohm, from the listing (VERIFY)
 chain_gain_db = 8.0       # net gain, analyzer input to ADC module input, fixed attenuators included. Measured 2026-12-05
                           # at 100 MHz only, PE4302 at 0 dB, SI5351 source read on a scope: about +-1 dB. Measure again

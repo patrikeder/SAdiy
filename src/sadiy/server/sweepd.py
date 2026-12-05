@@ -429,7 +429,9 @@ class Sweepd:
         vbw = getattr(video, "last_vbw", None)
         if vbw is not None:             # the sampling time of the whole trace: image rejection sweeps twice
             n_points = len(self._points) + (len(self._other) if st["image_reject"] else 0)
-            vbw = video.last_vbw = dict(vbw, sampling_s=vbw["point_s"] * n_points)
+            # (parallel channels sample several points at once: scale what the source reported for its last pass)
+            per_point = vbw["sampling_s"] / vbw["points"] if vbw.get("points") else vbw["point_s"]
+            vbw = video.last_vbw = dict(vbw, sampling_s=per_point * n_points, points=n_points)
         if st["auto_atten"]:
             st["atten_db"] = next_atten_db(self.engine.last_peak_det_dbm, used_atten,
                                            target_det_dbm=self.engine.detector.target_dbm)
