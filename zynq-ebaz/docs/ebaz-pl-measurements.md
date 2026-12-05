@@ -10,6 +10,29 @@ The `adc` stage and the `PIN_STATE.pe_*` readings below belong to maps 1.1 to 1.
 The 2026-11-23 entry is map 1.3 (`VERSION` 0x00010003, stage `fe`). Everything below the 2026-11-16 entry was measured with register map 1.0. The 2026-11-16 entry is map 1.2
 (`VERSION` 0x00010002): `lock`, `adc` and `if` have run; `owner`, `ce` and `ctrl` have not been repeated on map 1.2.
 
+## 2026-12-05 shorter default waits (100 / 50 us), board check
+
+Setup: user run, commit 946def0 deployed, register map 2.2, `pl_timing.py --mhz 100 --cic-r 23`, same source as the L2
+run below (-10.67 dBm), `T_MIN_US` 100, `T_SETTLE_US` 50.
+
+| Sweep, 401 points unless said | Before (200 / 500 us) | Now (100 / 50 us) |
+|---|---|---|
+| 4 MHz, one LO setting per point | 398.7 ms | 180.1 ms |
+| 100 MHz, one LO setting per point | 341.1 ms | 121.3 ms |
+| 450 MHz, one LO setting per point | 334.9 ms | 116.1 ms |
+| 100 MHz, 4001 points, one LO setting per point | 3969.3 ms | 1784.9 ms |
+| 4 MHz, grouped | 102.0 ms | 103.0 ms |
+| 100 MHz, grouped | 65.5 ms | 49.2 ms |
+| 450 MHz, grouped | 139.0 ms | 65.8 ms |
+| 100 MHz, 4001 points, grouped | 1018.5 ms | 994.4 ms |
+
+- Level after LO jumps with CIC R 23 (the filter of a 450 MHz span): against 100 / 50, the rows with 200/500, 200/200,
+  200/100, 200/50, 200/10, 100/50 and 50/10 differ by at most 0.01 dB in the mean; worst single reading 0.06 dB. All
+  four jumps (25 kHz to 300 MHz), no point unlocked in any part.
+- "Rest of PL" per LO setting grew by about 2 us (22.5 to 23.4 ms per 401), so the shorter minimum wait did not turn
+  into a longer lock wait.
+- Not covered, as before: other signal frequencies, levels near the floor, spurs after a jump, an attenuator change.
+
 ## 2026-12-05 time per point (L2)
 
 Setup: user run on the board, register map 2.2 (software 870aab4 plus `sw/tools/pl_timing.py --mhz 100`), 100 MHz source
@@ -44,8 +67,8 @@ Read from this:
 Limits: one signal frequency (so every jump ends at the same LO setting), a strong signal, 0 dB attenuation, no
 attenuator change, noise floor and spurs after a jump not looked at. At CIC R 217 the 4 skipped filter outputs add about
 17 us after `T_SETTLE_US`; at R 23 they add only 2 us, so 50/10 is not shown to be enough for wide spans. 100/50 waits
-150 us before the skip, more than 50/10 plus the skip (77 us) did here. The run itself changed nothing; the defaults were set to 100 / 50 afterwards (`[sweep] min_wait_s`, `settle_s`), not
-yet checked on the board (`pl_timing.py --mhz 100 --cic-r 23`).
+150 us before the skip, more than 50/10 plus the skip (77 us) did here. The run itself changed nothing; the defaults were set to 100 / 50 afterwards (`[sweep] min_wait_s`, `settle_s`) and
+checked on the board (entry above).
 
 ## 2026-12-05 map 2.2: capture buffer and 8192-entry table
 
