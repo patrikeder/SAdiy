@@ -17,9 +17,8 @@ State of this document: register map 2.1 (2026-12-05: `FEATURES`, point groups, 
 (section 9; user decision 2026-11-25: no direct GPIO to the PE4302, no ADS1115). The detector samples come from the
 PS (push), a test generator or a sample stream (8b); the stream can also go through the IF path (8c). The stream can come from the ADC front end for the AD9226 module (8d, map 1.3: clock, capture, tie-off
 and traffic generator, pins only in a special build). Standalone modules that are not in the engine yet (FFT, FIR,
-SPI ADC adapter) are in `dsp-modules.md`. What has run on the board: `ebaz-pl-measurements.md` (maps 1.0 to 1.3;
-the AD9226 sweep has run with map 2.0 since 2026-12-05;
-map 2.1 has not run on the board).
+SPI ADC adapter) are in `dsp-modules.md`. What has run on the board: `ebaz-pl-measurements.md` (maps 1.0 to 1.3, and map 2.0
+with the AD9226 since 2026-12-04; map 2.1 has not run on the board).
 
 Rules that must survive every change:
 

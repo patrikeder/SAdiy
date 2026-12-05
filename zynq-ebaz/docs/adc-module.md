@@ -56,7 +56,8 @@ stopband, insertion loss 1 to 2 dB typical, 3 dB maximum) has a 30 MHz cutoff. I
 Consequences:
 - **50 MS/s is the minimum** with this filter. One module alone leaves ghost responses at about -31 to -38 dBc for
   a strong signal 28.6 MHz away from the tuned frequency (RF = LO - 10.7 -+ 28.6 MHz).
-- **Decision for the first build:** 50 MS/s, two 30 MHz modules in series (SMA-SMA adapter), about 62 dB ideal.
+- **Decision for the first build** (as built since 2026-12-05: **one** 30 MHz module, so 31 to 38 dB ideal, see above):
+  50 MS/s, two 30 MHz modules in series (SMA-SMA adapter), about 62 dB ideal.
   Passband ripple of up to 2 dB at 10.7 MHz is fixed and is removed by calibration (flatness over the window). A
   home-made 5th-order bandpass at 10.7 MHz, about 3 MHz wide (T37-6 or T50-6 toroids, C0G capacitors), would
   also limit the total power reaching the ADC and is the upgrade if the low-pass proves too weak or overloads.
