@@ -225,6 +225,17 @@ def test_pc_gui_script_needs_an_argument():
     assert out.returncode == 2 and "usage" in out.stderr
 
 
+def test_pc_gui_script_passes_only_options_the_gui_has(tmp_path):
+    """It once passed --platform, which sa_gui no longer takes, so the GUI did not start."""
+    fake = tmp_path / "python"
+    fake.write_text('#!/bin/sh\necho "$@"\n')
+    fake.chmod(0o755)
+    env = {**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}", "VIRTUAL_ENV": str(tmp_path)}
+    for arg, want in (("--sim", "--sim"), ("192.0.2.1", "--host 192.0.2.1 --connect")):
+        out = subprocess.run(["sh", str(SW / "pc" / "gui.sh"), arg], capture_output=True, text=True, timeout=30, env=env)
+        assert out.stdout.strip() == f"-m sadiy.ui.sa_gui {want}", out.stderr
+
+
 def test_process_check_matches_python_and_sudo_never_a_shell_that_mentions_it(board, tmp_path):
     """stop.sh kills what it finds: it must not find a shell or editor whose command line merely contains the name."""
     base, _ = board

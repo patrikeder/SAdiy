@@ -264,3 +264,7 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - On the user's request: documents follow the working chain (one 30 MHz low-pass, fixed attenuators, real sweeps), R1 on main, test count 1043; `tools/gen_diagrams.py` (one low-pass, +8 dB) and its figures. TODO "tracking generator" in `hw/todo-parts.md` item 11 (user).
 - User decision (relayed by R, 2026-12-05): the board hierarchy and power tree figures name the EBAZ4205 as controller and the BBB as backup, no Raspberry Pi; the other RPi files stay.
 - Left for the user: `hw/boards/pe4302.md` describes the earlier I2C adapter.
+
+## 2026-12-05 first run of map 2.1, L1 checked on the board
+- User: the deployed 2.1 bitstream works (the PL first read 2.0; cause of the first failure not established). VBW works, 1 kHz flattens the trace to about -64 dB. Level not compared with map 2.0; grouping unused (L3).
+- `sw/pc/gui.sh` passed `--platform ebaz`, which `sa_gui` no longer takes: removed, with a test.

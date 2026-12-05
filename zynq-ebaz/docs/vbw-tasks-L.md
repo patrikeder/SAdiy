@@ -2,7 +2,7 @@
 
 States: open / in work / done / blocked.
 
-## L1 VBW setting, no RTL change (state: in work: code and tests done, board check by the user open)
+## L1 VBW setting, no RTL change (state: done)
 - New setting `vbw_hz` (default off = today's "Averages"): `[ad9226]` in `config/default.toml`, `sweepd` settable
   and in `status`, `protocol.py`, `sa_core.py` (also saved settings), GUI control with off / value.
 - `IfSweep` computes it **after** auto RBW: `N = ceil(0.443 * fs / (cic_r * vbw_hz))`, limited to 1..4095.
@@ -13,6 +13,7 @@ States: open / in work / done / blocked.
 - Done 2026-12-05: `vbw_hz` (0 = off) in `[ad9226]`, `sweepd` set / status / frame header "vbw", GUI "VBW" control
   and readout, saved settings. `IfSweep` / `vbw_count` compute `N` after auto RBW. Run timeout already scales with `N`
   (accumulator of `if_power` is wide enough for 4095). Self-test and virtual spectrum do not use VBW.
+- Board check (user, 2026-12-05, map 2.1 bitstream): VBW works; 1 kHz flattens the trace to about -64 dB.
 - Limit found: `sweepd` answers commands only between sweeps, so with large `N` Stop and settings wait for the
   sweep end and the GUI may show "no reply" (warning in the log above 5 s per sweep). Not changed.
 
