@@ -6,6 +6,7 @@ import pytest
 from sadiy_ebaz import ifpath
 from sadiy_ebaz.ebaz_pl_model import PlModel
 from sadiy_ebaz.offload_sweep import MIN_LEVEL_DBM, IfSweep, auto_cic_r, vbw_count
+from sadiy_ebaz.platform import OffloadResult
 from sadiy_ebaz.platforms.ebaz_pl import EbazPlPlatform, engine_on
 from sadiy_ebaz.regmap_toml import REGS
 
@@ -81,6 +82,17 @@ def test_a_silent_input_is_finite():
     levels = sw.run_points(points(), 0.0, 4)[0]
     assert all(MIN_LEVEL_DBM <= v < -60 for v in levels)
     assert sw.level_dbm(0, 4) == MIN_LEVEL_DBM
+
+
+def test_levels_of_a_whole_run_match_the_single_word_decode():
+    sw = sweeper(model())
+    words = [0, 1, 0x3FFFFF, (1 << 22) | 0x200000, (20 << 22) | 12345, (40 << 22) | 0x3FFFFF, (63 << 22) | 1]
+    res = OffloadResult(sums=words, unlocked=[False] * len(words), n_avg=4, overrange=[False] * len(words))
+    want = [max(MIN_LEVEL_DBM, 10 * math.log10(ifpath.decode(w)[0] / 4 / sw._p_full) + sw.full_scale_dbm) if w
+            else MIN_LEVEL_DBM for w in words]
+    levels = sw._levels(res)
+    assert type(levels) is list and levels == pytest.approx(want, abs=1e-9)
+    assert levels == [sw.level_dbm(ifpath.decode(w)[0], 4) for w in words]
 
 
 def test_over_range_is_reported_per_point_across_chunks():

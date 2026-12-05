@@ -10,6 +10,30 @@ The `adc` stage and the `PIN_STATE.pe_*` readings below belong to maps 1.1 to 1.
 The 2026-11-23 entry is map 1.3 (`VERSION` 0x00010003, stage `fe`). Everything below the 2026-11-16 entry was measured with register map 1.0. The 2026-11-16 entry is map 1.2
 (`VERSION` 0x00010002): `lock`, `adc` and `if` have run; `owner`, `ce` and `ctrl` have not been repeated on map 1.2.
 
+## 2026-12-05 Python time per point after the array operations
+
+Setup: user run, register map 2.3, the array-operation code deployed from the Linux worktree (uncommitted on 9b18286 at
+the time), 100 MHz source reading -10.1 dBm, `pl_timing.py --mhz 100`. "Before" is the 2.3 run of the entry below.
+Total / of that Python, ms per sweep:
+
+| Sweep | Before | Now |
+|---|---|---|
+| 4 MHz, 401, grouped | 55.1 / 34.6 | 28.5 / 8.4 |
+| 100 MHz, 401, grouped | 47.2 / 34.4 | 19.5 / 7.5 |
+| 450 MHz, 401, grouped | 66.8 / 34.6 | 39.7 / 8.2 |
+| 100 MHz, 4001, grouped | 541.6 / 342.0 | 235.2 / 43.1 |
+| 4 MHz, 401, one LO setting per point | 181.1 / 29.5 | 157.5 / 6.5 |
+| 100 MHz, 401, one LO setting per point | 123.0 / 29.5 | 98.7 / 6.0 |
+| 450 MHz, 401, one LO setting per point | 117.2 / 28.8 | 94.0 / 6.3 |
+| 100 MHz, 4001, one LO setting per point | 1796.7 / 291.2 | 1534.0 / 35.7 |
+
+- Python per point: about 9 to 11 us at 4001 points (before 73 to 85). Reading the results: 19 to 20 ms for 4001 points
+  (before 27).
+- Sampling is now most of a grouped 4001 point sweep (164 of 235 ms); fixed waits and lock are most of an ungrouped one.
+- Waits after LO jumps: within 0.01 dB of 100 / 50, no point unlocked.
+- Part 2 shows 22 ms of Python where part 1 shows 6 ms for the same sweep: part 2 passes an equal but new point list,
+  which was compared with the cached one field by field at every sweep. Fixed after this run (not run on the board).
+
 ## 2026-12-05 map 2.3: four down-converter channels (step 5), board check
 
 Setup: user run, register map 2.3 loaded with `./fpga.sh --force`, 4 channels built, main at 2abc714 (the board's commit

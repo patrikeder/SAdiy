@@ -69,6 +69,15 @@ States: open / in work / done / blocked.
   102 -> 56 ms, 4001 points 1010 -> 544 ms; wide spans gain little; no unlocked point or spur. With 50 sweeps
   every strong point is within 0.25 dB (the +1.2 dB of the 5-sweep run at 450 MHz was scatter).
 
+## Python time per point (state: done: on the board)
+- After L5 the largest part of a grouped sweep (34.6 of 55.1 ms, 342 of 542 ms for 4001 points).
+- `SweepEngine` evaluates offload results as arrays, `IfSweep` converts them to dBm as arrays and keeps the grouping
+  between sweeps. On the PC: levels, flags, counts and auto-range peak identical to before (random results, 20848
+  points); PC profile about 4 times less time per point at 4001 points, 2.7 times at 401 grouped.
+- Board (user, 2026-12-05, `ebaz-pl-measurements.md`): about 9 to 11 us per point at 4001 points (before 73 to 85);
+  grouped 100 MHz / 401 points 47 -> 20 ms, 4001 points 542 -> 235 ms.
+- After that run: equal point lists made of new objects no longer cost a field-by-field comparison at every sweep.
+
 ## L6 FFT mode (state: open, after R4)
 - Detector mode FFT in config, `sweepd` and GUI: LO steps by the usable span of a frame, bins stitched into the
   trace. RBW from the FFT (Hann: about `1.5 * fs / (cic_r * 2^logn)`); the point grid follows the bins.

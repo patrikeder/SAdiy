@@ -337,7 +337,8 @@ class RegOffload:
         self.last_att_nack = nack
         count = _fld("POINT_COUNT", "count").get(self._rd(_off("POINT_COUNT")))
         self._wr(_off("RESULT_ADDR"), 0)
-        words = [self._rd(_off("RESULT_DATA")) for _ in range(count)]
+        rd, data = self._rd, _off("RESULT_DATA")     # looked up once: this runs for every result word
+        words = [rd(data) for _ in range(count)]
         self.last_read_s = self._clock() - t_done
         return OffloadResult.from_result_words(words, n_avg, aborted=bool(st["aborted"]),
                                                err_table=False, err_lock=bool(st["err_lock"]))
