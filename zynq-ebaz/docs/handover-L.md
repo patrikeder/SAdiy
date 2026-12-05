@@ -12,8 +12,8 @@ Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Rep
 
 ## Next step: step 5, parallel down-converters (user, 2026-12-05)
 - The user chose R3 / L5 over the FFT. RTL integrates `ddc_bank` (R3); L5 is the software (`vbw-tasks-L.md`).
-- Board check open for the new waits (100 / 50 us): deploy, then `pl_timing.py --mhz 100 --cic-r 23` (the wide filter);
-  rows with longer waits must not read differently.
+- The new waits (100 / 50 us) passed on the board, also with the wide filter (CIC R 23).
+- Waiting for RTL's register names for R3 (asked by message).
 - Not started: Python time per point (about 70 to 80 us).
 
 ## Decided

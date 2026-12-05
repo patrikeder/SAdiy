@@ -25,7 +25,7 @@ States: open / in work / done / blocked.
   Python, sampling and fixed waits; effect of `N`; level after LO jumps with shorter `T_MIN_US` / `T_SETTLE_US`.
 - Board run (user, 2026-12-05): fixed waits are 70 to 84 % of an ungrouped sweep; a steady signal reads the same down to
   50 / 10 us; sampling dominates only with the narrow filter. Numbers and limits in `docs/ebaz-pl-measurements.md`.
-- 2026-12-05 (user's yes): default waits 100 / 50 us (`[sweep] min_wait_s`, new, and `settle_s`); board check open.
+- 2026-12-05 (user's yes): default waits 100 / 50 us (`[sweep] min_wait_s`, new, and `settle_s`); passed on the board (user, 2026-12-05).
   Open, not started: Python time per point.
 
 ## L3 Several points per LO step (state: done)

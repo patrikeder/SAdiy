@@ -288,3 +288,4 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - IIR step (R2 / L4) dropped (R's message: the user stopped it); no map 2.3. Handover for a new session: `docs/handover-L.md`.
 - L2 board run (user, 2026-12-05): fixed waits are 70 to 84 % of an ungrouped sweep; level unchanged down to 50 / 10 us; sampling dominates only with the narrow filter. Recorded in `docs/ebaz-pl-measurements.md`; waits not changed.
 - User: shorten the waits, then step 5 (parallel down-converters). Defaults now `[sweep] min_wait_s` 100 us (new; writes `T_MIN_US`) and `settle_s` 50 us; `pl_timing.py --cic-r` added for the board check. 1122 tests pass. Not run on the board.
+- Board (user, 2026-12-05, commit 946def0): waits 100 / 50 us pass (CIC R 23, levels within 0.01 dB of 200 / 500, no unlocked point); 450 MHz grouped sweep 139 -> 66 ms.
