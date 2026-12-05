@@ -4,11 +4,17 @@ Newest first. What was measured, with which setup, and what is still open. Sourc
 EBAZ4205 with a logic analyzer (recorded by session R from the user's reports, 2026-11-14); no raw captures are in the repo.
 
 Register map 2.0 (2026-11-25: PE4302 through a PCF8574 on I2C, ADS1115 reader removed) runs on the board since
-2026-12-04 (entry below). Map 2.1 (2026-12-05, point groups) has not run on the board.
+2026-12-04, map 2.1 (point groups) since 2026-12-05 (entries below; the grouping itself has not run).
 The `adc` stage and the `PIN_STATE.pe_*` readings below belong to maps 1.1 to 1.3 and no longer exist.
 
 The 2026-11-23 entry is map 1.3 (`VERSION` 0x00010003, stage `fe`). Everything below the 2026-11-16 entry was measured with register map 1.0. The 2026-11-16 entry is map 1.2
 (`VERSION` 0x00010002): `lock`, `adc` and `if` have run; `owner`, `ce` and `ctrl` have not been repeated on map 1.2.
+
+## 2026-12-05 map 2.1 (user run, reported by session L; ADC_PADS bitstream md5 85232b70...)
+
+The sweep runs, also with the VBW setting (1 kHz flattens the trace to about -64 dB). The level was not compared
+with map 2.0. No software sets `nco_restart` or `no_wait` yet. The first load attempt read map 2.0, a later one
+worked; cause not established.
 
 ## 2026-12-04 / 05 map 2.0 with the AD9226 (user runs; ADC_PADS bitstream md5 289d3cd8..., new adapter board, DATA2)
 
