@@ -20,14 +20,16 @@ Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Rep
 - Left, small: Python about 4 ms fixed per sweep, `OffloadResult.from_result_words` (RTL's `platform.py`), read-back
   about 5 us per word. Next step: the user's choice.
 
-## Step 6, FFT mode: software done, board check open (2026-12-06)
-- R4 (map 2.4) is on main (39311d6); main's `zynq-ebaz/build/fpga/` holds the 2.4 bitstream (md5 ca5569d6...), copied on
-  the user's word in RTL's session, not deployed. 2.3 files: `../SAdiy-rtl/zynq-ebaz/build/fpga_adc_map2.3_ddc4/`.
-- L6: `fft_plan.py`, `reg_offload.set_fft`, FFT path in `IfSweep`, `[ad9226] fft` (off by default), `sweepd`, GUI
-  checkbox. Model tests only.
-- Next: user's board run (deploy from main after this is merged, then on the board
-  `./stop.sh; ./fpga.sh --force && . ./env.sh && sudo env PYTHONPATH="$PYTHONPATH" python3
-  zynq-ebaz/sw/tools/pl_fft_check.py --mhz 100`). Record the result; then decide whether `fft` goes on by default.
+## Step 6, FFT mode: runs on the board, two things open (2026-12-06)
+- Map 2.4 and L6 are on main; `[ad9226] fft` stays off by default (user's call). Board numbers:
+  `ebaz-pl-measurements.md`, 2026-12-06. 2.3 files to go back: `../SAdiy-rtl/zynq-ebaz/build/fpga_adc_map2.3_ddc4/`.
+- Open: (1) images are shown at the wrong frequency, in the grouped swept mode (default) too: confirm on the board
+  (`group_window_hz = 0` puts them back). `image_reject` removes them on the model (2026-12-06: one LO per point,
+  grouped, FFT; weak real tone under an image kept; nothing below 45.1 MHz RF, no low-side LO there; the table is
+  uploaded again for each of the two sweeps). Not tried on the board.
+  (2) FFT reads up to 1.4 dB low between bins; idea, not tried: add the neighbouring bins at a peak.
+- Also: `pl_fft_check.py` counts skirt and image points as "spurs". For RTL: swept mode reads high at about 1 ADC count
+  of noise (model); R4's board test can be marked done by RTL.
 
 ## Decided
 - IIR video filter (R2 / L4) is dropped (2026-12-05). VBW stays the sum.

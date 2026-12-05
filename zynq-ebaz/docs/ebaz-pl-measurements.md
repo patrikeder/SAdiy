@@ -4,11 +4,40 @@ Newest first. What was measured, with which setup, and what is still open. Sourc
 EBAZ4205 with a logic analyzer (recorded by session R from the user's reports, 2026-11-14); no raw captures are in the repo.
 
 Register map 2.0 (2026-11-25: PE4302 through a PCF8574 on I2C, ADS1115 reader removed) runs on the board since
-2026-12-04, map 2.1 (point groups) since 2026-12-05 (entries below; grouping measured 2026-12-05), map 2.2 since the same day, map 2.3 (channels) too.
+2026-12-04, map 2.1 (point groups) since 2026-12-05 (entries below; grouping measured 2026-12-05), map 2.2 since the same day, map 2.3 (channels) too, map 2.4 (FFT) 2026-12-06.
 The `adc` stage and the `PIN_STATE.pe_*` readings below belong to maps 1.1 to 1.3 and no longer exist.
 
 The 2026-11-23 entry is map 1.3 (`VERSION` 0x00010003, stage `fe`). Everything below the 2026-11-16 entry was measured with register map 1.0. The 2026-11-16 entry is map 1.2
 (`VERSION` 0x00010002): `lock`, `adc` and `if` have run; `owner`, `ce` and `ctrl` have not been repeated on map 1.2.
+
+## 2026-12-06 FFT mode (register map 2.4)
+
+Setup: user run, software of main c8191c6, 2.4 bitstream (bit.bin md5 `ca5569d6...`), 100 MHz source reading -10.1 dBm,
+0 dB, 4 averages / frames, `pl_fft_check.py --mhz 100` (5 sweeps per reading), then `pl_timing.py --mhz 100`.
+
+One LO setting, signal at a distance from it (whole FFT bins), FFT minus swept: -1391.6 kHz +0.13 dB, -708.0 kHz
+-0.03 dB, 0 +0.03 dB, +708.0 kHz +0.21 dB, +1391.6 kHz -0.02 dB. Half a bin further (+720.2 kHz): -1.11 dB.
+
+Whole sweeps (0 unlocked, 0 over-range in all):
+
+| Sweep | LO settings | Time swept -> FFT, ms | PL / read, ms | Signal swept / FFT, dBm | Median floor swept / FFT, dBm |
+|---|---|---|---|---|---|
+| 4 MHz, 401 | 2 | 30.5 -> 15.1 | 2.5 / 1.3 | -10.14 / -11.39 | -68.4 / -75.3 |
+| 10 MHz, 1001 | 4 | 69.8 -> 27.5 | 3.7 / 2.5 | -10.14 / -10.35 | -68.6 / -76.1 |
+| 100 MHz, 4001 | 35 | 273.0 -> 136.4 | 27.3 / 21.7 | -10.16 / -10.79 | -68.6 / -76.0 |
+
+- Signal in whole sweeps 0.2 to 1.25 dB low: it falls between two bins (Hann), as in the half-bin row above.
+- "Spurs" (points where FFT reads much higher than swept): 8, 14, 57; the check counts every such point and prints the
+  strongest only. 99.960 MHz -24.8 dBm and 100.030 MHz -13.8 dBm are 40 and 30 kHz from the signal, inside the FFT's
+  wider filter (about 35 kHz against 26 kHz). 76.950 MHz -10.5 dBm (swept -69.0) is taken to be the image of the signal
+  (true place 78.6 MHz) shown elsewhere: inside one LO setting the image moves the opposite way (appears at
+  2 * centre - 78.6 MHz). **The grouped swept mode, the default, does the same.** On the model (sweep around 78.6 MHz):
+  one LO setting per point 78.60, grouped swept 76.45, FFT 76.15 MHz. Not yet confirmed on the board.
+- Floor 7 dB lower with FFT: on the model with white noise of 0.5 to 1 ADC count rms the swept mode reads 4 to 6 dB
+  above the FFT (at 1 count the FFT is within 1 dB of theory, the swept mode 6 dB above); from 3 counts on both agree.
+  Read as rounding in the swept path at low noise; the stage was not located.
+- `pl_timing.py` on 2.4 (FFT off): grouped 26.8 ms (4 MHz, 401), 19.8 ms (100 MHz, 401), 39.7 ms (450 MHz, 401),
+  234.9 ms (100 MHz, 4001), as with 2.3; signal -10.11 dBm after all LO jumps, 0 unlocked.
 
 ## 2026-12-05 Python time per point after the array operations
 

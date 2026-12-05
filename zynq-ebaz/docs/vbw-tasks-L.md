@@ -78,15 +78,19 @@ States: open / in work / done / blocked.
   grouped 100 MHz / 401 points 47 -> 20 ms, 4001 points 542 -> 235 ms.
 - After that run: equal point lists made of new objects no longer cost a field-by-field comparison at every sweep.
 
-## L6 FFT mode (state: software done, tested on the model; board check open)
+## L6 FFT mode (state: runs on the board 2026-12-06, off by default; open: level between bins, images)
+- Board (user, 2026-12-06, `ebaz-pl-measurements.md`): one LO setting within 0.21 dB of swept at five offsets; whole
+  sweeps 2.0 to 2.5 times faster (273 -> 136 ms at 100 MHz / 4001); 0 unlocked; normal sweep unchanged on 2.4.
+- Open: signal reads up to 1.25 dB low between bins; an image of a strong signal is shown at the wrong frequency (the
+  grouped swept mode too, since L3); `pl_fft_check.py` counts the signal's skirt and images as "spurs".
 - 2026-12-06, in the sweep: `reg_offload.set_fft`, `IfSweep(fft=)` (`[ad9226] fft`, default off; used up to 100 kHz point
   spacing, window +-1.5 MHz, R 4, Hann, frames = Averages or from the VBW), `sweepd` set / status "fft", GUI checkbox
   "FFT for narrow steps", saved settings. Tests: `test_fft_sweep.py`, on R's model of map 2.4, both LO sides.
-- Board check to run: `sw/tools/pl_fft_check.py --mhz 100` (level at five places in the window against the swept mode and
-  half a bin off; whole sweeps: time, floor, spurs). Then, if it passes, time with `pl_timing.py` and decide the default.
+- Board check: `sw/tools/pl_fft_check.py --mhz 100` (level at five places in the window against the swept mode and
+  half a bin off; whole sweeps: time, floor, spurs). The default is the user's decision.
 - 2026-12-06, `sadiy_ebaz/fft_plan.py` (`test_fft_plan.py`, against `dspref.fft_mode_ref`): LO settings, words per
   point (strongest bin within half a point spacing), CIC droop, level scaling, time per entry, frames for a VBW.
-  Not yet used by the sweep and not run on the board.
+  (State of that day, before the sweep used it.)
 - Planned for the board sweeps (4 frames; PL by R's time formula with 205 us waits assumed, read-back 5 us per word;
   Python not included): 4 MHz / 401: 2 LO settings, 1.5 + 1.2 ms; 100 MHz / 4001: 35, 27 + 21 ms; 100 MHz / 401: 45,
   12 + 3 ms; 450 MHz / 401: 401, 104 + 28 ms. So FFT mode should fall back to the swept mode for coarse spacing: no
