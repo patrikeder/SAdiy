@@ -13,7 +13,8 @@ Detector source, `[platform] detector`:
            setting of the same name replaces it), skip (filter), full_scale_dbm (level of a
            full-scale sine at the module input), chain_gain_db (analyzer input -> module input). The sweep returns
            levels in dBm at the module input (`offload_sweep.IfSweep`); n_avg = filter outputs summed per point
-           (while vbw_hz is off).
+           (while vbw_hz is off), group_window_hz (several points per LO setting, IF +- this; 0 or missing = off;
+           needs register map 2.1).
 
 PCF8574 (`[attenuator]`): `pcf8574_address` (default "auto": the first of `drivers.pcf8574.SEARCH_ADDRESSES` that
 acknowledges; or one address), `pcf8574_backlight` (P3, default 1 = LED on).
@@ -208,7 +209,8 @@ def engine_on(plat: EbazPlPlatform, cfg: dict, *, sleep: Callable[[float], None]
                           div=int(adc.get("div", 2)), phase=int(adc.get("phase", 1)),
                           cic_r=adc.get("cic_r", "auto"), skip=int(adc.get("skip", 4)),
                           full_scale_dbm=float(adc.get("full_scale_dbm", 24.0)),
-                          vbw_hz=float(adc.get("vbw_hz", 0.0)))
+                          vbw_hz=float(adc.get("vbw_hz", 0.0)),
+                          group_window_hz=float(adc.get("group_window_hz", 0.0)))
         det = Detector.from_level_config(adc)
         cal = Cal(default_gain_db=float(adc.get("chain_gain_db", 0.0)))
         log.info("AD9226: %.3g MS/s, IF %.4g MHz, CIC R %s", offload.fs_hz / 1e6, offload.if_hz / 1e6,
