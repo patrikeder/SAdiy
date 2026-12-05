@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[2]
 sys.path[:0] = [str(REPO / "src"), str(REPO / "zynq-ebaz" / "sw")]
 
-from sadiy_ebaz import dspref  # noqa: E402
+from sadiy_ebaz import dspref, ifpath  # noqa: E402
 
 VECTORS = HERE.parent / "sim" / "vectors"
 M24, M18 = (1 << 24) - 1, (1 << 18) - 1
@@ -74,6 +74,125 @@ def fir_coef(name: str):
     return [-131072, 131071, 5, -7, 60000]       # extreme values: saturation with shift 2
 
 
+# ---- IF path extensions (video_iir through if_power_x), channel bank, FFT mode ----------------------------
+# patterns: 256 samples each, played cyclically from sample 0 at every measurement
+EXT_PATTERNS = (dict(tones=((40, 20000.0), (23, 6000.0)), noise=200.0), dict(tones=((32, 32767.0),), noise=0.0))
+IFX_CASES = (  # pattern, first NCO bin, R, shift (None = shift_for), skip, N_AVG, iir k (None = sum)
+    (0, 40, 8, None, 4, 4, None), (0, 40, 8, None, 4, 40, 0), (0, 41, 8, None, 4, 40, 3), (0, 23, 5, None, 3, 100, 5),
+    (0, 40, 1, None, 4, 300, 4), (0, 40, 8, None, 4, 1, 15), (0, 39, 8, None, 4, 64, 15), (1, 32, 4, 0, 4, 20, 2),
+    (1, 32, 4, 0, 4, 8, None), (0, 100, 50, None, 3, 30, 8),
+)
+IFX_IQ = dict(pat=0, bin0=40, r=7, skip=5, count=600)       # free run: the filter outputs themselves
+DDC_CASES = (  # pattern, bin of channel 0, bins per channel, channels asked, R, skip, N_AVG, iir k, bins per point, points
+    (0, 40, -17, 4, 8, 4, 6, None, 3, 3), (0, 20, 5, 2, 8, 4, 8, 3, -4, 3), (0, 40, 9, 1, 5, 3, 4, None, 6, 2),
+    (1, 28, 2, 0, 4, 4, 2, None, 0, 1), (0, 10, 11, 9, 1, 4, 50, None, 1, 2), (1, 32, 1, 3, 4, 4, 8, None, 0, 1),
+)
+DDC_K = 4
+DDC_SHIFT0 = (3, 5)             # cases run with shift 0 (saturation, over-range bit)
+FFTM_CASES = (  # logn, hann, first bin, bins asked, frames, over-range on a used sample
+    dict(logn=6, hann=0, first=60, bins=10, frames=3, ovr=0),
+    dict(logn=10, hann=1, first=924, bins=200, frames=4, ovr=1),
+    dict(logn=4, hann=0, first=0, bins=0, frames=1, ovr=0),
+    dict(logn=12, hann=1, first=3072, bins=2048, frames=2, ovr=0),
+    dict(logn=2, hann=0, first=3, bins=9, frames=5, ovr=0),
+)
+CHAIN = dict(pat=0, bin0=40, r=8, skip=4, logn=8, hann=1, first=192, bins=128)
+
+
+def ext_pattern(k: int):
+    c = EXT_PATTERNS[k]
+    return ifpath.make_pattern(256, c["tones"], c["noise"], seed=11 + k)
+
+
+def ext_inc(cyc: int) -> int:
+    return ifpath.inc_for(cyc / 256, 1.0)
+
+
+def word30(word_ovr) -> int:
+    word, ovr = word_ovr
+    return word | (int(ovr) << ifpath.OVR_BIT)
+
+
+def ext_files() -> Dict[str, str]:
+    files = {f"dsp_ext_pat{k}.hex": hexlines([v & 0xFFFF for v in ext_pattern(k)], 4)
+             for k in range(len(EXT_PATTERNS))}
+
+    meta = [len(IFX_CASES)]
+    for pat, bin0, r, shift, skip, n_avg, k in IFX_CASES:
+        shift = ifpath.shift_for(r) if shift is None else shift
+        res = dspref.if_power_x_ref(ext_pattern(pat), ext_inc(bin0), r, shift, skip, n_avg, k)
+        meta += [pat, ext_inc(bin0), r, shift, skip, n_avg, int(k is not None), k or 0, word30(res)]
+    files["dsp_ifx_meta.hex"] = hexlines(meta, 8)
+
+    c = IFX_IQ
+    shift = ifpath.shift_for(c["r"])
+    outs = []
+    for i, (yi, yq, _) in enumerate(ifpath.iq_outputs(ext_pattern(c["pat"]), ext_inc(c["bin0"]), c["r"], shift)):
+        if i >= c["skip"]:
+            outs.append(((yi & M18) << 18) | (yq & M18))
+        if len(outs) == c["count"]:
+            break
+    files["dsp_ifx_iq.hex"] = hexlines(outs, 9)
+    files["dsp_ifx_iqmeta.hex"] = hexlines([c["pat"], ext_inc(c["bin0"]), c["r"], shift, c["skip"], c["count"]], 8)
+
+    meta, out = [len(DDC_CASES)], []
+    for num, (pat, bin0, dch, n_ch, r, skip, n_avg, k, dpt, points) in enumerate(DDC_CASES):
+        shift = 0 if num in DDC_SHIFT0 else ifpath.shift_for(r)
+        base, ch_step, step = ext_inc(bin0), ext_inc(dch), ext_inc(dpt)
+        running = min(max(n_ch, 1), DDC_K)
+        meta += [pat, base, ch_step, n_ch, r, shift, skip, n_avg, int(k is not None), k or 0, step, points, running]
+        for point in range(points):
+            inc = (base + point * step) & 0xFFFF_FFFF
+            out += [word30(x) for x in dspref.ddc_ref(ext_pattern(pat), inc, ch_step, running, r, shift, skip, n_avg, k)]
+    files["dsp_ddc_meta.hex"] = hexlines(meta, 8)
+    files["dsp_ddc_out.hex"] = hexlines(out, 8)
+
+    for num, c in enumerate(FFTM_CASES):
+        rng = random.Random(200 + num)
+        n = 1 << c["logn"]
+        frames, packed = [], []
+        for f in range(c["frames"]):
+            amp = 131071 if num != 2 else 3000
+            tone = (n // 8) + 0.5 * (num == 1)
+            re = [int(0.6 * amp * math.cos(2 * math.pi * tone * i / n + f)) + rng.randint(-amp // 4, amp // 4)
+                  for i in range(n)]
+            im = [int(0.6 * amp * math.sin(2 * math.pi * tone * i / n + f)) + rng.randint(-amp // 4, amp // 4)
+                  for i in range(n)]
+            if num == 4:                                    # the extreme values of the filter output
+                re, im = [-131072] * n, [-131072] * n
+            frames.append((re, im))
+            packed += [((a & M18) << 18) | (b & M18) for a, b in zip(re, im)]
+        words = dspref.fft_mode_ref(frames, c["logn"], bool(c["hann"]), c["first"], c["bins"])
+        files[f"dsp_fftm{num}_in.hex"] = hexlines(packed, 9)
+        files[f"dsp_fftm{num}_out.hex"] = hexlines(words, 7)
+        files[f"dsp_fftm{num}_meta.hex"] = hexlines(
+            [c["logn"], c["hann"], c["first"], c["bins"], c["frames"], len(words), c["ovr"]], 8)
+
+    c = CHAIN
+    n, shift = 1 << c["logn"], ifpath.shift_for(c["r"])
+    re, im = [], []
+    for i, (yi, yq, _) in enumerate(ifpath.iq_outputs(ext_pattern(c["pat"]), ext_inc(c["bin0"]), c["r"], shift)):
+        if i >= c["skip"]:
+            re.append(yi)
+            im.append(yq)
+        if len(re) == n:
+            break
+    words = dspref.fft_mode_ref([(re, im)], c["logn"], bool(c["hann"]), c["first"], c["bins"])
+    files["dsp_chain_out.hex"] = hexlines(words, 7)
+    files["dsp_chain_meta.hex"] = hexlines([c["pat"], ext_inc(c["bin0"]), c["r"], shift, c["skip"], c["logn"],
+                                            c["hann"], c["first"], c["bins"], len(words)], 8)
+    return files
+
+
+def capture_files() -> Dict[str, str]:
+    rng = random.Random(300)
+    samples = [-32768, 32767, 0, -1, 16, -16] + [rng.randint(-32768, 32767) for _ in range(994)]
+    ovr = [i in (1, 700, 701) or rng.random() < 0.01 for i in range(len(samples))]
+    ovr[33:134] = [False] * 101                     # a stretch without over-range
+    return {"dsp_cap_in.hex": hexlines([(int(o) << 16) | (v & 0xFFFF) for v, o in zip(samples, ovr)], 5),
+            "dsp_cap_out.hex": hexlines(dspref.capture_ref(samples, ovr), 4)}
+
+
 def build_files() -> Dict[str, str]:
     files = {"../../dsp/fft_twiddle_rom.sv": twiddle_sv()}
     for k, case in enumerate(FFT_CASES):
@@ -100,6 +219,8 @@ def build_files() -> Dict[str, str]:
     files["dsp_pwr_in.hex"] = hexlines([((r & M24) << 24) | (i & M24) for r, i in pairs], 12)
     files["dsp_pwr_out.hex"] = hexlines([dspref.power_ref(r, i) for r, i in pairs], 7)
     files["dsp_pwr_meta.hex"] = hexlines([len(pairs)], 8)
+    files.update(ext_files())
+    files.update(capture_files())
     return files
 
 

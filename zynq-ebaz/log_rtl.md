@@ -22,7 +22,27 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 ## State in one line
 
-**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1) are only simulated, no software sets them yet. R2 (IIR video filter) is open; R3 and R4 wait for the user's go or the earlier steps (`docs/vbw-tasks-R.md`).**
+**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. R2 .. R4 are prepared and simulated as standalone modules, to be integrated one per board test (`docs/vbw-tasks-R.md`).**
+
+## 2026-12-05 Capture buffer and larger memories prepared, not integrated
+
+- User: "add all suggestions to the rtl and retest" (result memory 16384, sweep table 8192, raw ADC capture). Kept to
+  the rule of the entry below: the engine's defaults and the register map are unchanged.
+- `rtl/dsp/adc_capture.sv` (16384 x 12 bit + over-range, 6.5 BRAM tiles, 15 LUT, WNS +5.26 ns), `dspref.capture_ref` /
+  `capture_decode`, `tb_dsp_capture`. `tb_depth` runs `sadiy_top` with `TABLE_AW` 13 / `RESULT_AW` 14.
+- Trial build with 13 / 14 and ADC pads in a scratch copy: WNS +1.85 ns, WHS +0.029 ns, 2892 LUT, 30 BRAM tiles,
+  0 critical warnings. Nothing deployed.
+- 11 deliberate faults caught (`dsp-modules.md`, `rtl-spec.md` section 10). 1071 tests, lint, 15 testbenches pass.
+
+## 2026-12-05 Modules of R2 .. R4 prepared, not integrated
+
+- User: "prepare the code for all teh planned modules, do test them, but only integrate alongside the testing on the
+  board". New in `rtl/dsp/` (not part of the bitstream build): `video_iir`, `if_power_x`, `ddc_bank`, `fft_mode`;
+  `rtl/src`, the register map and the engine are untouched. `ifpath.if_power_ref` now runs on `ifpath.iq_outputs`
+  (golden vectors unchanged).
+- Testbenches `tb_dsp_ifx`, `tb_dsp_ddc`, `tb_dsp_fftmode`; 14 deliberate faults all caught. 1070 tests, lint and the
+  13 testbenches pass.
+- Out of context all meet 100 MHz; figures and the integration steps in `docs/dsp-modules.md`.
 
 ## 2026-12-05 Map 2.1 bitstream on the board (user, reported by L)
 

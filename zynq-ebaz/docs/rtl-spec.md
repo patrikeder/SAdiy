@@ -18,7 +18,7 @@ State of this document: register map 2.1 (2026-12-05: `FEATURES`, point groups, 
 PS (push), a test generator or a sample stream (8b); the stream can also go through the IF path (8c). The stream can come from the ADC front end for the AD9226 module (8d, map 1.3: clock, capture, tie-off
 and traffic generator, pins only in a special build). Standalone modules that are not in the engine yet (FFT, FIR,
 SPI ADC adapter) are in `dsp-modules.md`. What has run on the board: `ebaz-pl-measurements.md` (maps 1.0 to 1.3, and map 2.0
-with the AD9226 since 2026-12-04, map 2.1 since 2026-12-05 with the point grouping not used yet).
+with the AD9226 since 2026-12-04, map 2.1 since 2026-12-05 point groups measured the same day).
 
 Rules that must survive every change:
 
@@ -380,8 +380,18 @@ bit-exact, OTR in result bit 30, tone strength); `tb_axil_regs` (FE registers); 
 
 Software only, on an `ADC_PADS` bitstream. Written at the start of every sweep (the self-test and the virtual spectrum
 change them): `FE_CFG` = enable, src 2, `div`, `phase` (0x00010205 at 50 MS/s); `DET_CFG` = mode 1, src 2, stream 0
-(0x12); `IF_NCO` = increment of `[rf] if_hz`, `IF_NCO_STEP` = 0; `IF_CIC` = `cic_r`, `shift_for(cic_r) - 1`, `skip`
-(`[ad9226]`). `N_AVG` counts filter outputs; a point takes `(skip + N_AVG) * cic_r / fs` after the settling.
+(0x12); `IF_NCO` and `IF_NCO_STEP` = increment of `[rf] if_hz` and 0, or, with point groups, as below; `IF_CIC` =
+`cic_r`, `shift_for(cic_r) - 1`, `skip` (`[ad9226]`). `N_AVG` counts filter outputs; a point takes
+`(skip + N_AVG) * cic_r / fs`, after the settling if it has one.
+
+**Point groups** (`group_points`, task L3; on the board since 2026-12-05, `ebaz-pl-measurements.md`). Used when `FEATURES.point_group` is set,
+`[ad9226] group_window_hz` is not 0 (1.5 MHz in `config/default.toml`) and the point spacing is at most twice the
+window. A group has up to `floor(2 * window / step) + 1` points (fewer if a table or the result memory cannot hold
+them) and one LO setting, `first RF + side * if0` (`side` = +1 with the LO above the signal):
+`if0 = if_hz + side * (size - 1) * step / 2` is `IF_NCO`, `-side * step` is `IF_NCO_STEP`. The IF of a full group is
+centred on `if_hz`. The first point of a group has `nco_restart` on its `measure` entry, every further point is one
+`measure | no_wait` entry (section 5). The group's first point supplies the `unlocked` flag of all of them. The level
+of the analog chain against the IF offset is not calibrated.
 
 The resolution bandwidth is the 3 dB width of the filter, `0.523 * fs / cic_r`. `cic_r = "auto"` (default) takes it
 about equal to the point spacing, `R = round(0.523 * fs / step)` within 8 .. 1000 (3.3 MHz .. 26 kHz at 50 MS/s;
@@ -473,6 +483,7 @@ for `done`; read results; check `ATT_STAT.err_nack`. The PCF8574 keeps its level
 | `tb_att` | `sadiy_top` with a behavioural PCF8574 on the pads: I2C hand-over PS / engine, the byte sent when the pins are taken, increase = one byte, decrease = make then final in one transaction (make held one byte, SCL count), port mapping and P3 / P7, active-low make, sweep entries before their SPI word, wrong address (NACK, STOP right after the address, `err_nack` until `start`), divider, no transaction while the PS owns the pins, CE through `ADF_PINS` |
 | `tb_if` | generator and IF path through `sadiy_top`: a sweep in point groups (`nco_restart`, negative step, `no_wait`), three NCO sweeps against `if<k>_result.hex` from the Python reference, bit for bit (one sample per clock and slower, saturation and the over-range bit, repeatability); video path from the generator; the `det_ext` port as the stream; the ADC front end as the stream (tie-off bit-exact, OTR, tone) |
 | `tb_adc_fe` | `adc_fe` alone: clock off / spacing, tie-off, OTR, clear, two's complement, generator modes against the sine table, pin source against a behavioural AD9226 (all phases, X in the transition) |
+| `tb_depth` | `sadiy_top` with `TABLE_AW` 13 and `RESULT_AW` 14: `CAPS`; 8192 entries accepted, 8193 refused; every entry its own SPI word and result; the upper half of the result memory and the stop at its end. Fails when an address is cut to 12 bits (table read or write, result write), the result read to 13, or the table limit stays 4096 |
 | `tb_sweep` | `sadiy_top` through AXI: table upload, full sweep with a behavioural lock model, SPI words and results against `sweep_*.hex`; lock timeout with and without stop_on_err; abort; PS push source; pin owner; refused start; `no_wait` entries (no waiting state, no flag) and `no_wait` ignored with an SPI word or attenuator change |
 
 The testbenches were checked by breaking the RTL on purpose (lost lock flag, ignored stop_on_err / abort,

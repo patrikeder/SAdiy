@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import math
 import random
-from typing import List, Sequence, Tuple
+from typing import Iterator, List, Sequence, Tuple
 
 ROM_BITS = 11
 ROM_SIZE = 1 << ROM_BITS
@@ -52,19 +52,18 @@ def decode(word: int) -> Tuple[int, bool, bool]:
     return (word & ((1 << MANT_BITS) - 1)) << ((word >> MANT_BITS) & 0x3F), bool(word >> OVR_BIT & 1), bool(word >> 31)
 
 
-def if_power_ref(pattern: Sequence[int], nco_inc: int, r: int, shift: int, skip: int, n_avg: int,
-                 ovr: bool = False) -> Tuple[int, bool]:
-    """(28-bit float sum, over-range flag) of one measured point. `pattern` is played cyclically from index 0,
-    the NCO starts at phase 0 and the filter is cleared (what the hardware does with GEN_CFG.sync = 1)."""
+def iq_outputs(pattern: Sequence[int], nco_inc: int, r: int, shift: int,
+               ovr: bool = False) -> Iterator[Tuple[int, int, bool]]:
+    """The filter outputs of one measurement, endlessly: (I, Q, over-range or saturation so far). `pattern` is played
+    cyclically from index 0, the NCO starts at phase 0 and the filter is cleared."""
     r = max(1, r)
-    n_avg = max(1, n_avg)
     n = len(pattern)
     i1 = i2 = i3 = q1 = q2 = q3 = 0
     di = [0, 0, 0]
     dq = [0, 0, 0]
-    acc, outputs, k, ph = 0, 0, 0, 0
+    k, ph = 0, 0
     sat = bool(ovr)
-    while outputs < skip + n_avg:
+    while True:
         x = pattern[k % n]
         a = (ph >> (32 - ROM_BITS)) & (ROM_SIZE - 1)
         s, c = _ROM[a], _ROM[(a + ROM_SIZE // 4) & (ROM_SIZE - 1)]
@@ -84,9 +83,20 @@ def if_power_ref(pattern: Sequence[int], nco_inc: int, r: int, shift: int, skip:
                 sat = True
                 v = Y_MAX if v > 0 else -Y_MAX - 1
             y.append(v)
-        if outputs >= skip:
-            acc += y[0] * y[0] + y[1] * y[1]
-        outputs += 1
+        yield y[0], y[1], sat
+
+
+def if_power_ref(pattern: Sequence[int], nco_inc: int, r: int, shift: int, skip: int, n_avg: int,
+                 ovr: bool = False) -> Tuple[int, bool]:
+    """(28-bit float sum, over-range flag) of one measured point. `pattern` is played cyclically from index 0,
+    the NCO starts at phase 0 and the filter is cleared (what the hardware does with GEN_CFG.sync = 1)."""
+    n_avg = max(1, n_avg)
+    acc, sat = 0, bool(ovr)
+    for k, (yi, yq, sat) in enumerate(iq_outputs(pattern, nco_inc, r, shift, ovr)):
+        if k >= skip:
+            acc += yi * yi + yq * yq
+        if k + 1 == skip + n_avg:
+            break
     return float28(acc), sat
 
 

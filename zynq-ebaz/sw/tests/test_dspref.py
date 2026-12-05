@@ -5,7 +5,7 @@ import random
 
 import pytest
 from sadiy_ebaz import dspref
-from sadiy_ebaz.ifpath import decode
+from sadiy_ebaz.ifpath import decode, float28, if_power_ref, inc_for, iq_outputs, make_pattern, shift_for
 
 
 def test_twiddle_table():
@@ -66,3 +66,60 @@ def test_adc_conversions():
     assert dspref.ad9226_ref(0) == -32768 and dspref.ad9226_ref(2048) == 0 and dspref.ad9226_ref(4095) == 32752
     assert dspref.ad9226_ref(0x800, twos=True) == -32768 and dspref.ad9226_ref(0x7FF, twos=True) == 32752
     assert dspref.spi_sar_ref(0xFFFF) == 32767 and dspref.spi_sar_ref(0) == 0
+
+
+def test_capture_words_and_back():
+    samples = [-32768, -16, 0, 16, 32752, 1234]
+    words = dspref.capture_ref(samples, [False, True, False, False, True, False])
+    assert words[0] == 0x800 and words[1] == 0x1FFF and words[4] == 0x17FF
+    back, ovr = dspref.capture_decode(words)
+    assert back == [-32768, -16, 0, 16, 32752, 1232] and ovr == [False, True, False, False, True, False]
+    # the AD9226 stream has its low 4 bits at 0: nothing is lost
+    codes = [dspref.ad9226_ref(c) for c in range(0, 4096, 37)]
+    assert dspref.capture_decode(dspref.capture_ref(codes, [False] * len(codes)))[0] == codes
+
+
+def test_iir_follows_a_float_filter():
+    rng = random.Random(5)
+    powers = [rng.randint(0, 1 << 35) for _ in range(400)]
+    for k in (0, 3, 9, 15):
+        y = powers[0]
+        for p, got in zip(powers, dspref.video_iir_ref(powers, k)):
+            y += (p - y) / (1 << k)
+            assert abs(got - y) <= 2                      # the rounding down stays at the last bit for k <= 15
+    assert dspref.video_iir_ref(powers, 0) == powers
+
+
+def test_iir_settles_after_about_five_time_constants():
+    k, tau = 4, 16
+    step = dspref.video_iir_ref([0] + [10**9] * (6 * tau), k)
+    assert step[tau] < 0.7 * 10**9 < 0.94 * 10**9 < step[3 * tau] < 0.99 * 10**9 < step[5 * tau]
+
+
+def test_extended_if_path_without_iir_is_the_if_path():
+    pat = make_pattern(256, ((40, 20000.0),), 100.0)
+    args = (pat, inc_for(40 / 256, 1.0), 8, shift_for(8), 4, 16)
+    assert dspref.if_power_x_ref(*args) == if_power_ref(*args)
+    # k = 0 keeps only the last output; the IIR result is one power value, not a sum of 16
+    last = [yi * yi + yq * yq for _, (yi, yq, _) in zip(range(20), iq_outputs(*args[:4]))][-1]
+    assert dspref.if_power_x_ref(*args, iir_k=0)[0] == float28(last)
+
+
+def test_ddc_channels_are_if_paths_at_their_own_frequency():
+    pat = make_pattern(256, ((40, 20000.0),))
+    base, step, shift = inc_for(40 / 256, 1.0), inc_for(-20 / 256, 1.0), shift_for(16)
+    out = dspref.ddc_ref(pat, base, step, 3, 16, shift, 4, 8)
+    assert out[1] == if_power_ref(pat, (base + step) & 0xFFFF_FFFF, 16, shift, 4, 8)
+    on, off1, off2 = (decode(w)[0] for w, _ in out)
+    assert on > 1000 * max(off1, off2, 1)                 # only channel 0 sits on the tone
+
+
+def test_fft_mode_bins_come_in_window_order():
+    logn, n = 6, 64
+    tone = ([int(round(100000 * math.cos(2 * math.pi * -3 * i / n))) for i in range(n)],
+            [int(round(100000 * math.sin(2 * math.pi * -3 * i / n))) for i in range(n)])
+    words = dspref.fft_mode_ref([tone, tone], logn, first_bin=n - 8, n_bins=16)    # -8 .. +7
+    power = [decode(w)[0] for w in words]
+    assert len(power) == 16 and power.index(max(power)) == 5                       # -3 is the sixth word
+    assert max(power) == pytest.approx(2 * (100000 * 16) ** 2, rel=1e-3)           # 2 frames, input shifted by 4
+    assert len(dspref.fft_mode_ref([tone], logn, n_bins=0)) == n == len(dspref.fft_mode_ref([tone], logn, n_bins=999))

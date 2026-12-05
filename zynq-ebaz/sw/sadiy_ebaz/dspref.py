@@ -5,13 +5,17 @@ Every function mirrors the integer arithmetic of its module, so a testbench can 
     fir_ref        rtl/dsp/fir_mac.sv       complex FIR with decimation (RBW shaping after the CIC)
     power_ref      rtl/dsp/iq_power.sv      re^2 + im^2 as {exp[5:0], mant[21:0]}
     ad9226_ref / spi_sar_ref                ADC code -> sample stream format
+    video_iir_ref / if_power_x_ref          rtl/dsp/video_iir.sv, if_power_x.sv: the IF path with the IIR video filter
+    ddc_ref                                 rtl/dsp/ddc_bank.sv: parallel down-converters
+    fft_mode_ref                            rtl/dsp/fft_mode.sv: power spectrum of the filter output, averaged
+    capture_ref / capture_decode            rtl/dsp/adc_capture.sv: raw samples in block RAM
 """
 from __future__ import annotations
 
 import math
 from typing import List, Sequence, Tuple
 
-from .ifpath import float28
+from .ifpath import float28, if_power_ref, iq_outputs
 
 LOGN_MAX = 12
 TW_BITS = 18
@@ -103,3 +107,72 @@ def ad9226_ref(code: int, twos: bool = False) -> int:
 def spi_sar_ref(code: int) -> int:
     """16-bit unipolar SAR ADC code -> stream sample (0 .. 32767)."""
     return (code & 0xFFFF) >> 1
+
+
+IIR_FRAC = 15                          # fraction bits of the IIR state (video_iir FW)
+FFT_IQ_SHIFT = 4                       # 18-bit filter output -> FFT input
+
+
+def video_iir_ref(powers: Sequence[int], k: int) -> List[int]:
+    """State of the IIR video filter after each input: y = first value, then y += (p - y) >> k, kept with
+    IIR_FRAC fraction bits (the shift rounds down); returned without the fraction."""
+    out, state = [], None
+    for p in powers:
+        state = p << IIR_FRAC if state is None else state + (((p << IIR_FRAC) - state) >> k)
+        out.append(state >> IIR_FRAC)
+    return out
+
+
+def if_power_x_ref(pattern: Sequence[int], nco_inc: int, r: int, shift: int, skip: int, n_avg: int,
+                   iir_k: "int | None" = None, ovr: bool = False) -> Tuple[int, bool]:
+    """One point of `if_power_x`: `if_power_ref` (iir_k None), or the IIR filter over the n_avg outputs after the
+    skipped ones instead of their sum."""
+    if iir_k is None:
+        return if_power_ref(pattern, nco_inc, r, shift, skip, n_avg, ovr)
+    n_avg = max(1, n_avg)
+    powers, sat = [], bool(ovr)
+    for k, (yi, yq, sat) in enumerate(iq_outputs(pattern, nco_inc, r, shift, ovr)):
+        if k >= skip:
+            powers.append(yi * yi + yq * yq)
+        if k + 1 == skip + n_avg:
+            break
+    return float28(video_iir_ref(powers, iir_k)[-1]), sat
+
+
+def ddc_ref(pattern: Sequence[int], nco_inc: int, ch_step: int, n_ch: int, r: int, shift: int, skip: int,
+            n_avg: int, iir_k: "int | None" = None, ovr: bool = False) -> List[Tuple[int, bool]]:
+    """(word, over-range) per channel of one table entry of `ddc_bank`: channel c at nco_inc + c * ch_step."""
+    return [if_power_x_ref(pattern, (nco_inc + c * ch_step) & 0xFFFF_FFFF, r, shift, skip, n_avg, iir_k, ovr)
+            for c in range(n_ch)]
+
+
+def fft_mode_ref(frames: Sequence[Tuple[Sequence[int], Sequence[int]]], logn: int, hann: bool = False,
+                 first_bin: int = 0, n_bins: int = 0) -> List[int]:
+    """Result words of `fft_mode`: `frames` are (I, Q) lists of 2^logn filter outputs each. Word i is the power of
+    bin (first_bin + i) mod N summed over the frames, as mantissa / exponent. n_bins 0 or above N: all N."""
+    n = 1 << logn
+    if not 0 < n_bins <= n:
+        n_bins = n
+    acc = [0] * n
+    for re, im in frames:
+        xr, xi = fft_ref([v << FFT_IQ_SHIFT for v in re], [v << FFT_IQ_SHIFT for v in im], logn, hann)
+        for k in range(n):
+            acc[k] += xr[k] * xr[k] + xi[k] * xi[k]
+    return [float28(acc[(first_bin + i) % n]) for i in range(n_bins)]
+
+
+CAPTURE_BITS = 12                      # bits of a sample that adc_capture keeps (its DW)
+
+
+def capture_ref(samples: Sequence[int], ovr: Sequence[bool], dw: int = CAPTURE_BITS) -> List[int]:
+    """Words of `adc_capture`: {over-range, the upper `dw` bits of the 16-bit stream sample}."""
+    return [(int(bool(o)) << dw) | ((v & 0xFFFF) >> (16 - dw)) for v, o in zip(samples, ovr)]
+
+
+def capture_decode(words: Sequence[int], dw: int = CAPTURE_BITS) -> Tuple[List[int], List[bool]]:
+    """(stream samples, signed 16 bit with the dropped low bits 0, over-range flags) of capture words."""
+    samples = []
+    for w in words:
+        v = (w & ((1 << dw) - 1)) << (16 - dw)
+        samples.append(v - 0x1_0000 if v & 0x8000 else v)
+    return samples, [bool(w >> dw & 1) for w in words]
