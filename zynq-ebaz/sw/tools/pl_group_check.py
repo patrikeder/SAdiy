@@ -106,10 +106,15 @@ def run_depth(engine, cfg, *, f_hz: float, atten_db: float = 0.0, sweeps: int = 
     finally:
         offload.group_window_hz = before
     peak = max(range(n), key=lambda k: results[-1][k])
+    signal = min(range(n), key=lambda k: abs(points[k].f_rf_hz - f_hz))
+    near = range(max(0, signal - 20), min(n, signal + 21))              # +- 0.5 MHz: the source may be a little off
+    signal = max(near, key=lambda k: results[-1][k])
     out(f"core: sweep table {core.max_entries} entries, result memory {core.max_points} points")
     out(f"{n} points, {span / 1e6:g} MHz, no groups: {tables} table{'s' if tables != 1 else ''} per sweep, "
         f"{seconds * 1e3:.0f} ms per sweep, {unlocked} unlocked, {over} over-range")
-    out(f"strongest point {points[peak].f_rf_hz / 1e6:.3f} MHz at {_mean_db([r[peak] for r in results]):.2f} dBm")
+    out(f"at the signal   {points[signal].f_rf_hz / 1e6:.3f} MHz {_mean_db([r[signal] for r in results]):.2f} dBm")
+    out(f"strongest point {points[peak].f_rf_hz / 1e6:.3f} MHz {_mean_db([r[peak] for r in results]):.2f} dBm"
+        f" (without image rejection the image, {2 * rf['if_hz'] / 1e6:g} MHz away, reads as strong)")
     return 0
 
 

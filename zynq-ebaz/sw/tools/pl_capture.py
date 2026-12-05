@@ -109,7 +109,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             f_rf, rf = args.rf_mhz * 1e6, cfg["rf"]
             points = build_sweep(f_rf, f_rf, 1, rf["if_hz"], rf["injection"], cfg["synth"]["pfd_hz"])
             level = engine.run(points, args.atten)[0]
-            print(f"LO tuned for {args.rf_mhz:g} MHz, attenuation {args.atten:g} dB; swept reading {level:.1f} dBm")
+            # the sweep reads at the analyzer input, the capture below at the ADC input
+            at_adc = level + float(adc.get("chain_gain_db", 0.0)) - args.atten
+            print(f"LO tuned for {args.rf_mhz:g} MHz, attenuation {args.atten:g} dB; swept reading {level:.1f} dBm at the "
+                  f"analyzer input ({at_adc:.1f} dBm at the ADC input)")
             take(offload, fs_hz=fs_hz, full_scale_dbm=full_scale, path=path,
                  note=f"RF {args.rf_mhz:g} MHz, attenuation {args.atten:g} dB, LO tuned")
         else:

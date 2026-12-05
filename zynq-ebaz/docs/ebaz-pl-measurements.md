@@ -4,11 +4,27 @@ Newest first. What was measured, with which setup, and what is still open. Sourc
 EBAZ4205 with a logic analyzer (recorded by session R from the user's reports, 2026-11-14); no raw captures are in the repo.
 
 Register map 2.0 (2026-11-25: PE4302 through a PCF8574 on I2C, ADS1115 reader removed) runs on the board since
-2026-12-04, map 2.1 (point groups) since 2026-12-05 (entries below; grouping measured 2026-12-05).
+2026-12-04, map 2.1 (point groups) since 2026-12-05 (entries below; grouping measured 2026-12-05), map 2.2 since the same day.
 The `adc` stage and the `PIN_STATE.pe_*` readings below belong to maps 1.1 to 1.3 and no longer exist.
 
 The 2026-11-23 entry is map 1.3 (`VERSION` 0x00010003, stage `fe`). Everything below the 2026-11-16 entry was measured with register map 1.0. The 2026-11-16 entry is map 1.2
 (`VERSION` 0x00010002): `lock`, `adc` and `if` have run; `owner`, `ce` and `ctrl` have not been repeated on map 1.2.
+
+## 2026-12-05 map 2.2: capture buffer and 8192-entry table
+
+Setup: user at the board, software commit 870aab4, 2.2 bitstream with ADC pads (md5 db40273a...), 100 MHz source,
+PE4302 at 0 dB.
+
+| Check | Result |
+|---|---|
+| `pl_capture.py --ramp` | 16384 samples, all in order |
+| `pl_capture.py --rf-mhz 100` | swept reading -10.7 dBm (analyzer input) = -2.7 dBm at the ADC; capture -2.7 dBm at 10.7017 MHz; codes -1504 .. 1696 of the 16-bit stream, mean 90 |
+| the same with more level | swept -5.0 dBm = +3.0 dBm at the ADC; capture +3.0 dBm at 10.7017 MHz; codes -2944 .. 3136 |
+| `pl_group_check.py --mhz 100 --depth` | table 8192, result memory 4096; 4001 points over 100 MHz without groups: 1 table, 3980 ms per sweep, 0 unlocked; strongest point 78.600 MHz (the image) at -10.69 dBm |
+
+The PL's power measurement and the FFT of the raw samples agree to 0.1 dB at both levels. Not tested: over-range at the
+ADC pin (it needs about 21 dB more than the second level; not applied to the chain). The reading of the 100 MHz point
+itself in the long sweep was not printed (the image has the same level).
 
 ## 2026-12-05 several points per LO setting (L3)
 

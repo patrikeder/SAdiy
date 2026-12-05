@@ -38,15 +38,12 @@ States: open / in work / done / blocked.
   per point at five IF offsets; sweeps 2.4 to 5.2 times faster, no unlocked points. Numbers in
   `docs/ebaz-pl-measurements.md`. Grouping stays on by default.
 
-## Capture buffer and 8192-entry table (map 2.2; first steps of R's integration table) (state: in work: board test open)
+## Capture buffer and 8192-entry table (map 2.2; first steps of R's integration table) (state: done)
 - Software done: `RegOffload.capture`, `sw/tools/pl_capture.py`, `sadiy_ebaz/capture.py` (report, `.npz`),
   `sw/pc/show_capture.py`, `pl_group_check.py --depth`. Tested on the PL model.
-- Board test (user), after deploying with main's 2.2 bitstream; on the board, from `~/sadiy`, `./stop.sh; ./fpga.sh`
-  first, then with `sudo env PYTHONPATH=...` as in the tools' own help:
-  1. `pl_capture.py --ramp`: all samples in order.
-  2. `pl_capture.py --rf-mhz 100` with the source connected: line at the IF (10.7 MHz), level as the swept reading.
-  3. The same with too much level: over-range counted.
-  4. `pl_group_check.py --mhz 100 --depth`: table 8192, result memory 4096, one table, signal as before.
+- Board (user, 2026-12-05): ramp in order; tone through the chain reads the same from the capture and from the sweep
+  (0.1 dB) at two levels; 4001 points run as one table. Over-range at the ADC pin not tested. Numbers in
+  `docs/ebaz-pl-measurements.md`.
 - Copy a capture to the PC with `scp` and look at it: `python zynq-ebaz/sw/pc/show_capture.py <file>`.
 
 ## L4 IIR video filter in script and GUI (state: open, after R2)
