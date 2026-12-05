@@ -237,7 +237,7 @@ def test_board_check_long_sweep(table_aw, tables):
     assert pl_group_check.run_depth(engine, cfg, f_hz=100e6, sweeps=1, out=lines.append) == 0
     assert lines[0] == f"core: sweep table {1 << table_aw} entries, result memory 4096 points"
     assert lines[1].startswith(f"4001 points, 100 MHz, no groups: {tables} table{'s' if tables > 1 else ''} per sweep")
-    assert "0 unlocked" in lines[1] and lines[2].startswith("strongest point ")
+    assert "0 unlocked" in lines[1] and lines[2].startswith("at the signal   100.0") and lines[3].startswith("strongest point ")
     # the model's mixer has no filter: the signal, its image (IF 10.7 MHz) and the aliases of 50 MS/s all respond
-    assert min(abs(float(lines[2].split()[2]) - f) for f in (100.0, 78.6, 128.6, 121.4)) < 0.05, lines[2]
+    assert min(abs(float(lines[3].split()[2]) - f) for f in (100.0, 78.6, 128.6, 121.4)) < 0.05, lines[3]
     assert engine.offload.group_window_hz == W

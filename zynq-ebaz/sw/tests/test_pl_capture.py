@@ -127,7 +127,8 @@ def test_the_tool_captures_the_pins_without_the_lo(board, tmp_path, capsys):
 def test_the_tool_tunes_the_lo_and_switches_it_off_again(board, tmp_path, capsys):
     assert TOOL["main"](["--rf-mhz", "100", "--out", str(tmp_path / "rf")]) == 0
     out = capsys.readouterr().out
-    assert "LO tuned for 100 MHz" in out and "swept reading" in out
+    # the pins' tone is 4 dBm at the ADC: the sweep says so referred to the input, the capture directly
+    assert "LO tuned for 100 MHz" in out and "(4.0 dBm at the ADC input)" in out and "at 4.0 dBm (ADC input)" in out
     assert capture.load(tmp_path / "rf.npz")["note"] == "RF 100 MHz, attenuation 0 dB, LO tuned"
     r4 = [w for w in board.spi_words if w & 7 == 4][-1]             # the last word of R4 ...
     assert not r4 & (1 << 5) and not r4 & (1 << 8)                  # ... has both RF outputs off
