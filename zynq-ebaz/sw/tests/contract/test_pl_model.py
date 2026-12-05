@@ -3,6 +3,7 @@ import random
 
 import pytest
 from sadiy_ebaz.ebaz_pl_model import IDLE, SAMPLE, PlModel
+from sadiy_ebaz.ifpath import if_power_ref, inc_for, make_pattern, shift_for
 from sadiy_ebaz.platform import TableEntry
 from sadiy_ebaz.regmap_toml import OFFSET, REGS
 
@@ -73,7 +74,7 @@ def test_reset_values():
         for f in reg.fields.values():
             if f.access in ("rw", "const"):
                 assert g.f(reg.name, f.name) == f.reset, (reg.name, f.name)
-    assert g.r("ID") == 0x53410001 and g.r("VERSION") == 0x00020000
+    assert g.r("ID") == 0x53410001 and g.r("VERSION") == 0x00020001
     assert g.r("PE4302") == 0x13F
     assert g.r("STATUS") == 0
     assert (g.r("N_AVG"), g.r("SPI_DIV"), g.r("T_ATT_GAP_CYC")) == (1, 5, 100)
@@ -133,7 +134,7 @@ def test_table_commit_and_auto_increment():
 def test_table_w1_ignores_undefined_bits():
     g = Rig()
     g.w("TABLE_W1", 0xFFFFFFFF)
-    assert g.m._table[0][1] == 0xF3F
+    assert g.m._table[0][1] == 0xFFF                     # 12 bits stored, all defined since map 2.1
 
 
 def test_table_writes_ignored_while_busy():
@@ -652,3 +653,52 @@ def test_mbb_trace_equals_the_pe4302_driver_for_all_transitions(active_high):
             g.w("PE4302", ah | new)
             expect = [] if new == old else [make, new] if make != new else [new]
             assert g.m.pe_trace == expect, (old, new)
+
+
+# ---- point groups, register map 2.1 ---------------------------------------------------------------------------
+def test_features_announce_point_groups():
+    assert Rig().f("FEATURES", "point_group") == 1
+
+
+def test_no_wait_entry_does_not_ask_the_lock_model_and_is_not_flagged():
+    entries = [measure(1), TableEntry(0, measure=True, no_wait=True), TableEntry(0, measure=True, no_wait=True)]
+    g = rig_with(entries)
+    calls = []
+    g.m.lock_model = lambda i, w: calls.append(i) and False
+    g.start()
+    assert calls == [0]
+    assert [w >> 31 for w in g.results()] == [1, 0, 0]        # software copies the flag to the rest of the group
+
+
+@pytest.mark.parametrize("kw", [dict(spi_en=True), dict(att_en=True)])
+def test_no_wait_is_ignored_with_an_spi_word_or_attenuator_change(kw):
+    g = rig_with([TableEntry(7, measure=True, no_wait=True, **kw)])
+    calls = []
+    g.m.lock_model = lambda i, w: calls.append(i) or True
+    g.start()
+    assert calls == [0]
+
+
+def test_nco_restart_with_a_negative_step():
+    r, skip, n_avg, shift = 8, 4, 4, shift_for(8)
+    pattern = make_pattern(256, ((40, 20000.0), (23, 6000.0)))
+    base, step = inc_for(44 / 256, 1.0), inc_for(-6 / 256, 1.0)
+    g = Rig()
+    g.w("GEN_ADDR", 0)
+    for v in pattern:
+        g.w("GEN_DATA", v & 0xFFFF)
+    g.w("GEN_CFG", REGS["GEN_CFG"].fields["enable"].put(1) | REGS["GEN_CFG"].fields["len_m1"].put(len(pattern) - 1))
+    g.w("DET_CFG", REGS["DET_CFG"].fields["mode"].put(1) | REGS["DET_CFG"].fields["stream"].put(1))
+    g.w("IF_NCO", base)
+    g.w("IF_NCO_STEP", step)
+    cic = REGS["IF_CIC"].fields
+    g.w("IF_CIC", cic["r"].put(r) | cic["shift"].put(shift) | cic["skip"].put(skip))
+    g.own()
+    first = TableEntry(0, measure=True, skip_lock=True, nco_restart=True)
+    rest = TableEntry(0, measure=True, no_wait=True)
+    g.load([first, rest, rest] * 2)
+    g.w("N_AVG", n_avg)
+    g.start()
+    want = [if_power_ref(pattern, (base + k * step) & 0xFFFF_FFFF, r, shift, skip, n_avg)[0] for k in range(3)]
+    assert len(set(want)) == 3
+    assert [w & 0x0FFF_FFFF for w in g.results()] == want * 2

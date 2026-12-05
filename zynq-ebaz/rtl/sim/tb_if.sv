@@ -2,12 +2,12 @@
 // sadiy_top (docs/rtl-spec.md sections 8b, 8c). The expected result words come from the Python reference
 // (sadiy_ebaz.ifpath.if_power_ref through the PL model, vectors/if<k>_*.hex) and must match bit for bit.
 // Scenarios: three IF sweeps with a digital NCO sweep (sample every clock and every third clock, R = 8, 50, 4,
-// saturation with the over-range bit); the video path fed by the generator (negative samples count as 0);
+// saturation with the over-range bit); a sweep in point groups (table flags nco_restart and no_wait); the video path fed by the generator (negative samples count as 0);
 // the det_ext port as the stream with its over-range flag; a free-running generator still gives a result.
 `timescale 1ns / 1ps
 module tb_if;
   localparam logic [11:0] CTRL = 12'h008, STATUS = 12'h00C, N_ENTRIES = 12'h010, N_AVG = 12'h014,
-    T_MIN = 12'h020, T_SETTLE = 12'h02C, DET_CFG = 12'h038, POINT_COUNT = 12'h048,
+    T_MIN = 12'h020, T_TIMEOUT = 12'h028, T_SETTLE = 12'h02C, DET_CFG = 12'h038, POINT_COUNT = 12'h048,
     TABLE_ADDR = 12'h060, TABLE_W0 = 12'h064, TABLE_W1 = 12'h068, RESULT_ADDR = 12'h070,
     RESULT_DATA = 12'h074, FE_CFG = 12'h0C0, FE_TIE = 12'h0C4, GEN_CFG = 12'h0A0, GEN_ADDR = 12'h0A4, GEN_DATA = 12'h0A8,
     IF_NCO = 12'h0B0, IF_NCO_STEP = 12'h0B4, IF_CIC = 12'h0B8;
@@ -78,9 +78,17 @@ module tb_if;
     fail({"timeout waiting for ", what});
   endtask
 
+  logic [11:0] flags [0:255];
+
   task automatic load_points(input int n);
     wr(TABLE_ADDR, 0);
     for (int i = 0; i < n; i++) begin wr(TABLE_W0, 0); wr(TABLE_W1, 32'hC00); end   // measure, skip_lock
+    wr(N_ENTRIES, n);
+  endtask
+
+  task automatic load_flags(input int n);                   // table word 1 from the vectors (point groups)
+    wr(TABLE_ADDR, 0);
+    for (int i = 0; i < n; i++) begin wr(TABLE_W0, 0); wr(TABLE_W1, {20'd0, flags[i]}); end
     wr(N_ENTRIES, n);
   endtask
 
@@ -95,6 +103,7 @@ module tb_if;
     $readmemh($sformatf("vectors/if%0d_meta.hex", k), meta);
     $readmemh($sformatf("vectors/if%0d_result.hex", k), want);
     n = meta[0]; points = meta[7];
+    $readmemh($sformatf("vectors/if%0d_flags.hex", k), flags, 0, points - 1);
     wr(GEN_CFG, 0);
     wr(GEN_ADDR, 0);
     for (int i = 0; i < n; i++) wr(GEN_DATA, {16'd0, pat[i]});
@@ -106,7 +115,7 @@ module tb_if;
     wr(IF_NCO_STEP, meta[6]);
     wr(IF_CIC, (meta[3] << 24) | (meta[2] << 16) | meta[1]);
     wr(N_AVG, meta[4]);
-    load_points(points);
+    load_flags(points);
     wr(CTRL, C_OWNER | C_START);
     wait_done($sformatf("IF scenario %0d", k));
     rd(POINT_COUNT, d);
@@ -133,11 +142,13 @@ module tb_if;
     resetn <= 1;
     repeat (5) @(posedge clk);
     wr(T_MIN, 2); wr(T_SETTLE, 2);
+    wr(T_TIMEOUT, 5);                     // lock detect is tied low: a no_wait point that waited would be flagged
     wr(CTRL, C_OWNER);
 
     if_scenario(0, 1);        // one sample per clock
     if_scenario(1, 3);
     if_scenario(2, 0);        // saturates: over-range bit
+    if_scenario(3, 1);        // point groups: NCO restart, negative step, no_wait
 
     // ---- video path fed by the generator: sum of the first N_AVG samples, negative = 0 (pattern of scenario 2)
     wr(DET_CFG, D_SRC2 | D_STREAM_GEN);

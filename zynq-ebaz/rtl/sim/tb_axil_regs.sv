@@ -90,6 +90,7 @@ module tb_axil_regs;
   logic [7:0] caps_table_aw = 8'd10;
   logic [7:0] caps_result_aw = 8'd12;
   logic [15:0] caps_clk_mhz = 16'd100;
+  logic        features_point_group = 1'b1;
   logic pin_state_ce = 1'b0, pin_state_scl = 1'b0, pin_state_sda = 1'b0, pin_state_i2c_pl = 1'b0;
   logic [6:0]  att_i2c_addr;
   logic att_i2c_p3, att_i2c_p7;
@@ -309,7 +310,7 @@ module tb_axil_regs;
                           A_DET_PUSH = 12'h040, A_FIRST_ERR = 12'h044, A_POINT_COUNT = 12'h048,
                           A_SWEEP_COUNT = 12'h04C, A_ENTRY_INDEX = 12'h050, A_TABLE_ADDR = 12'h060,
                           A_TABLE_W0 = 12'h064, A_TABLE_W1 = 12'h068, A_RESULT_ADDR = 12'h070,
-                          A_RESULT_DATA = 12'h074, A_CAPS = 12'h078;
+                          A_RESULT_DATA = 12'h074, A_CAPS = 12'h078, A_FEATURES = 12'h07C;
 
   // ---------------------------------------------------------------- test sequence
   logic [31:0] d, d2;
@@ -340,11 +341,11 @@ module tb_axil_regs;
 
     // ---- constants
     rd_expect(A_ID, 32'h5341_0001, "ID");
-    rd_expect(A_VERSION, 32'h0002_0000, "VERSION");
+    rd_expect(A_VERSION, 32'h0002_0001, "VERSION");
     axi_write(A_ID, 32'h0, 0, 0, 0);
     axi_write(A_VERSION, 32'hFFFF_FFFF, 0, 0, 0);
     rd_expect(A_ID, 32'h5341_0001, "ID after write");
-    rd_expect(A_VERSION, 32'h0002_0000, "VERSION after write");
+    rd_expect(A_VERSION, 32'h0002_0001, "VERSION after write");
 
     // ---- rw fields: read back, unused bits read 0
     axi_write(A_SPI_DIV, 32'hFFFF_FFFF);
@@ -473,6 +474,7 @@ module tb_axil_regs;
     if (!det_cfg_mode || !det_cfg_stream) fail("DET_CFG mode / stream outputs");
     axi_write(12'h038, 32'h0);
     rd_expect(A_CAPS, 32'h0064_0C0A, "CAPS");
+    rd_expect(A_FEATURES, 32'h0000_0001, "FEATURES");
     expect_pulses(-1, 0, 0, "ro registers");
 
     // ---- CTRL: w1p pulses one clock wide, rw bits stored, pulse bits read 0
@@ -546,16 +548,18 @@ module tb_axil_regs;
 
     // ---- unknown addresses
     rd_expect(12'h0F0, 32'h0, "unknown 0x0F0");
-    rd_expect(12'h07C, 32'h0, "unknown 0x07C");
+    rd_expect(12'h05C, 32'h0, "unknown 0x05C");
     rd_expect(12'h054, 32'h0, "gap 0x054");
     rd_expect(12'hFFC, 32'h0, "unknown 0xFFC");
     axi_write(12'h0F0, 32'hFFFF_FFFF);
     axi_write(12'hFFC, 32'hFFFF_FFFF);
-    axi_write(12'h07C, 32'hFFFF_FFFF);
+    axi_write(12'h05C, 32'hFFFF_FFFF);
+    axi_write(A_FEATURES, 32'h0);
     expect_pulses(-1, 0, 0, "writes to unknown addresses");
     rd_expect(12'h0F0, 32'h0, "unknown 0x0F0 after write");
     rd_expect(A_SPI_DIV, 32'h42, "SPI_DIV unchanged by unknown writes");
     rd_expect(A_N_AVG, 32'hFFF, "N_AVG unchanged by unknown writes");
+    rd_expect(A_FEATURES, 32'h1, "FEATURES is read-only");
 
     // ---- AW and W arrive at different times
     axi_write(A_T_SETTLE, 32'h0000_1111, 0, 5);               // AW first, W five clocks later

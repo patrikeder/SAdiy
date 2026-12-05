@@ -201,6 +201,7 @@ module sadiy_top #(
     .caps_table_aw          (8'(TABLE_AW)),
     .caps_result_aw         (8'(RESULT_AW)),
     .caps_clk_mhz           (16'(CLK_PER_US)),
+    .features_point_group   (1'b1),
     .att_i2c_addr           (att_addr),
     .att_i2c_p3             (att_p3),
     .att_i2c_p7             (att_p7),
@@ -291,6 +292,7 @@ module sadiy_top #(
   logic [31:0] spi_word;
   logic [5:0]  mbb_value;
   logic        det_run, det_done;
+  logic        nco_restart;                  // table flag of the entry being measured
   logic [27:0] det_sum;
 
   sweep_seq #(.TABLE_AW(TABLE_AW), .RESULT_AW(RESULT_AW), .CLK_PER_US(CLK_PER_US)) u_seq (
@@ -334,6 +336,7 @@ module sadiy_top #(
     .mbb_value         (mbb_value),
     .mbb_busy          (mbb_busy),
     .det_run           (det_run),
+    .nco_restart       (nco_restart),
     .det_done          (det_done),
     .det_sum           (det_sum),
     .det_ovr           (det_mode && if_ovr),
@@ -431,7 +434,7 @@ module sadiy_top #(
   if_power u_if (
     .clk, .resetn,
     .run      (det_run && det_mode),
-    .first    (point_count == 16'd0),
+    .first    (point_count == 16'd0 || nco_restart),
     .s_valid, .s_data, .s_ovr,
     .nco_base (if_nco),
     .nco_step (if_nco_step),

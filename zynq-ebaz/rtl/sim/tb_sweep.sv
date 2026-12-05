@@ -15,7 +15,7 @@ module tb_sweep;
     PIN_STATE = 12'h034, DET_CFG = 12'h038, DET_TEST = 12'h03C, DET_PUSH = 12'h040,
     FIRST_ERR = 12'h044, POINT_COUNT = 12'h048, SWEEP_COUNT = 12'h04C, ENTRY_INDEX = 12'h050,
     TABLE_ADDR = 12'h060, TABLE_W0 = 12'h064, TABLE_W1 = 12'h068, RESULT_ADDR = 12'h070,
-    RESULT_DATA = 12'h074, CAPS = 12'h078, ATT_I2C_DIV = 12'h084, ATT_STAT = 12'h088;
+    RESULT_DATA = 12'h074, CAPS = 12'h078, FEATURES = 12'h07C, ATT_I2C_DIV = 12'h084, ATT_STAT = 12'h088;
   localparam logic [31:0] C_START = 32'h01, C_ABORT = 32'h02, C_SRST = 32'h04, C_IRQ_EN = 32'h08,
     C_OWNER = 32'h10, C_STOP = 32'h20, C_ACK = 32'h40;
   localparam logic [31:0] S_BUSY = 32'h01, S_DONE = 32'h02, S_ERR_LOCK = 32'h04, S_ABORTED = 32'h08,
@@ -130,6 +130,11 @@ module tb_sweep;
     pe_hist[n_pe] = pe_o; n_pe++; pe_last = pe_o;
   end
 
+  // ---- which of the first four entries entered a waiting state (WAIT_MIN, WAIT_LOCK, SETTLE) ----
+  logic [3:0] waited = '0;
+  always @(posedge clk)
+    if (dut.st_state inside {4'd4, 4'd5, 4'd6} && dut.entry_index < 4) waited[dut.entry_index[1:0]] <= 1'b1;
+
   // ---- vectors ----
   logic [63:0] v_table [0:4095];
   logic [31:0] v_spi [0:8191], v_result [0:4095], v_meta [0:5];
@@ -166,7 +171,7 @@ module tb_sweep;
 
     // 1. identity, reset state: PS owns the pins, the engine's I2C lines released
     expect_reg(ID, 32'h53410001, "ID");
-    expect_reg(VERSION, 32'h00020000, "VERSION");
+    expect_reg(VERSION, 32'h00020001, "VERSION");
     expect_reg(CAPS, {16'd100, 8'd12, 8'd12}, "CAPS");
     expect_reg(PE4302, 32'h0000013F, "PE4302 reset");
     if (pe_o !== 6'h3F || i2c_scl_t !== 1 || i2c_sda_t !== 1 || adf_le !== 1 || adf_clk !== 0) fail("pins after reset");
@@ -317,6 +322,29 @@ module tb_sweep;
     wr(CTRL, C_OWNER | C_SRST);
     expect_status(32'hFFF, S_OWNER | (ld ? 32'h10 : 32'h0), "after soft reset");
     expect_reg(N_AVG, 3, "N_AVG kept over soft reset");
+    expect_spi_total += 1;
+
+    // 11b. point groups (map 2.1), lock detect low: a no_wait entry samples at once and is not flagged; with an
+    //      SPI word or an attenuator change no_wait is ignored (the entry waits for lock and times out)
+    expect_reg(FEATURES, 32'h1, "FEATURES");
+    lock_gen++; ld = 0;
+    wr(DET_CFG, 1); wr(N_AVG, 2);
+    entry(0, 32'h00000000, 32'h00000480);                    // measure | no_wait
+    entry(1, 32'h00000000, 32'h000004C0);                    // measure | no_wait | nco_restart
+    entry(2, 32'hCAFE0002, 32'h00000580);                    // + spi_en: no_wait ignored
+    entry(3, 32'h00000000, 32'h00000680);                    // + att_en: no_wait ignored
+    wr(N_ENTRIES, 4);
+    waited = 0;
+    wr(CTRL, C_OWNER | C_START);
+    wait_status(S_BUSY | S_DONE, S_DONE, "point group sweep to end");
+    if (waited != 4'b1100) fail($sformatf("entries that waited: %04b, expected 1100", waited));
+    expect_reg(POINT_COUNT, 4, "POINT_COUNT of the group sweep");
+    expect_reg(FIRST_ERR, 2, "FIRST_ERR_INDEX: the first entry that waited");
+    wr(RESULT_ADDR, 0);
+    for (int i = 0; i < 4; i++) begin
+      rd(RESULT_DATA, d);
+      if (d !== ({i >= 2, 31'd0} | (2 * (det_base + i)))) fail($sformatf("group result %0d: %08x", i, d));
+    end
     expect_spi_total += 1;
 
     // 12. hand the pins back to the PS: no edge on LE / CLK, the I2C bus back with the PS
