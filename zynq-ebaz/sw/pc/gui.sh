@@ -7,6 +7,6 @@ cd "$ROOT" || exit 1
 [ -n "$VIRTUAL_ENV" ] || { [ -f .venv/bin/activate ] && . .venv/bin/activate; }
 case "${1:-}" in
     "") echo "usage: sh zynq-ebaz/sw/pc/gui.sh <ebaz-ip> | --sim" >&2; exit 2 ;;
-    --sim) exec python -m sadiy.ui.sa_gui --platform ebaz --sim ;;
-    *) exec python -m sadiy.ui.sa_gui --platform ebaz --host "$1" --connect ;;
+    --sim) exec python -m sadiy.ui.sa_gui --sim ;;
+    *) exec python -m sadiy.ui.sa_gui --host "$1" --connect ;;
 esac
