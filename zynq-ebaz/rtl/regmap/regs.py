@@ -4,7 +4,7 @@ generated from regmap.toml by gen_regs.py, do not edit.
 """
 
 ADDR_WIDTH = 12
-MAP_VERSION = 0x00020001
+MAP_VERSION = 0x00020002
 ID_MAGIC = 0x53410001
 
 
@@ -28,7 +28,7 @@ ID_MAGIC_WIDTH = 32
 ID_MAGIC_MASK = 0xFFFFFFFF
 
 VERSION = 0x004
-VERSION_RESET = 0x00020001
+VERSION_RESET = 0x00020002
 VERSION_VERSION_LSB = 0
 VERSION_VERSION_WIDTH = 32
 VERSION_VERSION_MASK = 0xFFFFFFFF
@@ -287,6 +287,9 @@ FEATURES_RESET = 0x00000000
 FEATURES_POINT_GROUP_LSB = 0
 FEATURES_POINT_GROUP_WIDTH = 1
 FEATURES_POINT_GROUP_MASK = 0x00000001
+FEATURES_CAPTURE_LSB = 4
+FEATURES_CAPTURE_WIDTH = 1
+FEATURES_CAPTURE_MASK = 0x00000010
 
 ATT_I2C = 0x080
 ATT_I2C_RESET = 0x00000327
@@ -435,6 +438,51 @@ FE_STAT_COUNT_LSB = 16
 FE_STAT_COUNT_WIDTH = 16
 FE_STAT_COUNT_MASK = 0xFFFF0000
 
+CAP_CTRL = 0x0D0
+CAP_CTRL_RESET = 0x00000000
+CAP_CTRL_ARM_LSB = 0
+CAP_CTRL_ARM_WIDTH = 1
+CAP_CTRL_ARM_MASK = 0x00000001
+CAP_CTRL_CLEAR_LSB = 1
+CAP_CTRL_CLEAR_WIDTH = 1
+CAP_CTRL_CLEAR_MASK = 0x00000002
+CAP_CTRL_LEN_LSB = 16
+CAP_CTRL_LEN_WIDTH = 15
+CAP_CTRL_LEN_MASK = 0x7FFF0000
+
+CAP_STAT = 0x0D4
+CAP_STAT_RESET = 0x00000000
+CAP_STAT_BUSY_LSB = 0
+CAP_STAT_BUSY_WIDTH = 1
+CAP_STAT_BUSY_MASK = 0x00000001
+CAP_STAT_DONE_LSB = 1
+CAP_STAT_DONE_WIDTH = 1
+CAP_STAT_DONE_MASK = 0x00000002
+CAP_STAT_OVR_SEEN_LSB = 2
+CAP_STAT_OVR_SEEN_WIDTH = 1
+CAP_STAT_OVR_SEEN_MASK = 0x00000004
+CAP_STAT_DEPTH_AW_LSB = 8
+CAP_STAT_DEPTH_AW_WIDTH = 4
+CAP_STAT_DEPTH_AW_MASK = 0x00000F00
+CAP_STAT_COUNT_LSB = 16
+CAP_STAT_COUNT_WIDTH = 15
+CAP_STAT_COUNT_MASK = 0x7FFF0000
+
+CAP_ADDR = 0x0D8
+CAP_ADDR_RESET = 0x00000000
+CAP_ADDR_INDEX_LSB = 0
+CAP_ADDR_INDEX_WIDTH = 16
+CAP_ADDR_INDEX_MASK = 0x0000FFFF
+
+CAP_DATA = 0x0DC
+CAP_DATA_RESET = 0x00000000
+CAP_DATA_SAMPLE_LSB = 0
+CAP_DATA_SAMPLE_WIDTH = 12
+CAP_DATA_SAMPLE_MASK = 0x00000FFF
+CAP_DATA_OVR_LSB = 12
+CAP_DATA_OVR_WIDTH = 1
+CAP_DATA_OVR_MASK = 0x00001000
+
 
 REGISTERS = {
     "ID": {
@@ -448,7 +496,7 @@ REGISTERS = {
         "offset": 0x004,
         "ext": False,
         "fields": {
-            "version": {"lsb": 0, "width": 32, "access": "const", "reset": 0x00020001},
+            "version": {"lsb": 0, "width": 32, "access": "const", "reset": 0x00020002},
         },
     },
     "CTRL": {
@@ -664,6 +712,7 @@ REGISTERS = {
         "ext": False,
         "fields": {
             "point_group": {"lsb": 0, "width": 1, "access": "ro", "reset": 0x00000000},
+            "capture": {"lsb": 4, "width": 1, "access": "ro", "reset": 0x00000000},
         },
     },
     "ATT_I2C": {
@@ -783,6 +832,41 @@ REGISTERS = {
             "last_otr": {"lsb": 12, "width": 1, "access": "ro", "reset": 0x00000000},
             "otr_seen": {"lsb": 13, "width": 1, "access": "ro", "reset": 0x00000000},
             "count": {"lsb": 16, "width": 16, "access": "ro", "reset": 0x00000000},
+        },
+    },
+    "CAP_CTRL": {
+        "offset": 0x0D0,
+        "ext": False,
+        "fields": {
+            "arm": {"lsb": 0, "width": 1, "access": "w1p", "reset": 0x00000000},
+            "clear": {"lsb": 1, "width": 1, "access": "w1p", "reset": 0x00000000},
+            "len": {"lsb": 16, "width": 15, "access": "rw", "reset": 0x00000000},
+        },
+    },
+    "CAP_STAT": {
+        "offset": 0x0D4,
+        "ext": False,
+        "fields": {
+            "busy": {"lsb": 0, "width": 1, "access": "ro", "reset": 0x00000000},
+            "done": {"lsb": 1, "width": 1, "access": "ro", "reset": 0x00000000},
+            "ovr_seen": {"lsb": 2, "width": 1, "access": "ro", "reset": 0x00000000},
+            "depth_aw": {"lsb": 8, "width": 4, "access": "ro", "reset": 0x00000000},
+            "count": {"lsb": 16, "width": 15, "access": "ro", "reset": 0x00000000},
+        },
+    },
+    "CAP_ADDR": {
+        "offset": 0x0D8,
+        "ext": True,
+        "fields": {
+            "index": {"lsb": 0, "width": 16, "access": "rw", "reset": 0x00000000},
+        },
+    },
+    "CAP_DATA": {
+        "offset": 0x0DC,
+        "ext": True,
+        "fields": {
+            "sample": {"lsb": 0, "width": 12, "access": "ro", "reset": 0x00000000},
+            "ovr": {"lsb": 12, "width": 1, "access": "ro", "reset": 0x00000000},
         },
     },
 }

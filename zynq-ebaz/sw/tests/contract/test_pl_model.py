@@ -1,7 +1,10 @@
 """PlModel behaviour, one test per behaviour of rtl-spec.md sections 4 to 9."""
 import random
+import re
+from pathlib import Path
 
 import pytest
+from sadiy_ebaz.dspref import capture_decode
 from sadiy_ebaz.ebaz_pl_model import IDLE, SAMPLE, PlModel
 from sadiy_ebaz.ifpath import if_power_ref, inc_for, make_pattern, shift_for
 from sadiy_ebaz.platform import TableEntry
@@ -74,7 +77,7 @@ def test_reset_values():
         for f in reg.fields.values():
             if f.access in ("rw", "const"):
                 assert g.f(reg.name, f.name) == f.reset, (reg.name, f.name)
-    assert g.r("ID") == 0x53410001 and g.r("VERSION") == 0x00020001
+    assert g.r("ID") == 0x53410001 and g.r("VERSION") == 0x00020002
     assert g.r("PE4302") == 0x13F
     assert g.r("STATUS") == 0
     assert (g.r("N_AVG"), g.r("SPI_DIV"), g.r("T_ATT_GAP_CYC")) == (1, 5, 100)
@@ -702,3 +705,85 @@ def test_nco_restart_with_a_negative_step():
     want = [if_power_ref(pattern, (base + k * step) & 0xFFFF_FFFF, r, shift, skip, n_avg)[0] for k in range(3)]
     assert len(set(want)) == 3
     assert [w & 0x0FFF_FFFF for w in g.results()] == want * 2
+
+
+# ---- capture buffer (register map 2.2) --------------------------------------------------------------------
+CAP = REGS["CAP_CTRL"].fields
+ARM, CLEAR = CAP["arm"].put(1), CAP["clear"].put(1)
+
+
+def cap_read(g, first, n):
+    g.w("CAP_ADDR", first)
+    return [g.r("CAP_DATA") for _ in range(n)]
+
+
+def front_end_ramp(g):
+    cfg = REGS["FE_CFG"].fields
+    g.w("FE_CFG", cfg["enable"].put(1) | cfg["src"].put(1) | cfg["div"].put(2) | cfg["phase"].put(1))
+
+
+def test_default_depths_are_those_of_the_engine():
+    top = (Path(__file__).resolve().parents[3] / "rtl" / "src" / "sadiy_top.sv").read_text()
+    param = {m[1]: int(m[2]) for m in re.finditer(r"parameter int (\w+_AW)\s*=\s*(\d+)", top)}
+    g = Rig()
+    assert (g.f("CAPS", "table_aw"), g.f("CAPS", "result_aw")) == (param["TABLE_AW"], param["RESULT_AW"]) == (13, 12)
+    assert g.f("CAP_STAT", "depth_aw") == param["CAPTURE_AW"] == 14
+    assert g.f("FEATURES", "capture") == 1 and g.f("FEATURES", "point_group") == 1
+
+
+def test_capture_of_the_front_end_ramp():
+    g = Rig()
+    front_end_ramp(g)
+    g.w("CAP_CTRL", ARM | CAP["len"].put(5000))
+    assert (g.f("CAP_STAT", "done"), g.f("CAP_STAT", "busy"), g.f("CAP_STAT", "count")) == (1, 0, 5000)
+    assert g.f("CAP_STAT", "ovr_seen") == 1                       # code 4095 is in the first 4096
+    words = cap_read(g, 0, 5000)
+    assert g.r("CAP_ADDR") == 5000
+    for k, w in enumerate(words):
+        sample, ovr = REGS["CAP_DATA"].fields["sample"].get(w), REGS["CAP_DATA"].fields["ovr"].get(w)
+        assert sample == (k & 0xFFF) ^ 0x800 and ovr == int(sample == 0x7FF)
+
+
+def test_capture_of_the_generator_pattern_repeats_it():
+    g = Rig()
+    pattern = [-32768, -16, 0, 16, 0x1230, 32752, 15, -1]
+    g.w("GEN_ADDR", 0)
+    for v in pattern:
+        g.w("GEN_DATA", v & 0xFFFF)
+    g.w("GEN_CFG", REGS["GEN_CFG"].fields["enable"].put(1) | REGS["GEN_CFG"].fields["len_m1"].put(len(pattern) - 1))
+    g.w("DET_CFG", REGS["DET_CFG"].fields["stream"].put(1))
+    g.w("CAP_CTRL", ARM | CAP["len"].put(20))
+    samples, ovr = capture_decode(cap_read(g, 0, 20))
+    assert samples == [(pattern[k % 8] >> 4) << 4 for k in range(20)] and not any(ovr)
+    assert g.f("CAP_STAT", "ovr_seen") == 0
+
+
+def test_capture_waits_for_a_stream_and_clear_gives_up():
+    g = Rig()
+    g.w("CAP_CTRL", ARM | CAP["len"].put(8))
+    assert (g.f("CAP_STAT", "busy"), g.f("CAP_STAT", "done"), g.f("CAP_STAT", "count")) == (1, 0, 0)
+    g.w("CAP_CTRL", CLEAR)
+    assert g.r("CAP_STAT") == REGS["CAP_STAT"].fields["depth_aw"].put(14)
+    g.w("CAP_CTRL", ARM | CAP["len"].put(8))
+    front_end_ramp(g)                                             # the samples start to come
+    assert (g.f("CAP_STAT", "done"), g.f("CAP_STAT", "count")) == (1, 8)
+    g.w("CAP_CTRL", ARM | CLEAR | CAP["len"].put(8))              # clear wins
+    assert (g.f("CAP_STAT", "busy"), g.f("CAP_STAT", "done")) == (0, 0)
+
+
+@pytest.mark.parametrize("length, count", [(0, 64), (63, 63), (64, 64), (65, 64)])
+def test_capture_length_is_limited_to_the_buffer(length, count):
+    g = Rig(capture_aw=6)
+    front_end_ramp(g)
+    g.w("CAP_CTRL", ARM | CAP["len"].put(length))
+    assert (g.f("CAP_STAT", "count"), g.f("CAP_STAT", "done"), g.f("CAP_STAT", "depth_aw")) == (count, 1, 6)
+
+
+def test_soft_reset_clears_the_capture_state_not_the_memory():
+    g = Rig()
+    front_end_ramp(g)
+    g.w("CAP_CTRL", ARM | CAP["len"].put(10))
+    before = cap_read(g, 0, 10)
+    g.pulse("soft_reset")
+    assert (g.f("CAP_STAT", "done"), g.f("CAP_STAT", "count"), g.f("CAP_STAT", "ovr_seen")) == (0, 0, 0)
+    assert cap_read(g, 0, 10) == before

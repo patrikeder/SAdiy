@@ -1,13 +1,13 @@
 <!-- generated from regmap.toml by gen_regs.py, do not edit -->
 # Register map
 
-Map `sadiy`, version 0x00020001, 12-bit address, 32-bit registers. Writes are full words (WSTRB ignored); bits without a field read 0.
+Map `sadiy`, version 0x00020002, 12-bit address, 32-bit registers. Writes are full words (WSTRB ignored); bits without a field read 0.
 Registers marked *ext* are implemented outside `axil_regs.sv`.
 
 | Offset | Name | Reset | Description |
 |---|---|---|---|
 | 0x000 | ID | 0x53410001 | Magic number, identifies the core. |
-| 0x004 | VERSION | 0x00020001 | Register map version (major << 16 \| minor). Equals [map] version. |
+| 0x004 | VERSION | 0x00020002 | Register map version (major << 16 \| minor). Equals [map] version. |
 | 0x008 | CTRL | 0x00000000 | Control. Pulse bits read 0. |
 | 0x00C | STATUS | 0x00000000 | Status, read-only. |
 | 0x010 | N_ENTRIES | 0x00000000 | Number of table entries one sweep executes (1 .. 2^TABLE_AW). |
@@ -48,6 +48,10 @@ Registers marked *ext* are implemented outside `axil_regs.sv`.
 | 0x0C4 | FE_TIE | 0x00000800 | ADC front end tie-off and constant code. |
 | 0x0C8 | FE_TG_INC | 0x36C8B439 | ADC front end traffic generator, tone mode: phase increment per ADC clock (f = inc * fs / 2^32). |
 | 0x0CC | FE_STAT | 0x00000000 | ADC front end status. |
+| 0x0D0 | CAP_CTRL | 0x00000000 | Capture buffer: stores raw samples of the sample stream (the one DET_CFG.stream selects) for reading by the PS (rtl-spec.md section 8e). Independent of the sweep, of DET_CFG.mode and of the pin owner. |
+| 0x0D4 | CAP_STAT | 0x00000000 | Capture buffer status, read-only. |
+| 0x0D8 | CAP_ADDR (ext) | 0x00000000 | Sample index for the next CAP_DATA read. Read / write; increments by one on every CAP_DATA read. |
+| 0x0DC | CAP_DATA (ext) | 0x00000000 | Captured sample at CAP_ADDR (read-only, read increments CAP_ADDR). Index 0 is the first sample after arm; words at CAP_STAT.count and above are of an earlier capture. |
 
 ## ID (0x000)
 
@@ -63,7 +67,7 @@ Register map version (major << 16 \| minor). Equals [map] version.
 
 | Bits | Name | Access | Reset | Description |
 |---|---|---|---|---|
-| 31:0 | version | const | 0x20001 | must equal map.version (gen_regs.py checks) |
+| 31:0 | version | const | 0x20002 | must equal map.version (gen_regs.py checks) |
 
 ## CTRL (0x008)
 
@@ -304,6 +308,7 @@ Optional functions of this bitstream, read-only. A map 2.0 core reads 0 here, so
 
 | Bits | Name | Access | Reset | Description |
 |---|---|---|---|---|
+| 4 | capture | ro | 0x0 | The capture buffer (CAP_* registers) is built (register map 2.2). Bits 1..3 are kept for the video IIR, the parallel channels and the FFT. |
 | 0 | point_group | ro | 0x0 | TABLE_W1.nco_restart and TABLE_W1.no_wait work: several measured points per LO step. |
 
 ## ATT_I2C (0x080)
@@ -438,3 +443,42 @@ ADC front end status.
 | 13 | otr_seen | ro | 0x0 | Sticky: OTR was set in a captured sample since the last FE_CFG.clear. |
 | 12 | last_otr | ro | 0x0 | OTR of the last captured sample. |
 | 11:0 | last_code | ro | 0x0 | Raw 12-bit code of the last captured sample. |
+
+## CAP_CTRL (0x0D0)
+
+Capture buffer: stores raw samples of the sample stream (the one DET_CFG.stream selects) for reading by the PS (rtl-spec.md section 8e). Independent of the sweep, of DET_CFG.mode and of the pin owner.
+
+| Bits | Name | Access | Reset | Description |
+|---|---|---|---|---|
+| 30:16 | len | rw | 0x0 | Samples to take; 0 or more than the buffer holds = the whole buffer (2^CAP_STAT.depth_aw). |
+| 1 | clear | w1p | 0x0 | Abandon the capture; CAP_STAT.busy, done, ovr_seen and count go to 0. In one write with arm it wins. |
+| 0 | arm | w1p | 0x0 | Start a capture of `len` samples (also while one runs: it starts over). Takes `len` of the same write. |
+
+## CAP_STAT (0x0D4)
+
+Capture buffer status, read-only.
+
+| Bits | Name | Access | Reset | Description |
+|---|---|---|---|---|
+| 30:16 | count | ro | 0x0 | Samples stored by this capture. |
+| 11:8 | depth_aw | ro | 0x0 | The buffer holds 2^depth_aw samples. |
+| 2 | ovr_seen | ro | 0x0 | A stored sample had over-range. |
+| 1 | done | ro | 0x0 | The capture is complete. Cleared by arm, clear, soft_reset. |
+| 0 | busy | ro | 0x0 | Armed, waiting for samples. |
+
+## CAP_ADDR (0x0D8) ext
+
+Sample index for the next CAP_DATA read. Read / write; increments by one on every CAP_DATA read.
+
+| Bits | Name | Access | Reset | Description |
+|---|---|---|---|---|
+| 15:0 | index | rw | 0x0 |  |
+
+## CAP_DATA (0x0DC) ext
+
+Captured sample at CAP_ADDR (read-only, read increments CAP_ADDR). Index 0 is the first sample after arm; words at CAP_STAT.count and above are of an earlier capture.
+
+| Bits | Name | Access | Reset | Description |
+|---|---|---|---|---|
+| 12 | ovr | ro | 0x0 | Over-range of this sample. |
+| 11:0 | sample | ro | 0x0 | Upper 12 bits of the 16-bit stream sample, two's complement (AD9226 module: the code with bit 11 inverted, unless FE_CFG.twos). |

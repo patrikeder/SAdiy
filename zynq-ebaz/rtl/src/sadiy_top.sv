@@ -2,8 +2,9 @@
 // port list). No pads and no vendor cells here; the board top is rtl/fpga/ebaz_sadiy_top.sv.
 `default_nettype none
 module sadiy_top #(
-  parameter int TABLE_AW  = 12,          // table depth 2^TABLE_AW entries
+  parameter int TABLE_AW  = 13,          // table depth 2^TABLE_AW entries
   parameter int RESULT_AW = 12,          // result depth 2^RESULT_AW words
+  parameter int CAPTURE_AW = 14,         // capture buffer 2^CAPTURE_AW samples
   parameter int CLK_HZ    = 100_000_000
 ) (
   input  wire logic        clk,
@@ -104,6 +105,12 @@ module sadiy_top #(
   logic        gen_sync, gen_enable, gen_addr_wr, gen_data_wr, gen_valid;
   logic signed [15:0] gen_data, s_data;
   logic        s_valid, s_ovr;
+  // capture buffer
+  logic                  cap_arm, cap_clear, cap_busy, cap_done, cap_ovr_seen, cap_addr_wr, cap_data_rd;
+  logic [14:0]           cap_len;
+  logic [CAPTURE_AW:0]   cap_count;
+  logic [15:0]           cap_addr;
+  logic [12:0]           cap_word;
   // ADC front end (AD9226 module)
   logic        fe_enable, fe_twos, fe_clear, fe_valid, fe_ovr, fe_last_otr, fe_otr_seen;
   logic [1:0]  fe_src, fe_tg_mode;
@@ -202,6 +209,21 @@ module sadiy_top #(
     .caps_result_aw         (8'(RESULT_AW)),
     .caps_clk_mhz           (16'(CLK_PER_US)),
     .features_point_group   (1'b1),
+    .features_capture       (1'b1),
+    .cap_ctrl_arm           (cap_arm),
+    .cap_ctrl_clear         (cap_clear),
+    .cap_ctrl_len           (cap_len),
+    .cap_stat_busy          (cap_busy),
+    .cap_stat_done          (cap_done),
+    .cap_stat_ovr_seen      (cap_ovr_seen),
+    .cap_stat_depth_aw      (4'(CAPTURE_AW)),
+    .cap_stat_count         (15'(cap_count)),
+    .cap_addr_wr            (cap_addr_wr),
+    .cap_addr_rd            (),
+    .cap_addr_rdata         ({16'd0, cap_addr}),
+    .cap_data_wr            (),
+    .cap_data_rd            (cap_data_rd),
+    .cap_data_rdata         ({19'd0, cap_word}),
     .att_i2c_addr           (att_addr),
     .att_i2c_p3             (att_p3),
     .att_i2c_p7             (att_p7),
@@ -430,6 +452,27 @@ module sadiy_top #(
   assign s_valid = det_stream ? gen_valid : (fe_enable ? fe_valid : det_ext_valid);
   assign s_data  = det_stream ? gen_data  : (fe_enable ? fe_data  : $signed(det_ext_data));
   assign s_ovr   = det_stream ? 1'b0      : (fe_enable ? fe_ovr   : det_ext_ovr);
+
+  // ---- capture buffer (spec 8e): listens to the selected stream, whatever the sweep does ----
+  always_ff @(posedge clk) begin
+    if (!resetn)          cap_addr <= '0;
+    else if (cap_addr_wr) cap_addr <= reg_wdata[15:0];
+    else if (cap_data_rd) cap_addr <= cap_addr + 16'd1;
+  end
+
+  adc_capture #(.AW(CAPTURE_AW), .DW(12)) u_cap (
+    .clk, .resetn,
+    .arm      (cap_arm),
+    .clear    (cap_clear || ctrl_soft_reset),
+    .len      ((CAPTURE_AW+1)'(cap_len)),
+    .s_valid, .s_data, .s_ovr,
+    .busy     (cap_busy),
+    .done     (cap_done),
+    .count    (cap_count),
+    .ovr_seen (cap_ovr_seen),
+    .rd_addr  (cap_addr[CAPTURE_AW-1:0]),
+    .rd_data  (cap_word)
+  );
 
   if_power u_if (
     .clk, .resetn,

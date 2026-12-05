@@ -22,7 +22,25 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 ## State in one line
 
-**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. R2 .. R4 are prepared and simulated as standalone modules, to be integrated one per board test (`docs/vbw-tasks-R.md`).**
+**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) is built and simulated, not on the board (`build/fpga_adc_map2.2/`). R2 .. R4 are prepared as standalone modules, to be integrated one per board test (`docs/vbw-tasks-R.md`).**
+
+## 2026-12-05 Register map 2.2: capture buffer and the 8192 entry table in the engine (not on the board)
+
+- Go: the user told session L to go on with the integration of the prepared steps together with R (relayed by L's
+  message). Step "capture" first, with the larger table; agreed with L. Commit / merge wait for the user's word.
+- Engine: `u_cap` (`adc_capture`, 16384 samples) on the selected sample stream; `CAP_CTRL`, `CAP_STAT`, `CAP_ADDR`,
+  `CAP_DATA` at 0x0D0 .. 0x0DC, `FEATURES` bit 4 `capture`, VERSION 0x00020002; `TABLE_AW` default 13. Result memory
+  unchanged. `rtl-spec.md` 8e. `PlModel` models it (capture complete at once); its default table depth is 13 too.
+- `dsp/adc_capture.sv` is in `create_project.tcl`: **older Vivado projects do not list it**, so this build has its own
+  project `EBAZ_SAdiy_adc_map2.2`.
+- Tests: new `tb_cap` (through `sadiy_top`), model tests, `tb_axil_regs` / `tb_sweep` for 2.2; all 16 testbenches,
+  pytest and lint pass; 10 deliberate wiring faults each make `tb_cap` fail.
+- Build (ADC pads): `build/fpga_adc_map2.2/`, bit.bin md5 `db40273a7373f360146f9fdb90cb33b1`; WNS +1.83 ns, WHS +0.020 ns,
+  0 critical warnings; 2979 LUT (2.1: 2886), 3246 FF, 25 BRAM tiles (12.5), 4 DSP.
+- Software of map 2.2 and this bitstream go together (`ebaz_pl_probe.py` wants the exact version). Main's
+  `build/fpga/` still holds the 2.1 build.
+- Board test open: `CAPS` 13 / 12; L's capture tool on the front end's ramp (every word the one before + 1, OTR at code
+  4095), then on the ADC pins (tone, OTR with too much level); a 4001 point sweep with `group_window_hz` 0 in one table.
 
 ## 2026-12-05 Capture buffer and larger memories prepared, not integrated
 

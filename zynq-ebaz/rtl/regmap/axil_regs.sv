@@ -158,6 +158,7 @@ module axil_regs (
 
   // FEATURES @ 0x07C
   input  logic features_point_group,
+  input  logic features_capture,
 
   // ATT_I2C @ 0x080
   output logic [6:0] att_i2c_addr,
@@ -224,7 +225,29 @@ module axil_regs (
   input  logic [11:0] fe_stat_last_code,
   input  logic fe_stat_last_otr,
   input  logic fe_stat_otr_seen,
-  input  logic [15:0] fe_stat_count
+  input  logic [15:0] fe_stat_count,
+
+  // CAP_CTRL @ 0x0D0
+  output logic cap_ctrl_arm,
+  output logic cap_ctrl_clear,
+  output logic [14:0] cap_ctrl_len,
+
+  // CAP_STAT @ 0x0D4
+  input  logic cap_stat_busy,
+  input  logic cap_stat_done,
+  input  logic cap_stat_ovr_seen,
+  input  logic [3:0] cap_stat_depth_aw,
+  input  logic [14:0] cap_stat_count,
+
+  // CAP_ADDR @ 0x0D8 (ext)
+  output logic cap_addr_wr,
+  output logic cap_addr_rd,
+  input  logic [31:0] cap_addr_rdata,
+
+  // CAP_DATA @ 0x0DC (ext)
+  output logic cap_data_wr,
+  output logic cap_data_rd,
+  input  logic [31:0] cap_data_rdata
 );
 
   // ---- write channel
@@ -272,6 +295,10 @@ module axil_regs (
     gen_addr_wr <= 1'b0;
     gen_data_wr <= 1'b0;
     fe_cfg_clear <= 1'b0;
+    cap_ctrl_arm <= 1'b0;
+    cap_ctrl_clear <= 1'b0;
+    cap_addr_wr <= 1'b0;
+    cap_data_wr <= 1'b0;
     if (!resetn) begin
       ctrl_irq_en <= 1'h0;
       ctrl_pin_owner <= 1'h0;
@@ -314,6 +341,7 @@ module axil_regs (
       fe_tie_code <= 12'h800;
       fe_tie_otr <= 1'h0;
       fe_tg_inc_inc <= 32'h36C8B439;
+      cap_ctrl_len <= 15'h0;
     end else if (wr_phase) begin
       case (waddr_q[11:2])
         10'h002: begin  // CTRL
@@ -430,6 +458,17 @@ module axil_regs (
         10'h032: begin  // FE_TG_INC
           fe_tg_inc_inc <= wdata_q[31:0];
         end
+        10'h034: begin  // CAP_CTRL
+          cap_ctrl_arm <= wdata_q[0];
+          cap_ctrl_clear <= wdata_q[1];
+          cap_ctrl_len <= wdata_q[30:16];
+        end
+        10'h036: begin  // CAP_ADDR
+          cap_addr_wr <= 1'b1;
+        end
+        10'h037: begin  // CAP_DATA
+          cap_data_wr <= 1'b1;
+        end
         default: ;
       endcase
     end
@@ -454,6 +493,8 @@ module axil_regs (
   assign result_data_rd = rd_phase && (raddr_q[11:2] == 10'h01D);
   assign gen_addr_rd = rd_phase && (raddr_q[11:2] == 10'h029);
   assign gen_data_rd = rd_phase && (raddr_q[11:2] == 10'h02A);
+  assign cap_addr_rd = rd_phase && (raddr_q[11:2] == 10'h036);
+  assign cap_data_rd = rd_phase && (raddr_q[11:2] == 10'h037);
 
   always_comb begin
     rd_mux = 32'd0;
@@ -462,7 +503,7 @@ module axil_regs (
         rd_mux[31:0] = 32'h53410001;
       end
       10'h001: begin  // VERSION
-        rd_mux[31:0] = 32'h20001;
+        rd_mux[31:0] = 32'h20002;
       end
       10'h002: begin  // CTRL
         rd_mux[3] = ctrl_irq_en;
@@ -563,6 +604,7 @@ module axil_regs (
       end
       10'h01F: begin  // FEATURES
         rd_mux[0] = features_point_group;
+        rd_mux[4] = features_capture;
       end
       10'h020: begin  // ATT_I2C
         rd_mux[6:0] = att_i2c_addr;
@@ -625,6 +667,22 @@ module axil_regs (
         rd_mux[12] = fe_stat_last_otr;
         rd_mux[13] = fe_stat_otr_seen;
         rd_mux[31:16] = fe_stat_count;
+      end
+      10'h034: begin  // CAP_CTRL
+        rd_mux[30:16] = cap_ctrl_len;
+      end
+      10'h035: begin  // CAP_STAT
+        rd_mux[0] = cap_stat_busy;
+        rd_mux[1] = cap_stat_done;
+        rd_mux[2] = cap_stat_ovr_seen;
+        rd_mux[11:8] = cap_stat_depth_aw;
+        rd_mux[30:16] = cap_stat_count;
+      end
+      10'h036: begin  // CAP_ADDR
+        rd_mux = cap_addr_rdata;
+      end
+      10'h037: begin  // CAP_DATA
+        rd_mux = cap_data_rdata;
       end
       default: ;
     endcase
