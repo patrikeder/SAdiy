@@ -203,3 +203,16 @@ def test_marker_text_and_csv():
     rows = csv.strip().splitlines()
     assert rows[0] == "# SAdiy trace" and rows[2] == "freq_hz,level_dbm"
     assert rows[3:] == ["1000000,-1.000", "1001000,-2.500", "1002000,-3.000"]
+
+
+def test_vbw_goes_to_the_server_and_is_described():
+    s = core.SaSettings(vbw_hz=1500.0)
+    assert s.to_command()["vbw_hz"] == 1500.0
+    mirror = core.SaSettings()
+    mirror.apply_server({"vbw_hz": 300})
+    assert mirror.vbw_hz == 300.0
+    assert core.vbw_text(None, 0.0) == "" and "no effect" in core.vbw_text(None, 1e3)
+    info = {"effective_hz": 5.4e0, "n_avg": 4095, "point_s": 0.081979, "sampling_s": 32.87, "limit": "max"}
+    text = core.vbw_text(info, 1.0)
+    assert "VBW 5.4 Hz, N 4095, 82 ms/point, 32.9 s sampling/sweep" in text and "wider than asked" in text
+    assert "Limit" not in core.vbw_text(dict(info, limit=None), 0.0)

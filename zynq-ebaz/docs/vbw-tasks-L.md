@@ -2,7 +2,7 @@
 
 States: open / in work / done / blocked.
 
-## L1 VBW setting, no RTL change (state: open)
+## L1 VBW setting, no RTL change (state: in work: code and tests done, board check by the user open)
 - New setting `vbw_hz` (default off = today's "Averages"): `[ad9226]` in `config/default.toml`, `sweepd` settable
   and in `status`, `protocol.py`, `sa_core.py` (also saved settings), GUI control with off / value.
 - `IfSweep` computes it **after** auto RBW: `N = ceil(0.443 * fs / (cic_r * vbw_hz))`, limited to 1..4095.
@@ -10,6 +10,11 @@ States: open / in work / done / blocked.
   limit was hit.
 - Check the run timeout and the self-test / virtual spectrum paths with large `N`.
 - Done when: tests with the PL model and the offscreen GUI pass; user checks the noise trace on the board.
+- Done 2026-12-05: `vbw_hz` (0 = off) in `[ad9226]`, `sweepd` set / status / frame header "vbw", GUI "VBW" control
+  and readout, saved settings. `IfSweep` / `vbw_count` compute `N` after auto RBW. Run timeout already scales with `N`
+  (accumulator of `if_power` is wide enough for 4095). Self-test and virtual spectrum do not use VBW.
+- Limit found: `sweepd` answers commands only between sweeps, so with large `N` Stop and settings wait for the
+  sweep end and the GUI may show "no reply" (warning in the log above 5 s per sweep). Not changed.
 
 ## L2 Time per point (state: open, needs the user at the bench)
 - Script in `sw/tools/`: sweep time against points, `N`, `cic_r` and the `T_*` registers; separate retune / lock /
@@ -41,4 +46,11 @@ States: open / in work / done / blocked.
 `docs/gui.md`, `docs/how-to-start.md`, README status table.
 
 ## Questions / notes for R
-(none yet)
+- 2026-12-05, answer to R's interface message on R1: `ebaz_pl_probe.py` **stays strict** (version must equal the
+  software's). `fpga.sh` then loads the deployed bitstream when the PL holds another one (e.g. the boot image's 2.0).
+  So "handover ready" of R1 includes a built 2.1 bitstream.
+- L3 / L4 use R's read-only `FEATURES` register (0x07C, bit 0 point_group, bit 1 IIR) as the switch, not a `CAPS`
+  bit as `vbw-plan.md` says. `configure_if` must then write `IF_NCO_STEP`.
+- Open (L): `deploy_to_board.sh` takes `zynq-ebaz/build/fpga/ebaz_sadiy.bit.bin` of the checkout it runs from before
+  R's worktree build; an old file there (main has one of 2026-12-03) would be deployed instead of R's new one. Use
+  `BITSTREAM=<file>` until this is changed.

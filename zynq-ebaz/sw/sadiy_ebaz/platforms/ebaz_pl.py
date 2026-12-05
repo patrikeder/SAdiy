@@ -9,9 +9,11 @@ Detector source, `[platform] detector`:
   "test"   (default when the key is missing) the test generator of the PL (DET_CFG.src = 1): a ramp, no RF.
   "ad9226" the AD9226 module on the pins (bitstream built with SADIY_ADC_PADS=1) through the IF path at [rf] if_hz.
            Settings in [ad9226]: div, phase (ADC clock and capture), cic_r ("auto" =
-           resolution bandwidth about the point spacing, or a number), skip (filter), full_scale_dbm (level of a
+           resolution bandwidth about the point spacing, or a number), vbw_hz (video bandwidth, 0 = off; sweepd's
+           setting of the same name replaces it), skip (filter), full_scale_dbm (level of a
            full-scale sine at the module input), chain_gain_db (analyzer input -> module input). The sweep returns
-           levels in dBm at the module input (`offload_sweep.IfSweep`); n_avg = filter outputs summed per point.
+           levels in dBm at the module input (`offload_sweep.IfSweep`); n_avg = filter outputs summed per point
+           (while vbw_hz is off).
 
 PCF8574 (`[attenuator]`): `pcf8574_address` (default "auto": the first of `drivers.pcf8574.SEARCH_ADDRESSES` that
 acknowledges; or one address), `pcf8574_backlight` (P3, default 1 = LED on).
@@ -205,7 +207,8 @@ def engine_on(plat: EbazPlPlatform, cfg: dict, *, sleep: Callable[[float], None]
         offload = IfSweep(plat.offload(), synth, steps, active_high, atten=None, if_hz=float(rf["if_hz"]),
                           div=int(adc.get("div", 2)), phase=int(adc.get("phase", 1)),
                           cic_r=adc.get("cic_r", "auto"), skip=int(adc.get("skip", 4)),
-                          full_scale_dbm=float(adc.get("full_scale_dbm", 24.0)))
+                          full_scale_dbm=float(adc.get("full_scale_dbm", 24.0)),
+                          vbw_hz=float(adc.get("vbw_hz", 0.0)))
         det = Detector.from_level_config(adc)
         cal = Cal(default_gain_db=float(adc.get("chain_gain_db", 0.0)))
         log.info("AD9226: %.3g MS/s, IF %.4g MHz, CIC R %s", offload.fs_hz / 1e6, offload.if_hz / 1e6,

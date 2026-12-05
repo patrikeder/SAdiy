@@ -53,6 +53,9 @@ phase = 1                 # capture cycle within the ADC clock period (VERIFY at
 cic_r = "auto"            # decimation of the IF filter. "auto": its 3 dB width follows the point spacing (about 0.52 * 50 MHz / r;
                           # r 8..1000, so 3.3 MHz..26 kHz; a single point 217), so a CW signal between two points is not
                           # missed. A number fixes the width.
+vbw_hz = 0                # video bandwidth in Hz, 0 = off ([sweep] averages decides). Otherwise the filter outputs summed
+                          # per point are ceil(0.443 * fs / (cic_r * vbw_hz)), 1..4095, and averages is not used. Time per
+                          # point (skip + N) * cic_r / fs; sweepd answers commands only between sweeps
 skip = 4                  # filter outputs dropped at the start of a point
 full_scale_dbm = 24.0     # level at the module input for ADC full scale: 10 Vpp into 50 ohm, from the listing (VERIFY)
 chain_gain_db = 8.0       # net gain, analyzer input to ADC module input, fixed attenuators included. Measured 2026-12-05

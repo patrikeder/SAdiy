@@ -350,3 +350,16 @@ def test_log_fetch_timeouts_never_say_older_version_but_an_unknown_command_does(
         win._fetch_dev_log()
         win._fetch_dev_log()
     assert "sent no log" in win.dev_log_view.toPlainText()
+
+
+def test_vbw_control_and_readout(win):
+    assert win.vbw_sb.value() == 0.0 and win.vbw_sb.text() == "off" and win.avg_sb.isEnabled()
+    win.vbw_sb.setValue(10.0)                                   # kHz
+    assert win.settings.vbw_hz == 10e3 and "no effect" in win.vbw_label.text() and win.avg_sb.isEnabled()
+    header, p = _frame()
+    header["vbw"] = {"vbw_hz": 10e3, "effective_hz": 9.9e3, "n_avg": 97, "point_s": 46e-6, "sampling_s": 0.019,
+                     "limit": None}
+    win.handle_frame(header, p)
+    assert "N 97" in win.vbw_label.text() and not win.avg_sb.isEnabled()
+    win.vbw_sb.setValue(0.0)
+    assert win.settings.vbw_hz == 0.0 and win.avg_sb.isEnabled()

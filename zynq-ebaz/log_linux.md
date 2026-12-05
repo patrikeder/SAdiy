@@ -254,3 +254,8 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - User saw a sawtooth from `./sweep.sh`: the PL test ramp, the only detector the backend had.
 - L side: `core/sweep.py` takes dBm from an offload with `level_unit = "dbm"` and flags `last_overrange`; `Detector.target_dbm` / `from_level_config`; `Sweepd.shutdown` calls `offload.close()`; `config/default.toml` `[platform] detector = "ad9226"` and `[ad9226]`.
 - Checked in a scratch copy with R's uncommitted tree: 1026 tests; `Sweepd.step` on the PlModel shows the ADC-input level plus the PE4302 setting, over-range flags and auto-ranges, `FE_CFG.enable` clears on shutdown. Not on the board.
+
+## 2026-12-05 L1 VBW setting
+- `vbw_hz` in `[ad9226]`, `sweepd`, protocol (header["vbw"]) and GUI; `N` after auto RBW, 1..4095. Tests with the PL model and offscreen GUI pass; not checked on the board. Commands wait for the end of a long sweep.
+- R1 interface agreed by message: probe stays strict, `FEATURES` register 0x07C instead of a `CAPS` bit (`docs/vbw-tasks-L.md`).
+- `docs/vbw-plan.md` "Communication" replaced on the user's instruction: L and R message directly.

@@ -161,6 +161,21 @@ AUTO_R_MIN = 8                   # about fs / 15 wide; the filter's first null (
 AUTO_R_MAX = 1000                # 26 kHz at 50 MS/s: narrower, and the LO's frequency error (reference, FRAC
                                  # rounding) can put the signal outside the filter; also 160 us per point at N_AVG 4
 SINGLE_POINT_R = 217
+VBW_FACTOR = 0.443               # video bandwidth of a boxcar sum of N filter outputs: about this * fs / (R * N)
+                                 # (neighbouring CIC outputs are correlated, so it is approximate)
+MAX_VIDEO_N = 4095               # N_AVG register
+
+
+def vbw_count(vbw_hz: float, r: int, fs_hz: float) -> Tuple[int, Optional[str]]:
+    """Filter outputs to sum for a video bandwidth of `vbw_hz` or narrower -> (N, limit). `limit` is None, "max"
+    (N would have to be above MAX_VIDEO_N: the result is wider than asked) or "min" (asked wider than one output
+    gives: the result is narrower than asked)."""
+    x = VBW_FACTOR * fs_hz / (r * vbw_hz)
+    if x > MAX_VIDEO_N:
+        return MAX_VIDEO_N, "max"
+    if x < 1.0 - 1e-9:
+        return 1, "min"
+    return max(1, int(math.ceil(x - 1e-9))), None
 
 
 def auto_cic_r(step_hz: float, fs_hz: float) -> int:
@@ -176,13 +191,17 @@ class IfSweep(OffloadSweep):
     `last_overrange` (one bool per point: ADC over-range or saturation in the filter).
 
     `cic_r` sets the resolution bandwidth (`width_hz`): a number, or "auto" = from the spacing of the points of
-    each sweep (`auto_cic_r`), so that a signal between two points is not lost."""
+    each sweep (`auto_cic_r`), so that a signal between two points is not lost.
+
+    `vbw_hz` (0 = off) sets the video bandwidth: the number of filter outputs summed per point then follows from
+    it and from the filter in use (`vbw_count`) instead of from the caller's `n_avg`. `last_vbw` says what the
+    last sweep used."""
 
     level_unit = "dbm"
 
     def __init__(self, offload, synth, atten_steps: Sequence[int] = DEFAULT_STEPS, active_high: bool = True, *,
                  if_hz: float, div: int = 2, phase: int = 1, cic_r="auto", skip: int = 4,
-                 full_scale_dbm: float = 24.0, **kw) -> None:
+                 full_scale_dbm: float = 24.0, vbw_hz: float = 0.0, **kw) -> None:
         super().__init__(offload, synth, atten_steps, active_high, **kw)
         fs_hz = offload.clk_hz / div if 2 <= div <= 255 else 0.0
         if not fs_hz:
@@ -201,6 +220,8 @@ class IfSweep(OffloadSweep):
         self._logged: Optional[tuple] = None
         self._use_r(SINGLE_POINT_R if self.auto_r else cic_r)
         self.last_overrange: List[bool] = []
+        self.vbw_hz = float(vbw_hz)
+        self.last_vbw: Optional[dict] = None
         self.offload.configure_if(**self._setup)
         self.check_adc()
 
@@ -224,7 +245,17 @@ class IfSweep(OffloadSweep):
                      self.width_hz / 1e3, step / 1e3,
                      ": wider spacing than the filter, signals between points can be missed"
                      if step > 1.5 * self.width_hz else "")
-        return super().run_points(points, atten_db, n_avg)
+        asked = self.vbw_hz if self.vbw_hz > 0 else 0.0
+        limit = None
+        if asked:
+            n_avg, limit = vbw_count(asked, self.cic_r, self.fs_hz)      # after auto RBW: it depends on R
+        result = super().run_points(points, atten_db, n_avg)
+        n = max(1, n_avg)
+        point_s = (self._setup["cic_skip"] + n) * self.cic_r / self.fs_hz
+        self.last_vbw = {"vbw_hz": asked, "effective_hz": VBW_FACTOR * self.fs_hz / (self.cic_r * n), "n_avg": n,
+                         "point_s": point_s, "sampling_s": point_s * len(points), "limit": limit,
+                         "rbw_hz": self.width_hz}
+        return result
 
     def check_adc(self) -> bool:
         """Look at the raw codes and say what is plainly wrong (a flat trace alone would not). True when plausible."""

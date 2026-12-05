@@ -26,8 +26,9 @@ from . import protocol
 from .bench import Bench, fake_backend, linux_backend
 
 log = logging.getLogger("sadiy.server.sweepd")      # not __name__: that is __main__ under python -m
+SLOW_SWEEP_S = 5.0          # above this a sweep is reported as slow (commands wait for its end)
 
-SETTABLE = ("start_hz", "stop_hz", "points", "atten_db", "auto_atten", "averages", "image_reject")
+SETTABLE = ("start_hz", "stop_hz", "points", "atten_db", "auto_atten", "averages", "image_reject", "vbw_hz")
 
 
 def build_sim_engine(cfg: dict) -> SweepEngine:
@@ -110,6 +111,7 @@ class Sweepd:
             "auto_atten": True,
             "averages": cfg["sweep"]["averages"],
             "image_reject": bool(cfg["sweep"].get("image_reject", False)),
+            "vbw_hz": float(cfg.get("ad9226", {}).get("vbw_hz", 0.0)),
         }
         self.running = engine is not None
         self._virtual = None            # the virtual spectrum replacing the engine's offload while it is on
@@ -151,6 +153,12 @@ class Sweepd:
             new = dict(self.settings)
             new.update({k: cmd[k] for k in SETTABLE if k in cmd})
             new["image_reject"] = bool(new["image_reject"])
+            try:
+                new["vbw_hz"] = float(new["vbw_hz"])
+            except (TypeError, ValueError):
+                return {"ok": False, "error": "vbw_hz must be a number (0 = off)"}
+            if not 0.0 <= new["vbw_hz"] < float("inf"):
+                return {"ok": False, "error": "vbw_hz must be 0 (off) or a positive number of Hz"}
             if not new["start_hz"] < new["stop_hz"]:
                 return {"ok": False, "error": "start_hz must be below stop_hz"}
             if not 2 <= int(new["points"]) <= 4001:
@@ -166,7 +174,7 @@ class Sweepd:
             if changed:
                 log.info("settings: %s", ", ".join(f"{k}={v:g}" if isinstance(v, float) else f"{k}={v}"
                                                    for k, v in changed.items()))
-                if set(changed) & {"start_hz", "stop_hz", "points", "averages", "image_reject"}:
+                if set(changed) & {"start_hz", "stop_hz", "points", "averages", "image_reject", "vbw_hz"}:
                     self._announce = True
             return {"ok": True, "settings": self.settings}
         if name == "run":
@@ -210,6 +218,7 @@ class Sweepd:
                 "build": buildinfo.info(),
                 "selftest_available": self._selftest_fn() is not None,
                 "virtual": self.virtual_status(),
+                "vbw": self.vbw_status(),
                 "last_error": self.last_error,
                 "last_sweep": dataclasses.asdict(self.engine.last_stats) if self.engine is not None else None,
                 "log_seq": self.ring.last_seq if self.ring is not None else 0,
@@ -219,6 +228,15 @@ class Sweepd:
                 "synth": self.synth_readback(),
             }
         return {"ok": False, "error": f"unknown command {name!r}"}
+
+    def _vbw_source(self):
+        """The engine's offload when it can set a video bandwidth (the AD9226 detector), else None."""
+        offload = getattr(self.engine, "offload", None)
+        return offload if hasattr(offload, "vbw_hz") else None
+
+    def vbw_status(self) -> dict:
+        source = self._vbw_source()
+        return {"available": source is not None, "last": getattr(source, "last_vbw", None)}
 
     def _selftest_fn(self):
         """The engine's ramp self-test (the PL sweep engine only), or None."""
@@ -400,17 +418,25 @@ class Sweepd:
                              "" if first is None else f", suppression starts at {first / 1e6:.3f} MHz")
             self._key = key
         self.engine.averages = int(st["averages"])
+        video = self._vbw_source()
+        if video is not None:
+            video.vbw_hz = st["vbw_hz"]
         if st["image_reject"]:
             p_dbm = self.engine.run_rejecting(self._points, self._other, self._have_other, st["atten_db"])
         else:
             p_dbm = self.engine.run(self._points, st["atten_db"])
         used_atten = self.engine.last_atten_db
+        vbw = getattr(video, "last_vbw", None)
+        if vbw is not None:             # the sampling time of the whole trace: image rejection sweeps twice
+            n_points = len(self._points) + (len(self._other) if st["image_reject"] else 0)
+            vbw = video.last_vbw = dict(vbw, sampling_s=vbw["point_s"] * n_points)
         if st["auto_atten"]:
             st["atten_db"] = next_atten_db(self.engine.last_peak_det_dbm, used_atten,
                                            target_det_dbm=self.engine.detector.target_dbm)
         step_hz = (st["stop_hz"] - st["start_hz"]) / (int(st["points"]) - 1)
         frame = protocol.encode_frame(self.seq, st["start_hz"], step_hz, used_atten, p_dbm, self.engine.last_flags,
-                                       image_reject=bool(st["image_reject"]), ideal=self._virtual_ideal())
+                                       image_reject=bool(st["image_reject"]), ideal=self._virtual_ideal(),
+                                      vbw=vbw)
         self.seq += 1
         return frame
 
@@ -433,14 +459,25 @@ class Sweepd:
         self._report(self.engine.last_stats, st)
         if self._announce:
             self._announce = False
-            log.info("sweeping %.3f to %.3f MHz, %d points, %d averages%s: %.2f s per sweep, attenuation %.1f dB",
-                     st["start_hz"] / 1e6, st["stop_hz"] / 1e6, int(st["points"]), int(st["averages"]),
+            log.info("sweeping %.3f to %.3f MHz, %d points, %s%s: %.2f s per sweep, attenuation %.1f dB",
+                     st["start_hz"] / 1e6, st["stop_hz"] / 1e6, int(st["points"]), self._video_text(),
                      ", image rejection on (two sweeps per trace)" if st["image_reject"] else "", dt,
                      self.engine.last_atten_db)
+            if dt > SLOW_SWEEP_S:
+                log.warning("a sweep takes %.1f s: commands (settings, Stop) are only answered between sweeps", dt)
         else:
             log.log(logs.TRACE, "sweep %d: %.3f s, attenuation %.1f dB", self.seq - 1, dt, self.engine.last_atten_db)
         return frame
 
+
+    def _video_text(self) -> str:
+        """How the last sweep averaged, for the log."""
+        info = getattr(self._vbw_source(), "last_vbw", None)
+        if not info or not info["vbw_hz"]:
+            return f"{int(self.settings['averages'])} averages"
+        limit = {"max": ", N at its maximum: wider than asked", "min": ", asked wider than one filter output"}
+        return (f"VBW {info['effective_hz'] / 1e3:.4g} kHz (asked {info['vbw_hz'] / 1e3:.4g} kHz, N {info['n_avg']}, "
+                f"{info['point_s'] * 1e3:.3g} ms per point{limit.get(info['limit'], '')})")
 
     def _report(self, stats, st: dict) -> None:
         """What the last sweep found out about itself, as log lines. A fault that lasts is reported when it
