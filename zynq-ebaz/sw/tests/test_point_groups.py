@@ -221,3 +221,23 @@ def test_board_check_script_on_the_model():
     mix.m.read = (lambda real: lambda off: 0 if off == REGS["FEATURES"].offset else real(off))(mix.m.read)
     old = engine_on(EbazPlPlatform(mix.m.read, mix.m.write, detector="ad9226", poll_s=0.0), cfg, sleep=lambda s: None)
     assert pl_group_check.run_check(old, cfg, f_hz=100e6, out=lines.append) == 1
+
+
+@pytest.mark.parametrize("table_aw, tables", [(13, 1), (12, 2)])
+def test_board_check_long_sweep(table_aw, tables):
+    """`--depth`: 4001 points without groups are one table of 8192 (map 2.2), two of 4096."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import pl_group_check
+
+    cfg = config.load()
+    cfg["ad9226"] = {**cfg["ad9226"], **AD, "cic_r": 8}           # a short filter keeps the model quick
+    mix = Mixer(table_aw=table_aw)
+    engine = engine_on(EbazPlPlatform(mix.m.read, mix.m.write, detector="ad9226", poll_s=0.0), cfg, sleep=lambda s: None)
+    lines = []
+    assert pl_group_check.run_depth(engine, cfg, f_hz=100e6, sweeps=1, out=lines.append) == 0
+    assert lines[0] == f"core: sweep table {1 << table_aw} entries, result memory 4096 points"
+    assert lines[1].startswith(f"4001 points, 100 MHz, no groups: {tables} table{'s' if tables > 1 else ''} per sweep")
+    assert "0 unlocked" in lines[1] and lines[2].startswith("strongest point ")
+    # the model's mixer has no filter: the signal, its image (IF 10.7 MHz) and the aliases of 50 MS/s all respond
+    assert min(abs(float(lines[2].split()[2]) - f) for f in (100.0, 78.6, 128.6, 121.4)) < 0.05, lines[2]
+    assert engine.offload.group_window_hz == W

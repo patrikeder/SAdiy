@@ -72,6 +72,8 @@ class RegOffload:
         self.version = version
         # optional function of the bitstream (a map 2.0 core reads 0): table flags nco_restart / no_wait
         self.point_group = bool(_fld("FEATURES", "point_group").get(self._rd(_off("FEATURES"))))
+        cap = REGS["FEATURES"].fields.get("capture")            # raw ADC capture buffer (map 2.2)
+        self.has_capture = bool(cap and cap.get(self._rd(_off("FEATURES"))))
         self.table_dirty = False          # the table holds something else than the last `upload` (see send_words)
         self.last_sweep_s = 0.0           # last `run`: start write until done is seen (hardware time + poll granularity)
         self.last_read_s = 0.0            # last `run`: reading the results back (register accesses of the host)
@@ -214,6 +216,50 @@ class RegOffload:
         words = [self._rd(_off("FE_STAT")) for _ in range(max(2, reads))]
         counts = {fields["count"].get(w) for w in words}
         return len(counts) > 1, [(fields["last_code"].get(w), fields["last_otr"].get(w)) for w in words]
+
+    # ---- raw ADC capture (map 2.2) -------------------------------------------------------------------------------
+    def configure_fe(self, *, src: int, div: int = 2, phase: int = 1, tg_mode: int = 0) -> None:
+        """ADC front end on as the sample stream, without touching the IF path: `src` 1 = traffic generator (`tg_mode`
+        0 = ramp), 2 = the ADC pins. Only while idle."""
+        fe, d = REGS["FE_CFG"].fields, REGS["DET_CFG"].fields
+        self._wr(_off("FE_CFG"), fe["enable"].put(1) | fe["src"].put(src) | fe["div"].put(div) | fe["phase"].put(phase)
+                 | fe["tg_mode"].put(tg_mode))
+        self._wr(_off("DET_CFG"), self._rd(_off("DET_CFG")) & ~d["stream"].mask)
+
+    def front_end_state(self) -> Tuple[int, int]:
+        """(FE_CFG, DET_CFG), for `restore_front_end` after `configure_fe`."""
+        return self._rd(_off("FE_CFG")), self._rd(_off("DET_CFG"))
+
+    def restore_front_end(self, state: Tuple[int, int]) -> None:
+        self._wr(_off("FE_CFG"), state[0])
+        self._wr(_off("DET_CFG"), state[1])
+
+    def capture_status(self) -> dict:
+        v = self._rd(_off("CAP_STAT"))
+        return {name: f.get(v) for name, f in REGS["CAP_STAT"].fields.items()}
+
+    def capture(self, length: int = 0, timeout_s: float = 0.5) -> list:
+        """The next `length` samples of the selected stream (0: the whole buffer) as capture words
+        (`dspref.capture_decode`). Needs no pins and does not disturb a sweep. RuntimeError without the buffer in the
+        bitstream, TimeoutError when no (or too few) samples arrive."""
+        if not self.has_capture:
+            raise RuntimeError("this bitstream has no capture buffer (register map 2.2)")
+        depth = 1 << self.capture_status()["depth_aw"]
+        if not 0 <= length <= depth:
+            raise ValueError(f"capture length {length}: 0 (whole buffer) to {depth}")
+        ctrl = REGS["CAP_CTRL"].fields
+        self._wr(_off("CAP_CTRL"), ctrl["arm"].mask | ctrl["len"].put(length))
+        deadline = self._clock() + timeout_s
+        while True:
+            st = self.capture_status()
+            if st["done"]:
+                break
+            if self._clock() >= deadline:
+                self._wr(_off("CAP_CTRL"), ctrl["clear"].mask)
+                raise TimeoutError(f"capture got {st['count']} of {length or depth} samples: is the ADC front end on?")
+            self._sleep(self._poll_s)
+        self._wr(_off("CAP_ADDR"), 0)
+        return [self._rd(_off("CAP_DATA")) for _ in range(st["count"])]
 
     # ---- SweepOffload -----------------------------------------------------------------------------------------
     def upload(self, entries: Sequence[TableEntry]) -> None:

@@ -278,3 +278,8 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 ## 2026-12-05 GUI starts the sweep over ssh
 - On the user's request, with their choices: buttons (not automatic), sudo password asked in the GUI and kept in memory only, ssh key login. `ui/board_core.py`; `sweep.sh` started detached (output `~/sadiy/sweep.log`, pid `sweep.pid`) because loading the PL restarts the network.
 - 1082 tests, against a fake board. Not tried on the EBAZ4205: real `sudo -S`, whether the detached `sweep.sh` outlives the ssh session there, the 70 s wait.
+
+## 2026-12-05 integration step "capture" (with R), L's part
+- User: go on with R on the integration of the prepared steps. R's interface (message): map 2.2, `FEATURES` bit 4, `CAP_CTRL` / `CAP_STAT` / `CAP_ADDR` / `CAP_DATA` at 0x0D0..0x0DC; same bitstream also `TABLE_AW` 13 (results stay 12).
+- `reg_offload.capture`, `sw/tools/pl_capture.py` (ramp check, ADC pins, tuned tone), `sadiy_ebaz/capture.py` (report, .npz), `sw/pc/show_capture.py`. Tested with a stand-in for the capture registers: R's regmap is not on main yet. Not run on the board.
+- R's 2.2 on main (0f384ef): the stand-in is replaced by `PlModel`; `pl_group_check.py --depth` (4001 points without groups) added for R's table check. Not run on the board.
