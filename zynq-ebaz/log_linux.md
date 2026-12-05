@@ -291,3 +291,4 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - Board (user, 2026-12-05, commit 946def0): waits 100 / 50 us pass (CIC R 23, levels within 0.01 dB of 200 / 500, no unlocked point); 450 MHz grouped sweep 139 -> 66 ms.
 - L5 software for map 2.3 written (`[ad9226] channels`, `pl_channel_check.py`); 1138 tests pass, 1143 in a scratch copy with R3's uncommitted model and register map. Not run on the board.
 - R3 merged to main (7af40de); `test_channels.py` runs on its model, stand-in removed; 1143 tests pass. Main's `build/fpga/` holds the 2.3 bitstream. Board check open.
+- Board (user, 2026-12-05): step 5 passes (map 2.3, 4 channels): channels within 0.01 dB, 4001 points 1010 -> 544 ms, 4 MHz span 102 -> 56 ms, no spurs or unlocked points. A 50-sweep repeat shows the +1.2 dB at 450 MHz was scatter (all strong points within 0.25 dB).

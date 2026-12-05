@@ -4,11 +4,36 @@ Newest first. What was measured, with which setup, and what is still open. Sourc
 EBAZ4205 with a logic analyzer (recorded by session R from the user's reports, 2026-11-14); no raw captures are in the repo.
 
 Register map 2.0 (2026-11-25: PE4302 through a PCF8574 on I2C, ADS1115 reader removed) runs on the board since
-2026-12-04, map 2.1 (point groups) since 2026-12-05 (entries below; grouping measured 2026-12-05), map 2.2 since the same day.
+2026-12-04, map 2.1 (point groups) since 2026-12-05 (entries below; grouping measured 2026-12-05), map 2.2 since the same day, map 2.3 (channels) too.
 The `adc` stage and the `PIN_STATE.pe_*` readings below belong to maps 1.1 to 1.3 and no longer exist.
 
 The 2026-11-23 entry is map 1.3 (`VERSION` 0x00010003, stage `fe`). Everything below the 2026-11-16 entry was measured with register map 1.0. The 2026-11-16 entry is map 1.2
 (`VERSION` 0x00010002): `lock`, `adc` and `if` have run; `owner`, `ce` and `ctrl` have not been repeated on map 1.2.
+
+## 2026-12-05 map 2.3: four down-converter channels (step 5), board check
+
+Setup: user run, register map 2.3 loaded with `./fpga.sh --force`, 4 channels built, main at 2abc714 (the board's commit
+was not printed), 100 MHz source reading -10.1 dBm, 0 dB attenuation, `T_MIN_US` 100, `T_SETTLE_US` 50, window +-1.5 MHz.
+`pl_channel_check.py --mhz 100`, 5 sweeps per figure, then `pl_timing.py --mhz 100`.
+
+- Signal on channel 0, 1, 2, 3: all channels against one channel -0.00, +0.01, +0.01, +0.00 dB.
+
+| Sweep (grouped) | Channels used | 1 channel | All | Worst strong point (n) | Median floor 1 / all |
+|---|---|---|---|---|---|
+| 4 MHz, 401 | 4 | 102.2 ms | 56.3 ms | +0.01 dB (7) | -68.5 / -68.5 dBm |
+| 100 MHz, 4001 | 4 | 1010.2 ms | 543.8 ms | -0.12 dB (12) | -68.6 / -68.6 dBm |
+| 100 MHz, 401 | 4 | 51.0 ms | 47.9 ms | +0.22 dB (11) | -64.2 / -64.4 dBm |
+| 450 MHz, 401 | 3 | 68.4 ms | 67.3 ms | +1.20 dB (30) | -60.2 / -60.0 dBm |
+
+- Signal level the same within 0.01 dB; no spur, unlocked point or over-range in any sweep.
+- `pl_timing.py`, grouped: PL time 17.7 ms (4 MHz) and 172.3 ms (4001 points), sampling 16.2 and 164.0 ms. Python is now
+  the largest part: 34.6 of 55.1 ms, 34.4 of 47.2 ms, 342 of 542 ms.
+- Waits after LO jumps (CIC R 217): within 0.01 dB of 100 / 50 in every row, no point unlocked.
+- Repeat with `--sweeps 50` (user, same setup): channels within 0.00 dB; worst strong point -0.01, -0.04, -0.24 and
+  -0.17 dB (4 MHz, 4001, 100 MHz, 450 MHz); floors within 0.1 dB; times as above; no spur, unlocked point or over-range.
+  So the +1.20 dB at 450 MHz was scatter of 5 sweeps, not a channel effect.
+- Not covered: over-range with channels (none occurred), an unlocked group, a signal at a group boundary, levels near
+  the floor, low-side LO.
 
 ## 2026-12-05 shorter default waits (100 / 50 us), board check
 
