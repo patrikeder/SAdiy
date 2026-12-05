@@ -525,7 +525,7 @@ def ball_svg(rows):
         m = re.match(r"PS_MIO(\d+)_", fn)
         if m and int(m.group(1)) in (24, 25, 40, 41, 42, 43, 44, 45):
             sig[ball] = (("UART1 " if int(m.group(1)) < 30 else "SD0 ") + m.group(1), "#8c6d00")
-    planned = {r["ball"]: r["name"].replace("adf4351_", "adf_") for r in rows if r["planned"]}
+    planned = {r["ball"]: r["name"].replace("adf4351_", "adf_") for r in rows if r["planned"] and not r["used"]}
     letters = sorted({b[0] for b in pk if re.fullmatch(r"[A-Z]\d+", b)})
     cw, ch, x0, y0 = 62, 44, 56, 90
     W, H = x0 + 20 * cw + 320, y0 + len(letters) * ch + 40

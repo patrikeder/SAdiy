@@ -1251,5 +1251,4 @@
 <rect x="1320" y="198" width="20" height="16" rx="3" fill="#f6d5d1" stroke="#f6d5d1" stroke-width="2"/><text x="1348" y="210" font-size="12">HDMI / terminated to 3.3 V: unused</text>
 <rect x="1320" y="222" width="20" height="16" rx="3" fill="#8a4fbf" stroke="#8a4fbf" stroke-width="2"/><text x="1348" y="234" font-size="12">Ethernet PHY (board)</text>
 <rect x="1320" y="246" width="20" height="16" rx="3" fill="#8c6d00" stroke="#8c6d00" stroke-width="2"/><text x="1348" y="258" font-size="12">PS MIO: SD0 boot card, UART1 console</text>
-<rect x="1320" y="270" width="20" height="16" rx="3" fill="#fff" stroke="#6b6b6b" stroke-width="2"/><text x="1348" y="282" font-size="12">planned, not constrained</text>
 </svg>
