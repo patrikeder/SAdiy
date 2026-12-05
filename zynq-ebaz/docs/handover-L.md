@@ -6,7 +6,7 @@ Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Rep
 - Register map 2.3 works on the board. L2 is measured and recorded; the default waits are 100 / 50 us since then.
 - Work in `/media/patrik/Workspaces/uC/SAdiy-linux` (branch `linux`); the main checkout only gets `--no-ff` merges.
   The partner session is called **RTL** (formerly "R") and works in `../SAdiy-rtl`; find it with ListAgents.
-- Tests: 1149 passed.
+- Tests: 1165 passed.
 - RTL's docs (IIR dropped, 2.2 board record, `handover-R.md`) are on main (73dcb33).
 - Commit, merge and push only on the user's word in this session (skill `lane-commit-merge-push`).
 
@@ -19,6 +19,13 @@ Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Rep
 - The fix of the equal-but-new point list came after the board run (not run on the board).
 - Left, small: Python about 4 ms fixed per sweep, `OffloadResult.from_result_words` (RTL's `platform.py`), read-back
   about 5 us per word. Next step: the user's choice.
+
+## Step 6, FFT mode: in work (user, 2026-12-05: start next step)
+- RTL's R4 (map 2.4) is built and meets timing, not on main at 2026-12-06 (waits for the user's word in RTL's session;
+  bitstream in `../SAdiy-rtl/zynq-ebaz/build/fpga_adc_map2.4_fft/`, md5 ca5569d6...). RTL sends the main commit.
+- L6 so far: `sw/sadiy_ebaz/fft_plan.py` (planner, levels). Next, once 2.4 is on main: register layer (`FFT`,
+  `FFT_BINS`) in `reg_offload.py`, FFT path in `offload_sweep.py` with fall back to the swept mode for coarse spacing,
+  config / `sweepd` / GUI, board check script. Planned figures: `vbw-tasks-L.md` L6.
 
 ## Decided
 - IIR video filter (R2 / L4) is dropped (2026-12-05). VBW stays the sum.

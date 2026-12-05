@@ -1,0 +1,102 @@
+"""FFT mode (task L6): the planner and the level conversion, against the reference of the FFT block (`dspref`)."""
+import math
+
+import numpy as np
+import pytest
+from sadiy_ebaz import dspref, ifpath
+from sadiy_ebaz.fft_plan import FftPlan, droop, frames_for_vbw, full_scale_power, plan_fft
+from sadiy_ebaz.offload_sweep import FULL_SCALE_STREAM
+
+from sadiy.core.freqplan import build_sweep
+
+FS, IF_HZ, W, PFD = 50e6, 30e6, 1.5e6, 25e6
+FS_DBM = 24.0
+
+
+def sweep(start, stop, n, injection="high"):
+    return build_sweep(start, stop, n, IF_HZ, injection, PFD)
+
+
+def rf_of_words(plan: FftPlan, points) -> np.ndarray:
+    return np.concatenate([points[c].f_rf_hz + plan.offsets_hz() for c in plan.centres])
+
+
+@pytest.mark.parametrize("span, n, logn, bins, entries", [(100e6, 4001, 9, 122, 35), (4e6, 401, 9, 122, 2),
+                                                          (100e6, 401, 6, 14, 45)])
+@pytest.mark.parametrize("injection", ["high", "low"])
+def test_every_point_has_its_bins(span, n, logn, bins, entries, injection):
+    points = sweep(100e6, 100e6 + span, n, injection)
+    plan = plan_fft(points, IF_HZ, FS, W)
+    assert (plan.logn, plan.n_bins, len(plan.centres)) == (logn, bins, entries)
+    assert plan.n_bins * plan.df_hz <= 2 * W and plan.first_bin == (1 << logn) - bins // 2
+    step, rf = span / (n - 1), rf_of_words(plan, points)
+    for k, p in enumerate(points):
+        a, b = plan.start[k], plan.stop[k]
+        base = plan.entry_of[k] * plan.n_bins
+        assert base <= a < b <= base + plan.n_bins
+        inside = rf[a:b] - p.f_rf_hz
+        if b - a > 1:
+            assert inside.min() >= -step / 2 - 1 and inside.max() < step / 2 + 1
+        else:
+            assert abs(inside[0]) <= max(step, plan.df_hz) / 2 + 1
+
+
+def test_where_the_fft_mode_cannot_serve():
+    assert plan_fft(sweep(100e6, 104e6, 41), IF_HZ, FS, 0.0) is None
+    assert plan_fft(sweep(100e6, 550e6, 101), IF_HZ, FS, W) is None            # 4.5 MHz steps
+    assert plan_fft(sweep(100e6, 104e6, 41)[:1], IF_HZ, FS, W) is None
+    assert plan_fft(sweep(100e6, 104e6, 41)[::-1], IF_HZ, FS, W) is None
+    assert plan_fft(sweep(100e6, 104e6, 41), IF_HZ + 1e6, FS, W) is None
+
+
+def run_reference(plan: FftPlan, points, tone_rf_hz: float, amplitude: float, frames: int, shift: int) -> np.ndarray:
+    """The words the core would store for a CW tone: filter outputs of every entry through `fft_mode_ref`."""
+    n, words = 1 << plan.logn, []
+    for c in plan.centres:
+        d = -plan.side * (tone_rf_hz - points[c].f_rf_hz)                  # offset from the IF
+        a = amplitude / 2 * plan.r ** 3 / (1 << shift) * float(droop(d, plan.r, plan.fs_hz))
+        if abs(d) > W:
+            a = 0.0
+        phase = 2 * math.pi * d * plan.r / plan.fs_hz * np.arange(n)
+        i = np.rint(a * np.cos(phase)).astype(int).tolist()
+        q = np.rint(a * np.sin(phase)).astype(int).tolist()
+        words += dspref.fft_mode_ref([(i, q)] * frames, plan.logn, True, plan.first_bin, plan.n_bins)
+    return np.array([float(ifpath.decode(w)[0]) for w in words])
+
+
+@pytest.mark.parametrize("injection", ["high", "low"])
+@pytest.mark.parametrize("offset_bins", [0, 55, -55])
+def test_a_tone_reads_its_level_at_its_point(injection, offset_bins):
+    points = sweep(100e6, 106e6, 241, injection)                           # 25 kHz steps
+    plan = plan_fft(points, IF_HZ, FS, W)
+    tone = points[plan.centres[0]].f_rf_hz + offset_bins * plan.df_hz      # at a bin centre, up to 1.34 MHz out
+    r, frames = plan.r, 2
+    shift = max(0, ifpath.shift_for(r) - 1)
+    amplitude = FULL_SCALE_STREAM / 4                                      # -12.04 dB from full scale
+    power = run_reference(plan, points, tone, amplitude, frames, shift)
+    levels = plan.levels(power, full_scale_power(r, shift, frames), FS_DBM)
+    peak = int(levels.argmax())
+    assert abs(points[peak].f_rf_hz - tone) <= 12.5e3 + 1
+    assert levels[peak] == pytest.approx(FS_DBM + 20 * math.log10(1 / 4), abs=0.02)
+    far = [k for k, p in enumerate(points) if abs(p.f_rf_hz - tone) > 200e3]
+    assert levels[far].max() < levels[peak] - 50
+
+
+def test_flags_of_an_entry_reach_its_points():
+    points = sweep(100e6, 110e6, 401)
+    plan = plan_fft(points, IF_HZ, FS, W)
+    flags = [e == 1 for e in range(len(plan.centres)) for _ in range(plan.n_bins)]
+    assert plan.per_point(flags).tolist() == (plan.entry_of == 1).tolist()
+
+
+def test_zero_words_read_the_floor_of_the_scale():
+    plan = plan_fft(sweep(100e6, 104e6, 41), IF_HZ, FS, W)
+    assert set(plan.levels(np.zeros(plan.words), 1.0, FS_DBM).tolist()) == {-150.0}
+
+
+def test_time_and_frames():
+    plan = plan_fft(sweep(100e6, 200e6, 4001), IF_HZ, FS, W)
+    n, one = 512, 512 * 4 / FS + (2 * 512 * 9 + 512) / 100e6
+    assert plan.entry_seconds(4, 4, 150e-6) == pytest.approx(150e-6 + 16 / FS + 4 * one + plan.n_bins / 100e6)
+    assert frames_for_vbw(1e3, 4, 9, FS) == math.ceil(0.443 * FS / (4 * n * 1e3))
+    assert frames_for_vbw(1e9, 4, 9, FS) == 1 and frames_for_vbw(1e-3, 4, 9, FS) == 4095
