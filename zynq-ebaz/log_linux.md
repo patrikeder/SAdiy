@@ -259,3 +259,8 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - `vbw_hz` in `[ad9226]`, `sweepd`, protocol (header["vbw"]) and GUI; `N` after auto RBW, 1..4095. Tests with the PL model and offscreen GUI pass; not checked on the board. Commands wait for the end of a long sweep.
 - R1 interface agreed by message: probe stays strict, `FEATURES` register 0x07C instead of a `CAPS` bit (`docs/vbw-tasks-L.md`).
 - `docs/vbw-plan.md` "Communication" replaced on the user's instruction: L and R message directly.
+
+## 2026-12-05 document sweep
+- On the user's request: documents follow the working chain (one 30 MHz low-pass, fixed attenuators, real sweeps), R1 on main, test count 1043; `tools/gen_diagrams.py` (one low-pass, +8 dB) and its figures. TODO "tracking generator" in `hw/todo-parts.md` item 11 (user).
+- User decision (relayed by R, 2026-12-05): the board hierarchy and power tree figures name the EBAZ4205 as controller and the BBB as backup, no Raspberry Pi; the other RPi files stay.
+- Left for the user: `hw/boards/pe4302.md` describes the earlier I2C adapter.

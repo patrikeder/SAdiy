@@ -1,6 +1,6 @@
 # How to start
 
-Only the steps. Two programs: the server `sweepd` runs on the target (EBAZ4205 or BBB) and the GUI runs on the PC. Details: [gui.md](gui.md), [architecture.md](architecture.md). Bench mode on the EBAZ4205 has worked on the board (2026-11-16, user report: setting ADF4351 frequencies, setting the attenuation, reading ADC values; that was with the old attenuator wiring, and the PCF8574 that drives the PE4302 now has not run on a board). Sweeping has started on the board but nothing has been checked against real RF yet; where a step is untested on a board it says so.
+Only the steps. Two programs: the server `sweepd` runs on the target (EBAZ4205 or BBB) and the GUI runs on the PC. Details: [gui.md](gui.md), [architecture.md](architecture.md). Bench mode on the EBAZ4205 has worked on the board (2026-11-16, user report: setting ADF4351 frequencies, setting the attenuation, reading ADC values; that was with the old attenuator wiring). Since 2026-12-05 the EBAZ4205 sweeps real RF through the AD9226, with the attenuator in use; levels are checked roughly at 100 MHz only. Where a step is untested on a board it says so.
 
 ## 0. Once on the PC
 
@@ -33,7 +33,7 @@ It prints which bitstream it found (default: `zynq-ebaz/build/fpga/` of this che
 ./status.sh      # software build, PL state and map version, device nodes, running sweepd, network. Read-only
 ./fpga.sh        # load the bitstream if the PL has none or the wrong one (--force: load again)
 ./bench.sh       # bench mode: checks the PL, then sweepd --bench-only (Pins and Synth tabs; no sweeping)
-./sweep.sh       # sweeping with the PL engine (map 1.1 or newer; no bench mode in this run)
+./sweep.sh       # sweeping with the PL engine (register map 2.x; no bench mode in this run)
 ./selftest.sh    # pass/fail test of the PL sweep path with the engine's test ramp (no RF; ./sweep.sh --test-ramp shows it in the GUI)
 ./sim.sh         # simulated chain, no hardware, no root
 ./stop.sh        # stop a running sweepd (lines go back to safe)
@@ -54,7 +54,7 @@ sudo env PYTHONPATH=$PYTHONPATH python3 -m sadiy.server.sweepd --platform ebaz  
 - Which build runs: `sweepd` logs `build: sadiy 0.1.0, commit 9b446a2 (linux, ...)` right after its start line, `status` carries it, the GUI writes it into the Device log when it connects (and warns when GUI and server are different commits), and `bringup.py`, `pl_bringup.py` and `cli_client` print it when they start. `deploy_to_board.sh`, `make_bbb_package.py` and `make_bringup_pkg.sh` record it in a `BUILD_INFO` file next to the copy; "build unknown" means a copy without it. A bring-up package made earlier (`~/sadiy/bringup-pkg`) is its own copy of the code and is not updated by `deploy_to_board.sh`: compare its line with the checkout's (`python -m sadiy.buildinfo`).
 - Bench mode (Pins tab) is not available while the server sweeps ("this sweepd has no bench backend"): the PL engine owns the pins. Restart with `--bench-only` for wiring tests; checklist for the attenuator and lock: `zynq-ebaz/docs/bench-test-adc-att-lock.md`.
 - The server listens on tcp 5556 (sweeps) and 5557 (commands).
-- Bitstream: the `BOOT.BIN` rebuilt on 2026-11-15 14:53 holds the engine of 2026-11-15 00:03 = **register map 1.2** (sweep path, the ADC reader of that time, CE and I2C pin mux, IF path). An SD card written before that has map 1.0 (engine of 2026-11-14 17:09): `--bench-only` and detector `ps` / `test` still work with it, the default PL detector stops with "needs map >= 1.1". Update the card: copy `BOOT.BIN` and `image.ub` (see `zynq-ebaz/sw/deploy/README.md`), or load the newer bitstream for one run with `sadiy_pl_load.sh` from session R's bring-up package. `--bench-only` worked on the board (2026-11-16); the sweep path has started and swept (3.47 s per sweep, 401 points, 4 averages) but its results are not checked yet. **The software now needs register map 2.x** (PE4302 through the PCF8574, 2026-11-25): update the card or load the new bitstream; an older one is refused.
+- Bitstream: the software needs **register map 2.x** and refuses an older one. `deploy_to_board.sh` copies a bitstream along and `fpga.sh` (run by `sweep.sh` and `bench.sh`) loads it when the PL holds none or another one, so the SD card's `BOOT.BIN` does not have to be current. A real sweep needs a bitstream built with the ADC pins (`SADIY_ADC_PADS=1`); the default build ties the ADC data off.
 
 **3. Start the GUI** (PC):
 
@@ -78,6 +78,11 @@ cd /opt/sadiy && sudo PYTHONPATH=src python3 -m sadiy.server.sweepd --bench-only
 There is no systemd service any more (removed 2026-12-01 with the BBB package); start it by hand.
 
 **2. GUI** (PC):
+
+```bash
+. .venv/bin/activate
+python -m sadiy.ui.sa_gui --host <board-ip> --connect
+```
 
 ## If it does not connect
 

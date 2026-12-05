@@ -50,7 +50,7 @@ For wiring tests on the EBAZ4205. Everything goes through `sweepd`, so it works 
 
 ### Using it on the EBAZ4205
 
-Status: **the Pins tab works on the real EBAZ4205 only with `sweepd --platform ebaz --bench-only`** (Linux owns the pins: PS GPIO, `/dev/spidev0.0`, `/dev/i2c-0`; run on the board 2026-11-16 with the old attenuator wiring: ADF4351 frequency setting, PE4302 attenuation and ADC readings worked; the PCF8574 has not run on the board). While `sweepd --platform ebaz` sweeps through the PL engine there is no bench mode, because the engine owns the pins: wiring tests and sweeping are two separate runs of `sweepd`. On the board (as root, `. ~/sadiy/env.sh` first):
+Status: **the Pins tab works on the real EBAZ4205 only with `sweepd --platform ebaz --bench-only`** (Linux owns the pins: PS GPIO, `/dev/spidev0.0`, `/dev/i2c-0`; run on the board 2026-11-16 with the old attenuator wiring: ADF4351 frequency setting, PE4302 attenuation and ADC readings worked; bench mode and the attenuator through the PCF8574 are reported working in the README status of 2026-12-05). While `sweepd --platform ebaz` sweeps through the PL engine there is no bench mode, because the engine owns the pins: wiring tests and sweeping are two separate runs of `sweepd`. On the board (as root, `. ~/sadiy/env.sh` first):
 
 ```
 sudo env PYTHONPATH=$PYTHONPATH python3 -m sadiy.server.sweepd --platform ebaz --bench-only      # on the board
@@ -156,8 +156,8 @@ The list follows what `sweepd` reports (RF range, IF, injection, PFD), so anothe
 
 ## Known limits
 
-- The RBW is fixed by the IF filter (in the simulator, `[sim] rbw_hz`). The RBW box is only for the display and the points rule, there is no RBW command.
-- With the detector module dead (2026-11-23) a sweep has no real signal source yet: the Virtual spectrum and the ramp self-test are the sources on the EBAZ4205 or, on the EBAZ4205 with the AD9226 wired, the real chain (`[platform] detector = "ad9226"`, `zynq-ebaz/docs/adc-module.md`; works on the board since 2026-12-05; `[ad9226] chain_gain_db` was measured at 100 MHz only).
+- There is no RBW command. In the simulator the RBW is fixed (`[sim] rbw_hz`); with the AD9226 it follows the point spacing (`[ad9226] cic_r`). The RBW box is only for the display and the points rule.
+- Real signals are measured only on the EBAZ4205 with the AD9226 (`[platform] detector = "ad9226"`, the default; works on the board since 2026-12-05; `[ad9226] chain_gain_db` was measured at 100 MHz only). Otherwise the sources are the simulator, the Virtual spectrum and the ramp self-test; the BBB has no detector.
 - Reference level and dB/div do not change the attenuator: auto-ranging keeps the sweep peak at -15 dBm at the detector (`core/sweep.py`), same as before.
 - A command with no answer blocks the window for up to 0.5 s (the REQ timeout). Sync after connecting uses 0.15 s tries.
 - The low-IF image 21.4 MHz away shows up as a second copy of every signal (also in the simulator) unless **Image reject** is ticked: `sweepd` then sweeps twice with the LO above and below and keeps the lower reading, so a trace takes twice as long and the info line shows `IMG REJ`. Points below about 45 MHz can not be done that way and keep their image (flag `[image not suppressed]` at a marker; the daemon logs where suppression starts). Not verified on the real mixer.

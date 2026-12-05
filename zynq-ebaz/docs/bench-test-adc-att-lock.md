@@ -1,6 +1,6 @@
 # Bench test: PE4302 via PCF8574, ADF4351 lock (EBAZ4205, Linux owns the pins)
 
-Goal: check the attenuator and whether the LO locks at the frequencies set in the GUI. (The file name still says "adc": the ADS1115 and its test step were removed on 2026-11-25.) Nothing here has run on the board with the PCF8574 yet; every "expect" below is from the datasheets and the code, not a measurement. Mode: `./bench.sh` (= `sweepd --platform ebaz --bench-only`) (PS path: `/dev/spidev0.0`, `/dev/i2c-0`, EMIO GPIO; the sweep engine is not used). The software needs a bitstream of register map 2.x.
+Goal: check the attenuator and whether the LO locks at the frequencies set in the GUI. (The file name still says "adc": the ADS1115 and its test step were removed on 2026-11-25.) The README status of 2026-12-05 reports attenuator and bench mode working, but no results of these steps are recorded: every "expect" below is from the datasheets and the code, not a measurement. Mode: `./bench.sh` (= `sweepd --platform ebaz --bench-only`) (PS path: `/dev/spidev0.0`, `/dev/i2c-0`, EMIO GPIO; the sweep engine is not used). The software needs a bitstream of register map 2.x.
 
 ## Safety
 

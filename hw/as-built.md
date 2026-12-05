@@ -42,3 +42,10 @@ RF input cable -> PE4302 `RFin`; PE4302 `RFout` -> amp `RFin`; amp `RFout` -> AD
 - **Mixer output:** the user looked at it with the scope's FFT function (2026-11-23) and the mixer does its job; that is the basis for ordering the ADC. What load the AD831 IF port wants is still an open question (no measurement of levels recorded yet).
 - **Digitizer:** an AD9226 module (12 bit, 65 MS/s, 50 ohm SMA input) is ordered for the EBAZ4205 PL engine, with two 30 MHz low-pass modules in series in front of it. Facts from the seller's listing, nothing measured yet: [boards/ad9226-module.md](boards/ad9226-module.md).
 - **Attenuator control and ADC (2026-11-25, user decision):** the ADS1115 is removed. The PE4302's V1..V6 are driven by a PCF8574 on an LCD backpack board (P0..P2 = V1..V3, P4..P6 = V4..V6, P3 = its backlight) instead of six SBC GPIO lines. Decided and written in software; not yet wired or measured here.
+
+## Changes (2026-12-05, user)
+
+- **Chain in use:** RF in -> fixed attenuator -> PE4302 -> 30 dB amp -> AD831 -> **one** 30 MHz low-pass -> fixed attenuator -> AD9226 module; ADF4351 is the LO. The second low-pass of the 2026-11-23 entry is not fitted. The values of the two fixed attenuators are not recorded.
+- **It works:** the EBAZ4205 sweeps real RF through this chain. Net gain from the RF input to the ADC input is +8 dB, measured at 100 MHz only (about +-1 dB, details in `../zynq-ebaz/docs/STATUS-linux.md`).
+- **Attenuator:** in use through a PCF8574. The I2C adapter has been changed; how the new one is supplied and level shifted is not recorded. The attenuation of the PE4302 steps has not been measured.
+- Not fitted: input low-pass, LO low-pass and pad, DC block / ESD protection.

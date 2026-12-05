@@ -16,6 +16,7 @@
 <rect x="40.0" y="240.0" width="170.0" height="80.0" rx="8" fill="#f8f9fa" stroke="#343a40" stroke-width="2"/>
 <text x="125.0" y="264.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#212529">RF in</text>
 <text x="125.0" y="282.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#6c757d">SMA, 25-489 MHz</text>
+<text x="125.0" y="297.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#6c757d">+ fixed attenuator</text>
 <path d="M210,280 L256,280" fill="none" stroke="#495057" stroke-width="2.4" marker-end="url(#a495057)" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="256.0" y="240.0" width="170.0" height="80.0" rx="8" fill="#fff9db" stroke="#e67700" stroke-width="2" stroke-dasharray="6 4"/>
 <text x="341.0" y="264.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#212529">DC block + ESD</text>
@@ -71,10 +72,10 @@
 <path d="M1205.0,320 L1205.0,390 L125.0,390 L125.0,430" fill="none" stroke="#495057" stroke-width="2.4" marker-end="url(#a495057)" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="757.8" y="381.0" width="234.4" height="18.0" rx="4" fill="#ffffff" stroke="#495057" stroke-width="1"/>
 <text x="875.0" y="394.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#495057">IF = 10.7 MHz (LO = RF + 10.7 MHz)</text>
-<rect x="40.0" y="590.0" width="170.0" height="80.0" rx="8" fill="#fff9db" stroke="#e67700" stroke-width="2" stroke-dasharray="6 4"/>
-<text x="125.0" y="614.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#212529">IF low-pass x2</text>
-<text x="125.0" y="632.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#6c757d">30 MHz, 7th order Cheb.</text>
-<text x="125.0" y="647.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#6c757d">50 ohm SMA, 1-2 dB each</text>
+<rect x="40.0" y="590.0" width="170.0" height="80.0" rx="8" fill="#f8f9fa" stroke="#343a40" stroke-width="2"/>
+<text x="125.0" y="614.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#212529">IF low-pass + att.</text>
+<text x="125.0" y="632.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#6c757d">one 30 MHz, 7th order</text>
+<text x="125.0" y="647.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#6c757d">+ fixed attenuator</text>
 <path d="M210,630 L256,630" fill="none" stroke="#495057" stroke-width="2.4" marker-end="url(#a495057)" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="256.0" y="590.0" width="170.0" height="80.0" rx="8" fill="#f8f9fa" stroke="#343a40" stroke-width="2"/>
 <text x="341.0" y="614.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#212529">AD9226 module</text>
@@ -96,11 +97,11 @@
 <rect x="904.0" y="590.0" width="170.0" height="80.0" rx="8" fill="#f8f9fa" stroke="#343a40" stroke-width="2"/>
 <text x="989.0" y="614.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" text-anchor="middle" font-weight="bold" fill="#212529">Result memory</text>
 <text x="989.0" y="632.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#6c757d">4096 points -&gt; sweepd</text>
-<text x="989.0" y="647.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#6c757d">(register map 1.3)</text>
+<text x="989.0" y="647.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#6c757d">(register map 2.x)</text>
 <path d="M1205.0,390 L1205.0,550 L125.0,550 L125.0,590" fill="none" stroke="#495057" stroke-width="2.4" marker-end="url(#a495057)" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="767.7" y="541.0" width="214.6" height="18.0" rx="4" fill="#ffffff" stroke="#495057" stroke-width="1"/>
 <text x="875.0" y="554.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11" text-anchor="middle" font-weight="normal" fill="#495057">digital IF branch: fs = 50 MS/s</text>
 <text x="24.0" y="700.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">Gain budget at 0 dB attenuation: -1.5 (PE4302) -1.5 (LPF) +31 (amp) 0 (mixer) -6 (IF filter) = about 22 dB to the detector, before the IF amp.</text>
-<text x="24.0" y="720.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">Digital branch: -1.5 -1.5 +31 0 -1.5 (IF low-pass) = about 26 dB to the module, so the +24 dBm full scale is about -2 dBm at the input; the fold of fs - 10.7 MHz needs two 30 MHz low-pass modules at 50 MS/s (about 62 dB).</text>
-<text x="24.0" y="740.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">Low IF gives an image 21.4 MHz above each RF; every tone appears twice. The amp compresses near -19.5 dBm at the input with 0 dB attenuation.</text>
+<text x="24.0" y="720.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">Digital branch: +8 dB measured from the input to the ADC input (100 MHz only, about +-1 dB, PE4302 at 0 dB, fixed attenuators included); one 30 MHz low-pass: ideally 31-38 dB at the fold of fs - 10.7 MHz.</text>
+<text x="24.0" y="740.0" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" text-anchor="start" font-weight="normal" fill="#6c757d">Low IF gives an image 21.4 MHz above each RF; every tone appears twice. The amp compresses near -19.5 dBm behind the fixed input attenuator at 0 dB attenuation (estimate).</text>
 </svg>
