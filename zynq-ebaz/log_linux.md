@@ -286,3 +286,5 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - Board (user, 2026-12-05): ramp, tone at two levels and the 4001 point table pass (`docs/ebaz-pl-measurements.md`). `pl_capture.py` now says that the swept reading is at the analyzer input; `--depth` also prints the signal's own point (the strongest was the image).
 - User: "start both steps" (L2 and the IIR filter). `sw/tools/pl_timing.py` written; R asked to start R2. Not run on the board.
 - IIR step (R2 / L4) dropped (R's message: the user stopped it); no map 2.3. Handover for a new session: `docs/handover-L.md`.
+- L2 board run (user, 2026-12-05): fixed waits are 70 to 84 % of an ungrouped sweep; level unchanged down to 50 / 10 us; sampling dominates only with the narrow filter. Recorded in `docs/ebaz-pl-measurements.md`; waits not changed.
+- User: shorten the waits, then step 5 (parallel down-converters). Defaults now `[sweep] min_wait_s` 100 us (new; writes `T_MIN_US`) and `settle_s` 50 us; `pl_timing.py --cic-r` added for the board check. 1122 tests pass. Not run on the board.

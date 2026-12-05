@@ -135,7 +135,8 @@ def test_sweep_and_table_reupload_after_single_actions():
     plat.detector().read_volts(1)                            # uses the table for one private entry
     p3 = engine.run(pts, 10.0)
     assert engine.offload.uploads == uploads + 1 and np.allclose(p3, p1)
-    assert m.read(REGS["T_SETTLE_US"].offset) == round(cfg["sweep"]["settle_s"] * 1e6)
+    assert m.read(REGS["T_SETTLE_US"].offset) == round(cfg["sweep"]["settle_s"] * 1e6) == 50
+    assert m.read(REGS["T_MIN_US"].offset) == round(cfg["sweep"]["min_wait_s"] * 1e6) == 100
 
 
 def test_removed_and_unknown_detector_sources_are_refused():

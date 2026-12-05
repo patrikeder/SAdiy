@@ -40,6 +40,6 @@ Each stage lists the board test points it uses (see `hw/test-points.md`). Tick a
 
 ## Open measurements to settle
 - ADF4351 board: reference oscillator frequency, output level versus setting, harmonic content at the pad output.
-- PLL lock time and detector settling, to replace `settle_s = 0.0005` with a measured value.
+- PLL lock time and detector settling for `min_wait_s` / `settle_s`: the defaults (100 / 50 us) are measured on the EBAZ4205 with the AD9226 only; a BBB with an analog detector needs its own.
 - ADC noise and settling at the rate used: AD9226 behind the PL's IF path on the EBAZ4205, AIN0 through IIO on the BBB. Measure the real time per point and its split (tune, settle, ADC, CPU idle) with `sweepd -vv` (see "Time per point and the PRUs" in `architecture.md`).
 - Standard deviation of 100 detector reads at a fixed frequency: whether averaging several reads per point buys anything, and whether `outlier_db = 3` and the detector window (`floor_dbm`, `max_dbm`) fit the real detector.
