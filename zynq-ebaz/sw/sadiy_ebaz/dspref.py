@@ -133,6 +133,28 @@ def fft_mode_ref(frames: Sequence[Tuple[Sequence[int], Sequence[int]]], logn: in
     return [float28(acc[(first_bin + i) % n]) for i in range(n_bins)]
 
 
+def fft_entry_ref(pattern: Sequence[int], nco_inc: int, r: int, shift: int, skip: int, logn: int, hann: bool,
+                  first_bin: int, n_bins: int, n_frames: int, ovr: bool = False) -> Tuple[List[int], bool]:
+    """(result words, over-range) of one table entry in FFT mode (rtl-spec.md 8g): channel 0's filter outputs after
+    `skip`, in frames of 2^logn, through `fft_mode_ref` with I and Q swapped (so that ascending bins are ascending IF
+    frequency). The frames follow each other without a gap here; the engine
+    drops outputs while it computes a frame, so with several frames the words are bit exact only for a stream whose
+    filter outputs repeat every frame."""
+    n = 1 << logn
+    outputs = iq_outputs(pattern, nco_inc, r, shift, ovr)
+    for _ in range(skip):
+        next(outputs)
+    frames, sat = [], bool(ovr)
+    for _ in range(max(1, n_frames)):
+        re, im = [], []
+        for _ in range(n):
+            yi, yq, sat = next(outputs)
+            re.append(yi)
+            im.append(yq)
+        frames.append((im, re))                      # swapped, as sadiy_top connects them
+    return fft_mode_ref(frames, logn, hann, first_bin, n_bins), sat
+
+
 CAPTURE_BITS = 12                      # bits of a sample that adc_capture keeps (its DW)
 
 

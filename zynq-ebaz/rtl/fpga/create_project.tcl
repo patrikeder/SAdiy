@@ -61,6 +61,11 @@ lappend rtl_files $rtl/dsp/adc_capture.sv
 # down-converter channels of the IF path (register map 2.3)
 lappend rtl_files $rtl/dsp/ddc_bank.sv
 lappend rtl_files $rtl/dsp/if_power_x.sv
+# FFT mode of the IF path (register map 2.4)
+lappend rtl_files $rtl/dsp/fft_mode.sv
+lappend rtl_files $rtl/dsp/fft_r2.sv
+lappend rtl_files $rtl/dsp/fft_twiddle_rom.sv
+lappend rtl_files $rtl/dsp/tdp_ram.sv
 puts "CREATE_PROJECT: RTL from $srcdir ([llength $rtl_files] files)"
 
 create_project -force $pname $pdir -part $part

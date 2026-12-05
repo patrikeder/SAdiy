@@ -1,6 +1,7 @@
 // K down-converter channels on one sample stream (register map 2.3): channel c is an `if_power_x` at NCO
 // increment nco_base + c * ch_step (and, from point to point, nco_step more, as in `if_power`). `n_ch` channels
 // run (1 .. K; 0 = 1, more = K), `n_run` says how many; with 1 the result is that of `if_power`.
+// With `free_run` channel 0 alone runs, its filter does not stop and its outputs leave on iq_* (FFT mode, 8g).
 // A measurement runs while `run` is high. When every running channel is done, `done` goes high, and as long as
 // `run` stays high `res_word` / `res_ovr` are the result of channel `rd_ch` (combinational).
 // Interface: docs/rtl-spec.md section 8f; bit-exact reference: sadiy_ebaz.dspref.ddc_ref.
@@ -24,17 +25,25 @@ module ddc_bank #(
   input  wire logic [3:0]         skip,
   input  wire logic [11:0]        n_avg,
   input  wire logic [3:0]         rd_ch,
+  input  wire logic               free_run,     // do not change while `run` is high
+  output      logic               iq_valid,     // channel 0's filter outputs, in a free run only
+  output      logic signed [17:0] iq_i,
+  output      logic signed [17:0] iq_q,
+  output      logic               iq_ovr,
   output      logic [3:0]         n_run,        // channels that run: n_ch limited to 1 .. K
   output      logic               clr,          // first clock of a measurement
   output      logic [27:0]        res_word,
   output      logic               res_ovr,
   output      logic               done
 );
-  assign n_run = (n_ch == 4'd0) ? 4'd1 : (n_ch > 4'(K)) ? 4'(K) : n_ch;
+  assign n_run = (free_run || n_ch == 4'd0) ? 4'd1 : (n_ch > 4'(K)) ? 4'(K) : n_ch;
 
   logic [31:0] base [K];                 // a registered adder chain: stable K clocks after the settings
   logic [K-1:0] ch_run, ch_clr, ch_done, ch_ovr;
   logic [27:0]  ch_sum [K];
+  logic [K-1:0] ch_iqv, ch_iqo;
+  logic signed [17:0] ch_i [K];
+  logic signed [17:0] ch_q [K];
 
   always_ff @(posedge clk) begin
     base[0] <= nco_base;
@@ -50,8 +59,8 @@ module ddc_bank #(
       .first, .s_valid, .s_data, .s_ovr,
       .nco_base (base[c]),
       .nco_step, .r, .shift, .skip, .n_avg,
-      .free_run (1'b0),
-      .iq_valid (), .iq_i (), .iq_q (), .iq_ovr (),
+      .free_run (c == 0 && free_run),
+      .iq_valid (ch_iqv[c]), .iq_i (ch_i[c]), .iq_q (ch_q[c]), .iq_ovr (ch_iqo[c]),
       .clr      (ch_clr[c]),
       .sum      (ch_sum[c]),
       .ovr      (ch_ovr[c]),
@@ -60,7 +69,11 @@ module ddc_bank #(
   end
   /* verilator lint_on PINCONNECTEMPTY */
 
-  assign clr = ch_clr[0];
+  assign clr      = ch_clr[0];
+  assign iq_valid = ch_iqv[0];
+  assign iq_i     = ch_i[0];
+  assign iq_q     = ch_q[0];
+  assign iq_ovr   = ch_iqo[0];
 
   always_comb begin
     done = run;

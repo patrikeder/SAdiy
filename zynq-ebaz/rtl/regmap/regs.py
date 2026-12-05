@@ -4,7 +4,7 @@ generated from regmap.toml by gen_regs.py, do not edit.
 """
 
 ADDR_WIDTH = 12
-MAP_VERSION = 0x00020003
+MAP_VERSION = 0x00020004
 ID_MAGIC = 0x53410001
 
 
@@ -28,7 +28,7 @@ ID_MAGIC_WIDTH = 32
 ID_MAGIC_MASK = 0xFFFFFFFF
 
 VERSION = 0x004
-VERSION_RESET = 0x00020003
+VERSION_RESET = 0x00020004
 VERSION_VERSION_LSB = 0
 VERSION_VERSION_WIDTH = 32
 VERSION_VERSION_MASK = 0xFFFFFFFF
@@ -290,6 +290,9 @@ FEATURES_POINT_GROUP_MASK = 0x00000001
 FEATURES_CHANNELS_LSB = 2
 FEATURES_CHANNELS_WIDTH = 1
 FEATURES_CHANNELS_MASK = 0x00000004
+FEATURES_FFT_LSB = 3
+FEATURES_FFT_WIDTH = 1
+FEATURES_FFT_MASK = 0x00000008
 FEATURES_CAPTURE_LSB = 4
 FEATURES_CAPTURE_WIDTH = 1
 FEATURES_CAPTURE_MASK = 0x00000010
@@ -501,6 +504,30 @@ DDC_CH_STEP_STEP_LSB = 0
 DDC_CH_STEP_STEP_WIDTH = 32
 DDC_CH_STEP_STEP_MASK = 0xFFFFFFFF
 
+FFT = 0x0E8
+FFT_RESET = 0x00000080
+FFT_ENABLE_LSB = 0
+FFT_ENABLE_WIDTH = 1
+FFT_ENABLE_MASK = 0x00000001
+FFT_HANN_LSB = 1
+FFT_HANN_WIDTH = 1
+FFT_HANN_MASK = 0x00000002
+FFT_LOGN_LSB = 4
+FFT_LOGN_WIDTH = 4
+FFT_LOGN_MASK = 0x000000F0
+FFT_LOGN_MAX_LSB = 8
+FFT_LOGN_MAX_WIDTH = 4
+FFT_LOGN_MAX_MASK = 0x00000F00
+
+FFT_BINS = 0x0EC
+FFT_BINS_RESET = 0x00000000
+FFT_BINS_FIRST_LSB = 0
+FFT_BINS_FIRST_WIDTH = 12
+FFT_BINS_FIRST_MASK = 0x00000FFF
+FFT_BINS_N_LSB = 16
+FFT_BINS_N_WIDTH = 13
+FFT_BINS_N_MASK = 0x1FFF0000
+
 
 REGISTERS = {
     "ID": {
@@ -514,7 +541,7 @@ REGISTERS = {
         "offset": 0x004,
         "ext": False,
         "fields": {
-            "version": {"lsb": 0, "width": 32, "access": "const", "reset": 0x00020003},
+            "version": {"lsb": 0, "width": 32, "access": "const", "reset": 0x00020004},
         },
     },
     "CTRL": {
@@ -731,6 +758,7 @@ REGISTERS = {
         "fields": {
             "point_group": {"lsb": 0, "width": 1, "access": "ro", "reset": 0x00000000},
             "channels": {"lsb": 2, "width": 1, "access": "ro", "reset": 0x00000000},
+            "fft": {"lsb": 3, "width": 1, "access": "ro", "reset": 0x00000000},
             "capture": {"lsb": 4, "width": 1, "access": "ro", "reset": 0x00000000},
         },
     },
@@ -901,6 +929,24 @@ REGISTERS = {
         "ext": False,
         "fields": {
             "step": {"lsb": 0, "width": 32, "access": "rw", "reset": 0x00000000},
+        },
+    },
+    "FFT": {
+        "offset": 0x0E8,
+        "ext": False,
+        "fields": {
+            "enable": {"lsb": 0, "width": 1, "access": "rw", "reset": 0x00000000},
+            "hann": {"lsb": 1, "width": 1, "access": "rw", "reset": 0x00000000},
+            "logn": {"lsb": 4, "width": 4, "access": "rw", "reset": 0x00000008},
+            "logn_max": {"lsb": 8, "width": 4, "access": "ro", "reset": 0x00000000},
+        },
+    },
+    "FFT_BINS": {
+        "offset": 0x0EC,
+        "ext": False,
+        "fields": {
+            "first": {"lsb": 0, "width": 12, "access": "rw", "reset": 0x00000000},
+            "n": {"lsb": 16, "width": 13, "access": "rw", "reset": 0x00000000},
         },
     },
 }

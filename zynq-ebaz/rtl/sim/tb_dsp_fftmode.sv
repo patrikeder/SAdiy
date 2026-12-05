@@ -21,6 +21,7 @@ module tb_dsp_fftmode;
   logic iq_ready, res_valid, res_ovr, done;
   logic [11:0] res_index;
   logic [27:0] res_word;
+  logic [12:0] n_words;
 
   fft_mode dut (.*);
 
@@ -103,7 +104,7 @@ module tb_dsp_fftmode;
   fft_mode u_fft (
     .clk, .resetn, .run(c_run), .logn(c_logn), .hann(c_hann), .first_bin(c_first), .n_bins(c_bins),
     .n_frames(12'd1), .iq_valid(c_iqv), .iq_i(c_i), .iq_q(c_q), .iq_ovr(c_iqo), .iq_ready(),
-    .res_valid(c_res_valid), .res_index(c_res_index), .res_word(c_word), .res_ovr(c_res_ovr), .done(c_done));
+    .res_valid(c_res_valid), .res_index(c_res_index), .res_word(c_word), .res_ovr(c_res_ovr), .done(c_done), .n_words());
 
   always @(posedge clk) if (resetn && c_res_valid) begin
     if (c_word !== cout[c_n] || c_res_index !== 12'(c_n) || c_res_ovr !== 0)

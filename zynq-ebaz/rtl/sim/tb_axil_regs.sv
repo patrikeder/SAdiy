@@ -91,6 +91,10 @@ module tb_axil_regs;
   logic [7:0] caps_result_aw = 8'd12;
   logic [15:0] caps_clk_mhz = 16'd100;
   logic        features_point_group = 1'b1, features_channels = 1'b1, features_capture = 1'b1;
+  logic        features_fft = 1'b1, fft_enable, fft_hann;
+  logic [3:0]  fft_logn, fft_logn_max = 4'd12;
+  logic [11:0] fft_bins_first;
+  logic [12:0] fft_bins_n;
   logic [3:0]  ddc_n_ch, ddc_k = 4'd4;
   logic [31:0] ddc_ch_step_step;
   logic        cap_ctrl_arm, cap_ctrl_clear;
@@ -359,11 +363,11 @@ module tb_axil_regs;
 
     // ---- constants
     rd_expect(A_ID, 32'h5341_0001, "ID");
-    rd_expect(A_VERSION, 32'h0002_0003, "VERSION");
+    rd_expect(A_VERSION, 32'h0002_0004, "VERSION");
     axi_write(A_ID, 32'h0, 0, 0, 0);
     axi_write(A_VERSION, 32'hFFFF_FFFF, 0, 0, 0);
     rd_expect(A_ID, 32'h5341_0001, "ID after write");
-    rd_expect(A_VERSION, 32'h0002_0003, "VERSION after write");
+    rd_expect(A_VERSION, 32'h0002_0004, "VERSION after write");
 
     // ---- rw fields: read back, unused bits read 0
     axi_write(A_SPI_DIV, 32'hFFFF_FFFF);
@@ -492,7 +496,7 @@ module tb_axil_regs;
     if (!det_cfg_mode || !det_cfg_stream) fail("DET_CFG mode / stream outputs");
     axi_write(12'h038, 32'h0);
     rd_expect(A_CAPS, 32'h0064_0C0A, "CAPS");
-    rd_expect(A_FEATURES, 32'h0000_0015, "FEATURES");
+    rd_expect(A_FEATURES, 32'h0000_001D, "FEATURES");
     expect_pulses(-1, 0, 0, "ro registers");
 
     // ---- capture registers (map 2.2): len stored, arm / clear one clock, CAP_ADDR / CAP_DATA are ext
@@ -532,6 +536,20 @@ module tb_axil_regs;
     expect_eq(ddc_ch_step_step, 32'hFEDC_BA98, "port ddc_ch_step_step");
     axi_write(12'h0E0, 32'h1);
     expect_pulses(-1, 0, 0, "channel registers give no strobes");
+
+    // ---- FFT mode (map 2.4): off after reset with logn 8, logn_max from its port
+    rd_expect(12'h0E8, 32'h0000_0C80, "FFT reset");
+    rd_expect(12'h0EC, 32'h0, "FFT_BINS reset");
+    if (fft_enable || fft_hann || fft_logn !== 4'd8) fail("FFT outputs after reset");
+    axi_write(12'h0E8, 32'hFFFF_FFFF);
+    rd_expect(12'h0E8, 32'h0000_0CF3, "FFT all ones: logn_max is read-only");
+    if (!fft_enable || !fft_hann || fft_logn !== 4'd15) fail("FFT outputs");
+    axi_write(12'h0EC, 32'hFFFF_FFFF);
+    rd_expect(12'h0EC, 32'h1FFF_0FFF, "FFT_BINS all ones");
+    if (fft_bins_first !== 12'hFFF || fft_bins_n !== 13'h1FFF) fail("FFT_BINS outputs");
+    axi_write(12'h0E8, 32'h0);
+    axi_write(12'h0EC, 32'h0);
+    expect_pulses(-1, 0, 0, "FFT registers give no strobes");
 
     // ---- CTRL: w1p pulses one clock wide, rw bits stored, pulse bits read 0
     axi_write(A_CTRL, 32'h0000_0001);                       // start only
@@ -615,7 +633,7 @@ module tb_axil_regs;
     rd_expect(12'h0F0, 32'h0, "unknown 0x0F0 after write");
     rd_expect(A_SPI_DIV, 32'h42, "SPI_DIV unchanged by unknown writes");
     rd_expect(A_N_AVG, 32'hFFF, "N_AVG unchanged by unknown writes");
-    rd_expect(A_FEATURES, 32'h15, "FEATURES is read-only");
+    rd_expect(A_FEATURES, 32'h1D, "FEATURES is read-only");
 
     // ---- AW and W arrive at different times
     axi_write(A_T_SETTLE, 32'h0000_1111, 0, 5);               // AW first, W five clocks later

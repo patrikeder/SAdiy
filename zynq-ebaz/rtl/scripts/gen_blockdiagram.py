@@ -157,7 +157,7 @@ inline(300, 665, 100, 52, "input sync", "2-FF, inline")
 
 box(535, 100, 1195, 64, "u_regs", "axil_regs", [], cls="blk regs")
 note(680, 124, "register file generated from regmap.toml by gen_regs.py, map 2.2 (VERSION 0x00020002), 4 KiB at 0x43C0_0000")
-note(680, 140, "CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, DDC*, FE_*, CAP_*, CAPS, FEATURES", "bt dim")
+note(680, 140, "CTRL, STATUS, timing, PE4302, ATT_*, DET_CFG, TABLE_ADDR / W0 / W1, RESULT_ADDR / DATA (auto-increment), GEN_*, IF_*, DDC*, FFT*, FE_*, CAP_*, CAPS, FEATURES", "bt dim")
 
 box(545, 220, 170, 64, "u_spi", "adf4351_spi", ["32-bit word, MSB first"])
 box(545, 330, 170, 64, "u_att", "pcf8574_att", ["V1..V6 to the port byte", "make, final: one write"])
@@ -178,7 +178,7 @@ box(1110, 220, 200, 380, "u_seq", "sweep_seq", [
 mux(1115, 625, 50, 66, "path", "mode")
 
 box(1400, 270, 160, 70, "u_table", "sdp_ram", ["table 8192 x 44 bit"])
-box(1400, 410, 160, 70, "u_result", "sdp_ram", ["results 8192 x 32 bit"])
+box(1400, 410, 160, 70, "u_result", "sdp_ram", ["results 16384 x 32 bit"])
 inline(1590, 216, 92, 40, "irq gate", "en AND done")
 
 box(545, 780, 145, 110, "u_gen", "sample_gen", ["pattern player"])
@@ -187,6 +187,9 @@ sub(557, 834, 121, 46, "u_ram : sdp_ram", ["4096 x 16 pattern"], cls="sub inst")
 mux(745, 785, 40, 86, "src", "")
 
 box(1575, 780, 162, 105, "u_cap", "adc_capture", ["raw samples to RAM", "16384 x 13 bit", "u_ram : sdp_ram"])
+
+box(1575, 905, 162, 100, "u_fft_mode", "fft_mode", ["FFT mode, channel 0", "power per bin x frames", "u_fft : fft_r2"])
+wire([(1530, 955), (1575, 955)], "data")
 
 CX = [900 + i * 126 for i in range(5)]
 for x, (t, l) in zip(CX, [("complex mixer", ["x cos, x sin"]), ("CIC, 3 stages", ["decimate by R"]),
@@ -333,7 +336,7 @@ for i, (c, s) in enumerate(LEG):
     top.append(f'<path class="w w-{c}" d="M{x},{LY - 4} L{x + 34},{LY - 4}"/>')
     top.append(f'<text class="bt" x="{x + 42}" y="{LY}">{esc(s)}</text>')
 top.append(f'<text class="bt dim" x="{30 + 215 * 8 + 20}" y="{LY}">ADC pads only with SADIY_ADC_PADS=1; '
-           f'not in the engine: FFT, FIR</text>')
+           f'not in the engine: FIR</text>')
 
 # =============================================================== output
 STYLE = """

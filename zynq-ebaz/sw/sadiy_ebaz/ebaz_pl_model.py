@@ -30,12 +30,15 @@ SAMPLE, STATUS.busy = 1, STATUS.wait_sample = 1, until enough samples have been 
 
 IF path with down-converter channels (register map 2.3): a measured entry stores one word per running channel
 (DDC.n_ch, limited to 1 .. `ddc_k`), channel c at the entry's NCO increment + c * DDC_CH_STEP.
+
+FFT mode (register map 2.4, FFT.enable with DET_CFG.mode = 1): a measured entry stores the bins of FFT_BINS summed over
+N_AVG frames of channel 0 (`dspref.fft_entry_ref`: no outputs are dropped between the frames, unlike in the engine).
 """
 from __future__ import annotations
 
 from typing import Callable, Dict, Generator, List, Optional
 
-from .dspref import capture_ref, ddc_ref
+from .dspref import capture_ref, ddc_ref, fft_entry_ref
 from .ifpath import _ROM, OVR_BIT
 from .platform import SUM_MASK, UNLOCKED_BIT, W1_USED_MASK, TableEntry
 from .regmap_toml import REGS
@@ -58,9 +61,10 @@ def _always_locked(result_index: int, last_spi_word: int) -> bool:
 
 
 class PlModel:
-    def __init__(self, table_aw: int = 13, result_aw: int = 13, clk_hz: int = 100_000_000,
-                 capture_aw: int = 14, ddc_k: int = 4) -> None:
+    def __init__(self, table_aw: int = 13, result_aw: int = 14, clk_hz: int = 100_000_000,
+                 capture_aw: int = 14, ddc_k: int = 4, fft_logn_max: int = 12) -> None:
         self.ddc_k = ddc_k
+        self.fft_logn_max = fft_logn_max
         self.table_aw = table_aw
         self.result_aw = result_aw
         self.capture_aw = capture_aw
@@ -239,6 +243,7 @@ class PlModel:
             ("CAPS", "table_aw"): self.table_aw, ("CAPS", "result_aw"): self.result_aw,
             ("CAPS", "clk_mhz"): self.clk_hz // 1_000_000,
             ("FEATURES", "point_group"): 1, ("FEATURES", "channels"): 1, ("FEATURES", "capture"): 1,
+            ("FEATURES", "fft"): 1, ("FFT", "logn_max"): self.fft_logn_max,
             ("DDC", "k"): self.ddc_k,
             ("CAP_STAT", "busy"): int(self._cap_busy), ("CAP_STAT", "done"): int(self._cap_done),
             ("CAP_STAT", "ovr_seen"): int(self._cap_ovr), ("CAP_STAT", "depth_aw"): self.capture_aw,
@@ -291,7 +296,10 @@ class PlModel:
         """Samples of one measurement (n_avg + skip filter outputs of R samples), from sample 0, cyclic beyond.
         Sets `_stream_ovr` when any of them has OTR. A tie-off is one constant (cyclic). Tone, ramp and walking one
         are free-running in the hardware: the start phase there is not sample 0, so only tie-off is bit exact."""
-        n = ((self._rw[("N_AVG", "n")] or 1) + self._rw[("IF_CIC", "skip")] + 1) * max(1, self._rw[("IF_CIC", "r")]) + 8
+        outputs = self._rw[("N_AVG", "n")] or 1
+        if self._rw[("FFT", "enable")]:
+            outputs <<= self._fft_logn()                      # N_AVG frames
+        n = (outputs + self._rw[("IF_CIC", "skip")] + 1) * max(1, self._rw[("IF_CIC", "r")]) + 8
         constant = (self._rw[("FE_CFG", "src")] == FE_TIE_OFF
                     or (self._rw[("FE_CFG", "src")] == FE_GENERATOR and self._rw[("FE_CFG", "tg_mode")] == FE_CONST))
         n = 1 if constant else min(n, FE_MAX_SAMPLES)
@@ -302,6 +310,9 @@ class PlModel:
             ovr |= otr
         self._stream_ovr = ovr
         return out
+
+    def _fft_logn(self) -> int:
+        return min(max(2, self._rw[("FFT", "logn")]), self.fft_logn_max)
 
     # ---- capture buffer (register map 2.2) ------------------------------------------------------------------
     def _cap_clear(self) -> None:
@@ -479,7 +490,7 @@ class PlModel:
 
     def _sample(self, index: int, nco_restart: bool = False) -> Generator:
         """SAMPLE: sum N_AVG samples of the selected source; pauses while the caller must supply them. Returns
-        the result words as (sum, over-range): one, or one per channel of the IF path."""
+        the result words as (sum, over-range): one, one per channel of the IF path, or one per FFT bin."""
         n_avg = self._rw[("N_AVG", "n")] or 1
         src = self._rw[("DET_CFG", "src")]
         self._state = SAMPLE
@@ -490,6 +501,12 @@ class PlModel:
             self._if_inc = self._rw[("IF_NCO", "inc")] if restart else (self._if_inc + step) & 0xFFFF_FFFF
             while stream is None:
                 yield                                   # no samples: forever (abort ends it)
+            if self._rw[("FFT", "enable")]:
+                words, ovr = fft_entry_ref(stream, self._if_inc, self._rw[("IF_CIC", "r")], self._rw[("IF_CIC", "shift")],
+                                           self._rw[("IF_CIC", "skip")], self._fft_logn(), bool(self._rw[("FFT", "hann")]),
+                                           self._rw[("FFT_BINS", "first")], self._rw[("FFT_BINS", "n")], n_avg,
+                                           self._stream_ovr)
+                return [(w, ovr) for w in words]
             n_ch = min(max(1, self._rw[("DDC", "n_ch")]), self.ddc_k)
             return ddc_ref(stream, self._if_inc, self._rw[("DDC_CH_STEP", "step")], n_ch, self._rw[("IF_CIC", "r")],
                            self._rw[("IF_CIC", "shift")], self._rw[("IF_CIC", "skip")], n_avg, self._stream_ovr)

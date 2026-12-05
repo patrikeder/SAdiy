@@ -4,9 +4,9 @@ import re
 from pathlib import Path
 
 import pytest
-from sadiy_ebaz.dspref import capture_decode
+from sadiy_ebaz.dspref import capture_decode, fft_entry_ref
 from sadiy_ebaz.ebaz_pl_model import IDLE, SAMPLE, PlModel
-from sadiy_ebaz.ifpath import if_power_ref, inc_for, make_pattern, shift_for
+from sadiy_ebaz.ifpath import decode, if_power_ref, inc_for, make_pattern, shift_for
 from sadiy_ebaz.platform import TableEntry
 from sadiy_ebaz.regmap_toml import OFFSET, REGS
 
@@ -77,7 +77,7 @@ def test_reset_values():
         for f in reg.fields.values():
             if f.access in ("rw", "const"):
                 assert g.f(reg.name, f.name) == f.reset, (reg.name, f.name)
-    assert g.r("ID") == 0x53410001 and g.r("VERSION") == 0x00020003
+    assert g.r("ID") == 0x53410001 and g.r("VERSION") == 0x00020004
     assert g.r("PE4302") == 0x13F
     assert g.r("STATUS") == 0
     assert (g.r("N_AVG"), g.r("SPI_DIV"), g.r("T_ATT_GAP_CYC")) == (1, 5, 100)
@@ -777,7 +777,7 @@ def test_default_depths_are_those_of_the_engine():
     top = (Path(__file__).resolve().parents[3] / "rtl" / "src" / "sadiy_top.sv").read_text()
     param = {m[1]: int(m[2]) for m in re.finditer(r"parameter int (\w+_AW)\s*=\s*(\d+)", top)}
     g = Rig()
-    assert (g.f("CAPS", "table_aw"), g.f("CAPS", "result_aw")) == (param["TABLE_AW"], param["RESULT_AW"]) == (13, 13)
+    assert (g.f("CAPS", "table_aw"), g.f("CAPS", "result_aw")) == (param["TABLE_AW"], param["RESULT_AW"]) == (13, 14)
     assert g.f("CAP_STAT", "depth_aw") == param["CAPTURE_AW"] == 14
     assert g.f("FEATURES", "capture") == 1 and g.f("FEATURES", "point_group") == 1
 
@@ -838,3 +838,64 @@ def test_soft_reset_clears_the_capture_state_not_the_memory():
     g.pulse("soft_reset")
     assert (g.f("CAP_STAT", "done"), g.f("CAP_STAT", "count"), g.f("CAP_STAT", "ovr_seen")) == (0, 0, 0)
     assert cap_read(g, 0, 10) == before
+
+
+# ---- FFT mode, register map 2.4 -------------------------------------------------------------------------------
+def fft_rig(entries, logn=6, n_bins=8, first=None, frames=1, hann=False, **kw):
+    """The channel rig with FFT mode on: NCO at bin 40/256 of the pattern, a tone 4 FFT bins above it (the filter
+    output rate is fs / 8, so FFT bin k is (k / n) / 8 cycles per sample)."""
+    g, _ = channel_rig(4, entries, **kw)
+    pattern = make_pattern(256, ((40 + 256 * 4 / (8 << logn), 20000.0),))
+    g.w("GEN_ADDR", 0)
+    for v in pattern:
+        g.w("GEN_DATA", v & 0xFFFF)
+    first = ((1 << logn) - n_bins // 2) % (1 << logn) if first is None else first
+    f = REGS["FFT"].fields
+    g.w("FFT", f["enable"].put(1) | f["hann"].put(int(hann)) | f["logn"].put(logn))
+    b = REGS["FFT_BINS"].fields
+    g.w("FFT_BINS", b["first"].put(first) | b["n"].put(n_bins))
+    g.w("N_AVG", frames)
+    want = fft_entry_ref(pattern, inc_for(40 / 256, 1.0), 8, shift_for(8), 4, logn, hann, first, n_bins, frames)[0]
+    return g, want
+
+
+def test_fft_is_announced_off_after_reset():
+    g = Rig()
+    assert g.f("FEATURES", "fft") == 1 and g.f("FFT", "logn_max") == 12
+    assert g.f("FFT", "enable") == 0 and g.f("FFT", "logn") == 8
+
+
+def test_one_result_word_per_bin_and_entry():
+    g, want = fft_rig([TableEntry(0, measure=True, skip_lock=True)] * 3, logn=6, n_bins=12, frames=2)
+    g.start()
+    assert g.f("POINT_COUNT", "count") == 36 and len(want) == 12
+    assert [w & 0x0FFF_FFFF for w in g.results()] == want * 3
+    power = [decode(w)[0] for w in want]
+    assert power.index(max(power)) == 6 + 4                      # ascending frequency, tone 4 bins above the NCO
+
+
+def test_bin_count_0_gives_the_whole_frame_and_logn_is_limited():
+    g, _ = fft_rig([TableEntry(0, measure=True, skip_lock=True)], logn=1, n_bins=0, first=0)
+    g.start()
+    assert g.f("POINT_COUNT", "count") == 4                      # logn below 2 acts as 2
+
+
+def test_fft_off_gives_the_channel_words_again():
+    entry = TableEntry(0, measure=True, skip_lock=True)
+    plain, _ = channel_rig(3, [entry])
+    plain.start()
+    g, _ = channel_rig(3, [entry])
+    g.w("FFT", REGS["FFT"].fields["enable"].put(1) | REGS["FFT"].fields["logn"].put(4))
+    g.w("FFT", REGS["FFT"].fields["logn"].put(4))
+    g.start()
+    assert g.results() == plain.results()
+
+
+def test_unlocked_flag_and_full_result_memory_with_bins():
+    g, want = fft_rig([TableEntry(1, spi_en=True, measure=True)] * 2, logn=4, n_bins=3, result_aw=2)
+    g.m.lock_model = lambda index, word: False
+    g.start()
+    got = g.results()
+    assert len(got) == 4 and [w >> 31 for w in got] == [1, 1, 1, 1]
+    assert [w & 0x0FFF_FFFF for w in got] == want + want[:1]
+    assert g.f("STATUS", "err_table") == 1 and g.f("STATUS", "done") == 1

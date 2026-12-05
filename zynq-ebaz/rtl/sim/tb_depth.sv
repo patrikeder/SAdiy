@@ -1,5 +1,5 @@
-// The engine (sadiy_top) with TABLE_AW = 13 (8192 entries, the bitstream's since map 2.2) and a larger result memory
-// than the bitstream has: RESULT_AW = 14 (16384 results). Checked: CAPS; a table of 8192 entries is
+// The engine (sadiy_top) with TABLE_AW = 13 (8192 entries, the bitstream's since map 2.2)
+// and RESULT_AW = 14 (16384 results, the bitstream's since map 2.4). Checked: CAPS; a table of 8192 entries is
 // accepted and 8193 refused; every entry sends its own SPI word and stores its own result (so no address is cut to
 // 12 bits); the upper half of the result memory, up to the last word, and the "result memory full" stop there.
 // This test measures with one word per entry (tb_ddc_top covers several), so the upper half is reached by setting

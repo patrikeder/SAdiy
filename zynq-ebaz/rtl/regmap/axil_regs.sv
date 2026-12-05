@@ -159,6 +159,7 @@ module axil_regs (
   // FEATURES @ 0x07C
   input  logic features_point_group,
   input  logic features_channels,
+  input  logic features_fft,
   input  logic features_capture,
 
   // ATT_I2C @ 0x080
@@ -255,7 +256,17 @@ module axil_regs (
   input  logic [3:0] ddc_k,
 
   // DDC_CH_STEP @ 0x0E4
-  output logic [31:0] ddc_ch_step_step
+  output logic [31:0] ddc_ch_step_step,
+
+  // FFT @ 0x0E8
+  output logic fft_enable,
+  output logic fft_hann,
+  output logic [3:0] fft_logn,
+  input  logic [3:0] fft_logn_max,
+
+  // FFT_BINS @ 0x0EC
+  output logic [11:0] fft_bins_first,
+  output logic [12:0] fft_bins_n
 );
 
   // ---- write channel
@@ -352,6 +363,11 @@ module axil_regs (
       cap_ctrl_len <= 15'h0;
       ddc_n_ch <= 4'h1;
       ddc_ch_step_step <= 32'h0;
+      fft_enable <= 1'h0;
+      fft_hann <= 1'h0;
+      fft_logn <= 4'h8;
+      fft_bins_first <= 12'h0;
+      fft_bins_n <= 13'h0;
     end else if (wr_phase) begin
       case (waddr_q[11:2])
         10'h002: begin  // CTRL
@@ -485,6 +501,15 @@ module axil_regs (
         10'h039: begin  // DDC_CH_STEP
           ddc_ch_step_step <= wdata_q[31:0];
         end
+        10'h03A: begin  // FFT
+          fft_enable <= wdata_q[0];
+          fft_hann <= wdata_q[1];
+          fft_logn <= wdata_q[7:4];
+        end
+        10'h03B: begin  // FFT_BINS
+          fft_bins_first <= wdata_q[11:0];
+          fft_bins_n <= wdata_q[28:16];
+        end
         default: ;
       endcase
     end
@@ -519,7 +544,7 @@ module axil_regs (
         rd_mux[31:0] = 32'h53410001;
       end
       10'h001: begin  // VERSION
-        rd_mux[31:0] = 32'h20003;
+        rd_mux[31:0] = 32'h20004;
       end
       10'h002: begin  // CTRL
         rd_mux[3] = ctrl_irq_en;
@@ -621,6 +646,7 @@ module axil_regs (
       10'h01F: begin  // FEATURES
         rd_mux[0] = features_point_group;
         rd_mux[2] = features_channels;
+        rd_mux[3] = features_fft;
         rd_mux[4] = features_capture;
       end
       10'h020: begin  // ATT_I2C
@@ -707,6 +733,16 @@ module axil_regs (
       end
       10'h039: begin  // DDC_CH_STEP
         rd_mux[31:0] = ddc_ch_step_step;
+      end
+      10'h03A: begin  // FFT
+        rd_mux[0] = fft_enable;
+        rd_mux[1] = fft_hann;
+        rd_mux[7:4] = fft_logn;
+        rd_mux[11:8] = fft_logn_max;
+      end
+      10'h03B: begin  // FFT_BINS
+        rd_mux[11:0] = fft_bins_first;
+        rd_mux[28:16] = fft_bins_n;
       end
       default: ;
     endcase

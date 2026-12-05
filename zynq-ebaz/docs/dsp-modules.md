@@ -34,16 +34,9 @@ sample stream -> if_power: NCO, mixer, CIC  --I/Q, 18 bit, at fs / R-->  fir_mac
                                                                     \->  fft_r2 -> iq_power -> result RAM  (FFT)
 ```
 
-What the integration still needs (not done, on purpose):
-1. `if_power` must export its filter output (I, Q, 18 bit, one `valid` per decimated sample). Today it only
-   squares it internally. The export is the signal `yi / yq` with `v5`.
-2. Registers: FIR (`ntaps`, `decim`, `shift`, coefficient address / data like `GEN_ADDR / GEN_DATA`), FFT
-   (`logn`, `hann`), a third detector mode in `DET_CFG.mode` (it is one bit today).
-3. A place for N results per point: the result RAM holds one word per point, an FFT gives up to 4096. Either one
-   FFT frame per sweep "point" with the bins written to consecutive result words, or a second memory.
-4. The model (`ebaz_pl_model.py`) calls `fir_ref` / `fft_ref`; the `tb_dsp_*` checks become part of a `sadiy_top`
-   testbench.
-5. Pins and clock of the ADC in `pins.toml` (session L) and the I/O registers in the board top.
+In the engine: channel 0 of `ddc_bank` -> `fft_mode` (`fft_r2` and its own power sum; map 2.4, `rtl-spec.md` 8g).
+Not integrated, on purpose: `fir_mac` (needs its registers and a place behind the filter), `iq_power`, the SPI ADC
+adapter (pins and clock in `pins.toml`, session L).
 
 ## `fft_r2`
 
@@ -155,14 +148,14 @@ integrated, `if_power` could use this module instead.
 User decision (2026-12-05): the code for all planned modules is prepared and tested now, and
 each one is integrated only together with its test on the board. Integrated so far: `adc_capture` and the sweep table
 of 8192 entries (register map 2.2; both passed on the board the same day) and the down-converter channels (`ddc_bank`,
-register map 2.3, passed on the board the same day). `fft_mode` is not in the bitstream. The IIR video filter was dropped and
-its code removed (see the table).
+register map 2.3, passed on the board the same day), and `fft_mode` (register map 2.4, 2026-12-06, not run on the board
+yet). The IIR video filter was dropped and its code removed (see the table).
 
 | Module | Does | Reference (`dspref`) | Testbench |
 |---|---|---|---|
 | `if_power_x` | `if_power` plus a free-running filter output for the FFT | `ifpath.if_power_ref`, `ifpath.iq_outputs` | `tb_dsp_ifx` |
 | `ddc_bank` | `K` channels of `if_power_x` at `inc + c * ch_step` (R3) | `ddc_ref` | `tb_dsp_ddc`, `tb_ddc_top` |
-| `fft_mode` | frames of filter outputs -> `fft_r2` -> power per bin, summed over frames (R4) | `fft_mode_ref` | `tb_dsp_fftmode` |
+| `fft_mode` | frames of filter outputs -> `fft_r2` -> power per bin, summed over frames (R4) | `fft_mode_ref`, `fft_entry_ref` | `tb_dsp_fftmode`, `tb_fft_top` |
 | `adc_capture` | raw samples of the stream into block RAM, to be read by the PS | `capture_ref`, `capture_decode` | `tb_dsp_capture` |
 
 Out-of-context place and route (xc7z010clg400-1, 100 MHz, 2026-12-05; "Slice LUTs" of the utilisation report, so not
@@ -184,7 +177,9 @@ K = 2 about 5800 LUT (33 %), 27.5 tiles, 16 DSP. With the capture buffer and the
 becomes about 53.5 tiles (89 %) for K = 4, 51.5 (86 %) for K = 2: at that fill, timing needs a real build.
 
 Real full build of map 2.3 (K = 4, result memory 13, no FFT, ADC pads, 2026-12-05): 7604 LUT (43 %), 8027 FF,
-32 BRAM tiles (53 %), 16 DSP, WNS +0.53 ns. K = 2 has not been built in the full design.
+32 BRAM tiles (53 %), 16 DSP, WNS +0.53 ns. K = 2 has not been built in the full design. Map 2.4 (the same plus FFT
+mode, result memory 14, 2026-12-06): 8611 LUT, 8576 FF, 53.5 BRAM tiles (89 %), 24 DSP, WNS +0.94 ns. Little block
+RAM is left: 6.5 tiles.
 
 - The tightest path is the filter's own loop (53-bit subtract, barrel shift, add, 9.2 ns). The loop closes in one
   clock because `if_power` accepts one sample per clock. If it fails in the full build: the ADC delivers a sample
@@ -233,6 +228,10 @@ is the number of running channels. When all of them are done, `done` goes high; 
 - Each frame is contiguous; samples that arrive while a frame is computed are dropped. Computing and unloading a
   frame takes about `(2 logn + 1) N` clocks (4096 points: 1.0 ms), loading it `N * R` ADC samples.
 - `res_ovr` counts the samples that were used; `if_power_x.iq_ovr` is sticky from the start of the point.
+- `n_words`: how many words a measurement gives with the present `logn` and `n_bins`.
+
+**In the engine since register map 2.4** (`u_fft_mode` of `sadiy_top`; registers and behaviour: `rtl-spec.md`
+section 8g).
 
 ### `adc_capture` (parameters `AW` = 14, `DW` = 12)
 
@@ -254,11 +253,11 @@ of 2.2 with ADC pads (capture and table 8192, 2026-12-05): 2979 LUT, 25 BRAM til
 
 ### Larger sweep table and result memory
 
-Both depths are parameters of `sadiy_top` (`TABLE_AW`, `RESULT_AW`: 13 and 13 since map 2.3; 13 and 12 in 2.2; before
+Both depths are parameters of `sadiy_top` (`TABLE_AW`, `RESULT_AW`: 13 and 14 since map 2.4; 13 and 13 in 2.3; 13 and 12 in 2.2; before
 12 and 12). The software reads them from `CAPS`, and the address registers are 16 bit wide, so neither the register map
 nor a script changes. `tb_depth` runs the engine with 13 and 14. Why: a sweep of 4001 points without point groups needs
 5600 to 6800 table entries and was split before 2.2; with channels a measured entry stores several words; in FFT mode
-one step with 4096 bins would take half of the result memory of 2.3.
+one step with 4096 bins takes a quarter of the result memory of 2.4.
 
 Trial build of the whole design with 13 / 14 (2026-12-05, ADC pads, a scratch copy; not deployed): WNS +1.85 ns,
 WHS +0.029 ns, 2892 LUT, 30 BRAM tiles of 60 (table 11 instead of 5, results 15 instead of 3.5), 0 critical
@@ -276,7 +275,7 @@ timing met. Bit numbers and register layouts are proposals until written into `r
 | table: **done (map 2.2, on the board)** | `TABLE_AW` 13 | none (`CAPS`) | `CAPS` reads 13 / 12; a 4001 point sweep without point groups runs as one table and reads as before |
 | 1 IIR (R2, L4): **dropped** (user, 2026-12-05): noisier than the sum for the same time per point. Code removed with map 2.3 | | `FEATURES` bit 1 stays unused | |
 | 2 channels (R3, L5): **done (map 2.3, on the board)**; over-range with channels not seen there | `ddc_bank` replaces `if_power`; `sweep_seq` stores one word per channel (`rtl-spec.md` 8f); `RESULT_AW` 13 | `DDC`: `n_ch`, `k`; `DDC_CH_STEP`; `FEATURES` bit 2 | 1 channel as before; the same tone read by every channel; sweep time and spurs with `K` channels |
-| 3 FFT (R4, L6) | `RESULT_AW` 14; `fft_mode` beside the channel bank (`if_power_x` of channel 0 or one of its own), `free_run` set in this mode, a third detector mode; `sweep_seq` takes `n_bins` words | `FFT`: enable, `logn`, `hann`; `FFT_BINS`: first, number; `N_AVG` = frames; `FEATURES` bit 3, largest `logn` | a tone in the predicted bin with the level of the swept mode; CIC droop across the bins; time per point |
+| 3 FFT (R4, L6): **in map 2.4, board test open** | `fft_mode` behind channel 0 (`free_run`); `sweep_seq` stores up to 4096 words per entry (`rtl-spec.md` 8g); `RESULT_AW` 14 | `FFT`: `enable`, `hann`, `logn`, `logn_max`; `FFT_BINS`: `first`, `n`; `N_AVG` = frames; `FEATURES` bit 3 | FFT off as before; a tone in the predicted bin with the level of the swept mode; CIC droop across the bins; time per point |
 
 The software side of each step is session L's (`vbw-tasks-L.md`, L4 .. L6).
 

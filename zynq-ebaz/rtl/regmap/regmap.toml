@@ -21,7 +21,7 @@
 name = "sadiy"
 data_width = 32
 addr_width = 12
-version = 0x00020003        # major << 16 | minor (2.0: ADS1115 reader and PE4302 pins removed, PCF8574 attenuator; 2.1: FEATURES, table flags nco_restart / no_wait; 2.2: capture buffer, table 8192; 2.3: parallel down-converter channels, results 8192)
+version = 0x00020004        # major << 16 | minor (2.0: ADS1115 reader and PE4302 pins removed, PCF8574 attenuator; 2.1: FEATURES, table flags nco_restart / no_wait; 2.2: capture buffer, table 8192; 2.3: parallel down-converter channels, results 8192)
 
 [[reg]]
 name = "ID"
@@ -42,7 +42,7 @@ doc = "Register map version (major << 16 | minor). Equals [map] version."
   name = "version"
   bits = "31:0"
   access = "const"
-  reset = 0x00020003
+  reset = 0x00020004
   doc = "must equal map.version (gen_regs.py checks)"
 
 [[reg]]
@@ -490,10 +490,15 @@ doc = "Optional functions of this bitstream, read-only. A map 2.0 core reads 0 h
   access = "ro"
   doc = "Parallel down-converter channels (DDC, DDC_CH_STEP) are built (register map 2.3)."
   [[reg.field]]
+  name = "fft"
+  bits = "3"
+  access = "ro"
+  doc = "FFT mode of the IF path (FFT, FFT_BINS) is built (register map 2.4)."
+  [[reg.field]]
   name = "capture"
   bits = "4"
   access = "ro"
-  doc = "The capture buffer (CAP_* registers) is built (register map 2.2). Bit 1 stays unused (the video IIR was dropped), bit 3 is kept for the FFT."
+  doc = "The capture buffer (CAP_* registers) is built (register map 2.2). Bit 1 stays unused (the video IIR was dropped)."
 
 [[reg]]
 name = "ATT_I2C"
@@ -858,3 +863,44 @@ doc = "IF path: NCO increment from one channel to the next: channel c measures a
   bits = "31:0"
   access = "rw"
   doc = ""
+
+[[reg]]
+name = "FFT"
+offset = 0x0E8
+doc = "IF path: FFT mode (rtl-spec.md section 8g). Needs DET_CFG.mode = 1. Do not write while a sweep runs."
+  [[reg.field]]
+  name = "enable"
+  bits = "0"
+  access = "rw"
+  doc = "1 = a measured entry gives the power spectrum of channel 0's filter output: FFT_BINS.n result words, summed over N_AVG frames. The other channels do not run and DDC.n_ch is not used."
+  [[reg.field]]
+  name = "hann"
+  bits = "1"
+  access = "rw"
+  doc = "1 = Hann window"
+  [[reg.field]]
+  name = "logn"
+  bits = "7:4"
+  access = "rw"
+  reset = 8
+  doc = "frame size 2^logn points (2 .. logn_max; smaller acts as 2, larger as logn_max)"
+  [[reg.field]]
+  name = "logn_max"
+  bits = "11:8"
+  access = "ro"
+  doc = "largest logn built"
+
+[[reg]]
+name = "FFT_BINS"
+offset = 0x0EC
+doc = "FFT mode: the bins that are stored. Word i of an entry is bin (first + i) mod N; first = N - n / 2 gives ascending IF frequency around the NCO frequency. Do not write while a sweep runs."
+  [[reg.field]]
+  name = "first"
+  bits = "11:0"
+  access = "rw"
+  doc = "first bin stored"
+  [[reg.field]]
+  name = "n"
+  bits = "28:16"
+  access = "rw"
+  doc = "number of bins stored (0 or more than N: all N)"
