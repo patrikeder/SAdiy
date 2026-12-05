@@ -70,6 +70,8 @@ class RegOffload:
         self._n_entries = 0
         self._n_measure = 0
         self.version = version
+        # optional function of the bitstream (a map 2.0 core reads 0): table flags nco_restart / no_wait
+        self.point_group = bool(_fld("FEATURES", "point_group").get(self._rd(_off("FEATURES"))))
         self.table_dirty = False          # the table holds something else than the last `upload` (see send_words)
         self.last_sweep_s = 0.0           # last `run`: start write until done is seen (hardware time + poll granularity)
         self.last_read_s = 0.0            # last `run`: reading the results back (register accesses of the host)
@@ -188,8 +190,9 @@ class RegOffload:
 
     # ---- IF path on the ADC front end (rtl-spec.md sections 8c, 8d) ----------------------------------------------
     def configure_if(self, *, nco_inc: int, cic_r: int, cic_shift: int, cic_skip: int, adc_div: int = 2,
-                     adc_phase: int = 1) -> None:
-        """ADC clock on, capture from the pins, and the stream of the front end into the IF path with one fixed IF.
+                     adc_phase: int = 1, nco_step: int = 0) -> None:
+        """ADC clock on, capture from the pins, and the stream of the front end into the IF path. The NCO is `nco_inc`
+        for the first point and every point with `nco_restart`, the others add `nco_step` (0: one fixed IF).
         Writes every register this mode depends on, so it also undoes what the self-test or the virtual spectrum set.
         FE_CFG is only written when it differs (a running clock is left alone). Only while idle."""
         fe, d, cic = REGS["FE_CFG"].fields, REGS["DET_CFG"].fields, REGS["IF_CIC"].fields
@@ -198,7 +201,7 @@ class RegOffload:
             self._wr(_off("FE_CFG"), fe_cfg)
         self._wr(_off("DET_CFG"), d["mode"].put(1) | d["src"].put(SRC_STREAM) | d["stream"].put(0))
         self._wr(_off("IF_NCO"), nco_inc)
-        self._wr(_off("IF_NCO_STEP"), 0)
+        self._wr(_off("IF_NCO_STEP"), nco_step)
         self._wr(_off("IF_CIC"), cic["r"].put(cic_r) | cic["shift"].put(cic_shift) | cic["skip"].put(cic_skip))
 
     def stop_adc_clock(self) -> None:

@@ -268,3 +268,8 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 ## 2026-12-05 first run of map 2.1, L1 checked on the board
 - User: the deployed 2.1 bitstream works (the PL first read 2.0; cause of the first failure not established). VBW works, 1 kHz flattens the trace to about -64 dB. Level not compared with map 2.0; grouping unused (L3).
 - `sw/pc/gui.sh` passed `--platform ebaz`, which `sa_gui` no longer takes: removed, with a test.
+
+
+## 2026-12-05 L3 several points per LO step
+- Planner and `IfSweep` use register map 2.1 point groups (`docs/vbw-tasks-L.md` L3). R's caveats of the same day (message) were followed; `platform.table_from_words` drops the new flags of its first entry, so they are set after it.
+- `sw/tools/pl_group_check.py` for the board. 1065 tests; nothing of it run on the board.

@@ -48,10 +48,10 @@ No `.claude/settings.json` is committed. If the same prompts should be skipped o
 
 Update this section at the end of every session. Details live in the README status table, `CLAUDE.md` ("Not done yet") and `zynq-ebaz/docs/STATUS-linux.md`, so this is only the pointer.
 
-- **Tests:** 1044 passed on 2026-12-05 (Linux, `QT_QPA_PLATFORM=offscreen`); `tools/gen_diagrams.py` output current. `zynq-ebaz/docs/pinmap.md` needs Vivado's package table and can only be checked on the RTL machine.
+- **Tests:** 1065 passed on 2026-12-05 (Linux, `QT_QPA_PLATFORM=offscreen`); `tools/gen_diagrams.py` output current. `zynq-ebaz/docs/pinmap.md` needs Vivado's package table and can only be checked on the RTL machine.
 - **Main board:** EBAZ4205; the BBB is only a backup. **The sweep works on the board** (user, 2026-12-05): real RF through the AD9226, GUI over the network, attenuator, bench mode.
 - **Chain:** fixed attenuator -> PE4302 -> 30 dB amp -> AD831 -> one 30 MHz low-pass -> fixed attenuator -> AD9226. It runs with the register map 2.1 bitstream with ADC pads (main's `build/fpga/`, not in git); the level has not been compared with 2.0.
-- **Work in progress:** VBW and sweep speed-up (`zynq-ebaz/docs/vbw-plan.md`). L1 (VBW setting) is done and works on the board. R1 (several points per LO step, map 2.1) is merged; L3 (the planner that uses it) and R2 are open. Idea noted, not started: a tracking generator (`hw/todo-parts.md` item 11).
+- **Work in progress:** VBW and sweep speed-up (`zynq-ebaz/docs/vbw-plan.md`). L1 (VBW setting) is done and works on the board. R1 (several points per LO step, map 2.1) is merged; L3 (the planner that uses it, on by default) is written, its board check is open; R2 is open. Idea noted, not started: a tracking generator (`hw/todo-parts.md` item 11).
 - **Two worktrees** next to the main checkout (`../SAdiy-linux`, `../SAdiy-rtl`); a new machine needs both. The PetaLinux project (`/media/patrik/Workspaces/HW/ZYNQLinux/ebaz4205_sadiy/`) is not in git, only its mirrored files (`zynq-ebaz/sw/deploy/petalinux/`).
 - **Open on the bench:** level flatness over frequency (measure without T pieces); PE4302 steps; over-range, wide spans, auto-range; time per point (L2). **Check:** the supply of the PE4302 (3.3 V; 4.0 V absolute maximum) and of the changed I2C adapter, which is not recorded.
 - **BBB:** bench mode only, tested on the fake backend; `build_hw_engine` is not written. ADF4351 registers `R0..R5` are not checked against ADI's evaluation software.

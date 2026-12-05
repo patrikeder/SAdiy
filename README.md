@@ -161,6 +161,7 @@ State 2026-12-05: all functions are in place and work on the EBAZ4205. **Calibra
 |---|---|
 | Sweep on real hardware (PL engine, AD9226), GUI over the network, attenuator, bench mode | works |
 | VBW setting for the AD9226 sweep | works on the board (2026-12-05) |
+| Several points per LO setting (faster narrow-step sweeps) | tested on a PC against the PL model; not checked on the board |
 | Level calibration | open: `chain_gain_db` set at 100 MHz only (about +-1 dB), flatness over frequency not established |
 | BeagleBone Black (backup) | bench mode only, tested on the fake backend; real sweeping not written, no detector |
 | SNA ([sna/](sna/README.md)) | planned, not written |
