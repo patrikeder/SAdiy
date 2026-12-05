@@ -284,3 +284,5 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - `reg_offload.capture`, `sw/tools/pl_capture.py` (ramp check, ADC pins, tuned tone), `sadiy_ebaz/capture.py` (report, .npz), `sw/pc/show_capture.py`. Tested with a stand-in for the capture registers: R's regmap is not on main yet. Not run on the board.
 - R's 2.2 on main (0f384ef): the stand-in is replaced by `PlModel`; `pl_group_check.py --depth` (4001 points without groups) added for R's table check. Not run on the board.
 - Board (user, 2026-12-05): ramp, tone at two levels and the 4001 point table pass (`docs/ebaz-pl-measurements.md`). `pl_capture.py` now says that the swept reading is at the analyzer input; `--depth` also prints the signal's own point (the strongest was the image).
+- User: "start both steps" (L2 and the IIR filter). `sw/tools/pl_timing.py` written; R asked to start R2. Not run on the board.
+- IIR step (R2 / L4) dropped (R's message: the user stopped it); no map 2.3. Handover for a new session: `docs/handover-L.md`.
