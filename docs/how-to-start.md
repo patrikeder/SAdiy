@@ -40,6 +40,8 @@ It prints which bitstream it found (default: `zynq-ebaz/build/fpga/` of this che
 ```
 and on the PC `sh zynq-ebaz/sw/pc/gui.sh <ebaz-ip>` (or `--sim`). `bench.sh` and `sweep.sh` run `fpga.sh` first and stop with a message when the PL is not ready; `fpga.sh` restarts the network interface for a few seconds when it loads (an ssh session may stall). The steps below are what the scripts do. `~/sadiy/README.txt` on the board says what is where. Typing `python3 -m sadiy.server.sweepd` by hand needs `. ~/sadiy/env.sh` first: without PYTHONPATH, from `~` the folder `~/sadiy` is found as an empty package and the error is `No module named 'sadiy.server'`. `./status.sh` lists every copy of the software under `~` with its build (old bring-up packages carry their own, not updated by the deploy).
 
+**From the GUI instead of steps 2 and 3:** start the GUI, enter the board's address in the **Advanced** tab and press **Start sweep on board** (it runs `sweep.sh` over ssh and connects; once before, on the PC: `ssh-copy-id petalinux@<ebaz-ip>`; details in [gui.md](gui.md)). Not tried on the board yet.
+
 **2. Start the server** (on the board, over ssh):
 
 ```bash

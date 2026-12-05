@@ -5,7 +5,7 @@ Three kinds of file, all JSON with the same layout:
 - `config/default.json` in the repository: the settings as delivered. The program never writes it; "Restore as delivered"
   reads it (the built-in values of `SaSettings` are the fallback when the file is missing).
 - `default.json` in the user's settings folder: what the GUI loads at start and writes at exit (and on "Save as default").
-  It also keeps the connection (host and ports) the GUI was used with.
+  It also keeps the connection (host, ports and ssh login) the GUI was used with.
 - `settings/<name>.json` in the same folder: named settings the user saved and loads on demand. They hold the
   measurement setup only, never the connection, so loading one does not move the GUI to another sweepd.
 
@@ -16,7 +16,7 @@ Layout (format 1; unknown keys are ignored so a newer file still loads):
      "sweep": {"start_hz", "stop_hz", "points", "averages", "atten_db", "auto_atten", "image_reject",
                "vbw_hz"},
      "display": {"ref_dbm", "db_per_div", "trace_mode"},
-     "connection": {"host", "pub_port", "rep_port"}}          # only in the user's default.json
+     "connection": {"host", "pub_port", "rep_port", "ssh_user"}}   # only in the user's default.json
 A value that is missing keeps the as-delivered one; a value of the wrong type or out of range is reported in
 `Loaded.notes` and replaced by the as-delivered value (frequencies, points and attenuation are clamped to `Limits`).
 """
@@ -48,6 +48,7 @@ class Connection:
     host: str = "127.0.0.1"
     pub_port: int = 5556
     rep_port: int = 5557
+    ssh_user: str = "petalinux"          # login for starting the sweep on the board (board_core)
 
 
 @dataclass
@@ -78,7 +79,7 @@ def to_dict(settings: core.SaSettings, trace_mode: str, connection: Optional[Con
     }
     if connection is not None:
         d["connection"] = {"host": connection.host, "pub_port": int(connection.pub_port),
-                           "rep_port": int(connection.rep_port)}
+                           "rep_port": int(connection.rep_port), "ssh_user": connection.ssh_user}
     return d
 
 
@@ -174,6 +175,11 @@ def parse(d, limits: Optional[core.Limits] = None, base: Optional[core.SaSetting
             conn.host = host.strip()
         elif "host" in c:
             notes.append("connection host is empty or not text, 127.0.0.1 kept")
+        user = c.get("ssh_user")
+        if isinstance(user, str) and user.strip():
+            conn.ssh_user = user.strip()
+        elif "ssh_user" in c:
+            notes.append("ssh_user is empty or not text, petalinux kept")
         for key in ("pub_port", "rep_port"):
             v = _number(c, key, notes, int)
             if v is not None and 1 <= v <= 65535:

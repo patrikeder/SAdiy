@@ -79,7 +79,7 @@ def test_first_start_uses_the_settings_as_delivered_and_exit_writes_default_json
         win.close()
     d = json.loads(store.default_path.read_text())
     assert d["display"] == {"ref_dbm": -35.0, "db_per_div": 10.0, "trace_mode": "average"}
-    assert d["connection"] == {"host": "10.0.0.5", "pub_port": 5556, "rep_port": 5557}
+    assert d["connection"] == {"host": "10.0.0.5", "pub_port": 5556, "rep_port": 5557, "ssh_user": "petalinux"}
 
 
 def test_the_next_start_has_the_saved_settings_and_connection(app, store):

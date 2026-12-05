@@ -24,7 +24,7 @@ from .. import config as config_mod
 from .. import buildinfo
 from ..core.sweep import FLAGS_UNRELIABLE, flag_names
 from ..logs import format_entry
-from . import log_core, selftest_core, settings_core
+from . import board_core, log_core, selftest_core, settings_core
 from . import sa_core as core
 from . import synth_core
 from .bench_tab import PinsTab
@@ -33,6 +33,9 @@ from .sweep_client import SweepClient
 from .synth_tab import SynthTab
 
 LOG_FETCH_TIMEOUT_MS = 30000     # a sweepd on the PL engine answers between sweeps, 14 s apart at worst
+SYNC_TRIES = 20                  # tries (about 0.45 s apart) until "sweepd does not answer"
+BOARD_SYNC_TRIES = 160           # the same after starting it on the board: bitstream load, network restart, Python start
+BOARD_CHECK_TRIES = 18           # while waiting: ask the board about this often whether sweep.sh is still there
 C_BG = "#000000"
 C_GRID = "#1f6f1f"
 C_TRACE_A = "#ffe600"
@@ -246,6 +249,14 @@ class MainWindow(QtWidgets.QMainWindow):
         self._single = False
         self._remote_running = True
         self._sync_tries = 0
+        self._sync_limit = SYNC_TRIES
+        self._sync_gen = 0                  # one retry chain at a time: a new connect makes the old one stop
+        self.ssh_command = ("ssh",)         # replaced in the tests
+        self._board_password: Optional[str] = None      # sudo on the board; in memory only, never saved
+        self._board_job: Optional[board_core.SshJob] = None
+        self._board_what = ""               # "start", "check" or "stop": the job that is running
+        self._board_target = ""
+        self._board_waiting = False         # sweep.sh was started, sweepd has not answered yet
         self.synced = False                 # settings and limits adopted from sweepd after connecting
         self._tick = 0
         self._sim_exit_reported = True
@@ -306,6 +317,9 @@ class MainWindow(QtWidgets.QMainWindow):
         self.timer = QtCore.QTimer(self)
         self.timer.timeout.connect(self._poll)
         self.timer.start(self.poll_sb.value())
+        self._board_timer = QtCore.QTimer(self)
+        self._board_timer.timeout.connect(self._poll_board)
+        self.ssh_user_edit.setText(conn.ssh_user)
         self.resize(1280, 780)
 
     # ------------------------------------------------------------ spectrum tab
@@ -687,6 +701,19 @@ class MainWindow(QtWidgets.QMainWindow):
         g.addWidget(self.rep_sb, 0, 5)
         g.addWidget(self.connect_btn, 1, 0)
         g.addWidget(self.conn_label, 1, 1, 1, 5)
+        self.ssh_user_edit = QtWidgets.QLineEdit(board_core.DEFAULT_USER)
+        self.ssh_user_edit.setToolTip("Login on the board for ssh. Key login only: run ssh-copy-id once on this PC.")
+        self.board_start_btn = _button("Start sweep on board", self.board_start,
+                                       "ssh to the sweepd host, run ~/sadiy/sweep.sh there (it loads the bitstream if "
+                                       "needed), then connect")
+        self.board_stop_btn = _button("Stop sweep on board", self.board_stop, "ssh to the sweepd host and run ~/sadiy/stop.sh")
+        self.board_label = QtWidgets.QLabel("")
+        self.board_label.setWordWrap(True)
+        g.addWidget(self.board_start_btn, 2, 0)
+        g.addWidget(self.board_stop_btn, 2, 1)
+        g.addWidget(QtWidgets.QLabel("ssh login"), 2, 2)
+        g.addWidget(self.ssh_user_edit, 2, 3)
+        g.addWidget(self.board_label, 3, 0, 1, 6)
         col.addWidget(_group("Connection to sweepd", g))
         col.addWidget(self._build_selftest_box())
         col.addWidget(self._build_virtual_box())
@@ -948,7 +975,8 @@ class MainWindow(QtWidgets.QMainWindow):
             menu.addAction("(nothing saved yet)").setEnabled(False)
 
     def current_settings_dict(self, connection: bool = False) -> dict:
-        conn = (settings_core.Connection(self.host_edit.text().strip() or "127.0.0.1", self.pub_sb.value(), self.rep_sb.value())
+        conn = (settings_core.Connection(self.host_edit.text().strip() or "127.0.0.1", self.pub_sb.value(), self.rep_sb.value(),
+                                         self.ssh_user_edit.text().strip() or board_core.DEFAULT_USER)
                 if connection else None)
         return settings_core.to_dict(self.settings, self.mode_cb.currentData(), conn)
 
@@ -1404,23 +1432,30 @@ class MainWindow(QtWidgets.QMainWindow):
 
     def _toggle_connect(self) -> None:
         if self.client.connected:
-            self.pins.shutdown()
-            self.client.disconnect()
-            self.synced = False
-            self._cancel_selftest()
-            self._cancel_virtual()
-            self.connect_btn.setText("Connect")
-            self._set_conn("not connected")
-            self._dev_note(logging.INFO, "disconnected")
+            self._board_waiting = False
+            self._disconnect()
             return
         self._connect()
 
-    def _connect(self) -> None:
+    def _disconnect(self) -> None:
+        self.pins.shutdown()
+        self.client.disconnect()
+        self.synced = False
+        self._sync_gen += 1
+        self._cancel_selftest()
+        self._cancel_virtual()
+        self.connect_btn.setText("Connect")
+        self._set_conn("not connected")
+        self._dev_note(logging.INFO, "disconnected")
+
+    def _connect(self, sync_limit: int = SYNC_TRIES) -> None:
         self.client.connect(self.host_edit.text().strip() or "127.0.0.1", self.pub_sb.value(), self.rep_sb.value())
         self.connect_btn.setText("Disconnect")
         self._set_conn("connecting…")
         self.synced = False
         self._sync_tries = 0
+        self._sync_limit = sync_limit
+        self._sync_gen += 1
         self.dev_log.gap = True                 # fetch what sweepd said before we came
         self._log_fetch_tries = 0
         self._log_silent = 0
@@ -1429,20 +1464,144 @@ class MainWindow(QtWidgets.QMainWindow):
             self._log_req = None
         self._build_noted = False
         self._dev_note(logging.INFO, f"connecting to {self.host_edit.text().strip() or '127.0.0.1'}")
-        self._try_sync()
+        self._try_sync(self._sync_gen)
 
-    def _try_sync(self) -> None:
-        if not self.client.connected:
+    def _try_sync(self, gen: int) -> None:
+        if gen != self._sync_gen or not self.client.connected:
             return
         if self._sync_from_server(timeout_ms=150):
             self._set_conn(f"connected to {self.host_edit.text().strip() or '127.0.0.1'}")
+            if self._board_waiting:
+                self._board_waiting = False
+                self._board_say("sweepd is running on the board (its output: ~/sadiy/sweep.log)")
             return
         self._sync_tries += 1
-        if self._sync_tries < 20:
-            QtCore.QTimer.singleShot(300, self._try_sync)
+        if self._sync_tries < self._sync_limit:
+            if self._board_waiting and self._sync_tries % BOARD_CHECK_TRIES == 0 and self._board_job is None:
+                self._board_run("check", board_core.CHECK_CMD)
+            QtCore.QTimer.singleShot(300, lambda: self._try_sync(gen))
         else:
             self._set_conn("socket open, but sweepd does not answer on the command port")
             self._dev_note(logging.WARNING, "sweepd does not answer on the command port")
+            if self._board_waiting:
+                self._board_waiting = False
+                self._board_say("sweepd did not answer in time; the board's output is in the device log", warn=True)
+                if self._board_job is None:
+                    self._board_run("check", board_core.CHECK_CMD)
+
+    # ------------------------------------------------------------ the sweep on the board, over ssh (board_core)
+
+    def _board_say(self, text: str, warn: bool = False) -> None:
+        self.board_label.setText(text)
+        self.board_label.setStyleSheet("color:#c05000;" if warn else "")
+        self._msg(text, warn=warn)
+        if not warn:                                    # _msg logs the warnings itself
+            self._dev_note(logging.INFO, text)
+
+    def _ask_password(self, target: str) -> Optional[str]:
+        text, ok = QtWidgets.QInputDialog.getText(
+            self, "sudo on the board", f"sudo password of {target}\n(kept until the GUI closes, not saved)",
+            QtWidgets.QLineEdit.EchoMode.Password)
+        return text if ok else None
+
+    def _board_prepare(self) -> bool:
+        """Target and password for a command that needs sudo; False when it can not be done."""
+        if self._board_job is not None:
+            if self._board_what != "check":
+                return False
+            self._board_job.cancel()                    # a click is not lost to a check running in the background
+            self._board_job = None
+        if self.runner.running:
+            self._board_say("stop the simulated hardware first", warn=True)
+            return False
+        try:
+            self._board_target = board_core.check_target(self.host_edit.text(), self.ssh_user_edit.text())
+        except board_core.BoardError as exc:
+            self._board_say(str(exc), warn=True)
+            return False
+        if self._board_password is None:
+            self._board_password = self._ask_password(self._board_target)
+        return self._board_password is not None
+
+    def _board_run(self, what: str, command: str, with_password: bool = False) -> None:
+        stdin = f"{self._board_password}\n" if with_password else ""
+        self._board_what = what
+        self._board_job = board_core.SshJob(board_core.ssh_argv(self._board_target, command, self.ssh_command), stdin)
+        if what != "check":
+            self.board_start_btn.setEnabled(False)
+            self.board_stop_btn.setEnabled(False)
+        self._board_timer.start(100)
+
+    def board_start(self) -> None:
+        if not self._board_prepare():
+            return
+        self._board_waiting = False
+        self._board_say(f"starting the sweep on {self._board_target}…")
+        self._board_run("start", board_core.START_CMD, with_password=True)
+
+    def board_stop(self) -> None:
+        if not self._board_prepare():
+            return
+        self._board_waiting = False
+        self._board_say(f"stopping the sweep on {self._board_target}…")
+        self._board_run("stop", board_core.STOP_CMD, with_password=True)
+
+    def _poll_board(self) -> None:
+        job = self._board_job
+        r = job.poll() if job is not None else None
+        if r is None:
+            return
+        self._board_timer.stop()
+        self._board_job = None
+        self.board_start_btn.setEnabled(True)
+        self.board_stop_btn.setEnabled(True)
+        self._board_done(self._board_what, r)
+
+    def _board_log(self, lines) -> None:
+        for line in lines:
+            self._dev_note(logging.INFO, f"board: {line}")
+
+    def _board_done(self, what: str, r: board_core.Result) -> None:
+        if board_core.bad_password(r):
+            self._board_password = None                 # ask again next time
+        if r.returncode != 0:
+            if what == "check":                         # the network may be restarting: not a verdict
+                if not self._board_waiting:
+                    self._board_say(board_core.failure_text(r, self._board_target), warn=True)
+                return
+            self._board_log(r.lines())
+            self._board_say(board_core.failure_text(r, self._board_target), warn=True)
+            return
+        if what == "start":
+            self._board_log(r.lines())
+            running = r.has("SADIY-RUNNING")
+            if not running and not r.has("SADIY-STARTED"):
+                self._board_say("the board did not say that the sweep was started", warn=True)
+                return
+            if running and self.client.connected and self.synced:      # nothing to do; keep bench mode and the like
+                self._board_say("sweepd is running already (stop it first for a restart)")
+                return
+            if self.client.connected:
+                self._disconnect()
+            self._board_waiting = not running
+            self._board_say("sweepd was running already (stop it first for a restart); connecting"
+                            if running else "sweep.sh started; waiting for sweepd to answer…")
+            self._connect(BOARD_SYNC_TRIES)             # "running" may be a sweep.sh that is still loading the PL
+        elif what == "check":
+            if r.has("SADIY-DEAD"):
+                self._board_waiting = False
+                self._sync_gen += 1                     # no point in trying on
+                self._board_log(r.lines())
+                last = r.lines()[-1] if r.lines() else "no output"
+                self._board_say(f"sweep.sh ended on the board: {last} (more in the device log)", warn=True)
+                self._set_conn("socket open, but sweepd does not answer on the command port")
+            elif not self._board_waiting and not self.synced:
+                self._board_log(r.lines())
+        else:
+            self._board_log(r.lines())
+            if self.client.connected:
+                self._disconnect()
+            self._board_say(r.lines()[-1] if r.lines() else "stop.sh ran")
 
     def start_sim(self) -> None:
         tones = []
@@ -1465,6 +1624,7 @@ class MainWindow(QtWidgets.QMainWindow):
             return
         self._sim_exit_reported = False
         self._sim_user_stopped = False
+        self._board_waiting = False
         self.rbw_sb.setValue(self.sim_rbw_sb.value())      # the display RBW follows the simulated filter
         self.sim_btn.setText("Stop simulated hardware")
         self._update_sim_status()
@@ -1528,6 +1688,10 @@ class MainWindow(QtWidgets.QMainWindow):
     def closeEvent(self, event) -> None:
         self.save_default(quiet=True)
         self.timer.stop()
+        self._board_timer.stop()
+        if self._board_job is not None:
+            self._board_job.cancel()
+        self._board_password = None
         self.pins.shutdown()
         if self.runner.running:
             self.runner.stop()

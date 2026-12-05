@@ -10,6 +10,7 @@ RUN (from ~/sadiy or by full path, the scripts find their own files; no PYTHONPA
   ./sim.sh      simulated chain, no hardware
   ./stop.sh     stop sweepd
 GUI on the PC:  sh zynq-ebaz/sw/pc/gui.sh <this board's ip>
+  Its Advanced tab can also start / stop ./sweep.sh over ssh (started that way, the output is in sweep.log).
 
 FILES (all under ~/sadiy):
   src/sadiy/                the Python code (sweepd, drivers, ...)           zynq-ebaz/sw/sadiy_ebaz/   EBAZ backends

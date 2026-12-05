@@ -274,3 +274,7 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - Planner and `IfSweep` use register map 2.1 point groups (`docs/vbw-tasks-L.md` L3). R's caveats of the same day (message) were followed; `platform.table_from_words` drops the new flags of its first entry, so they are set after it.
 - `sw/tools/pl_group_check.py` for the board. 1065 tests; nothing of it run on the board.
 - Board (user, 2026-12-05, commit b0ab3a5): `pl_group_check.py --mhz 100` within 0.13 dB at five IF offsets, 2.4 to 5.2 times faster, no unlocked points. L3 closed (`docs/ebaz-pl-measurements.md`).
+
+## 2026-12-05 GUI starts the sweep over ssh
+- On the user's request, with their choices: buttons (not automatic), sudo password asked in the GUI and kept in memory only, ssh key login. `ui/board_core.py`; `sweep.sh` started detached (output `~/sadiy/sweep.log`, pid `sweep.pid`) because loading the PL restarts the network.
+- 1082 tests, against a fake board. Not tried on the EBAZ4205: real `sudo -S`, whether the detached `sweep.sh` outlives the ssh session there, the 70 s wait.
