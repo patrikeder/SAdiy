@@ -152,9 +152,10 @@ integrated, `if_power` could use this module instead.
 
 ## Prepared for later: VBW plan modules, capture buffer, larger memories (2026-12-05)
 
-**Not run on the board.** User decision (2026-12-05): the code for all planned modules is prepared and tested now, and
+User decision (2026-12-05): the code for all planned modules is prepared and tested now, and
 each one is integrated only together with its test on the board. Integrated so far: `adc_capture` and the sweep table
-of 8192 entries (register map 2.2, the first step of the table below); the others are not in the bitstream.
+of 8192 entries (register map 2.2, the first step of the table below; both passed on the board the same day); the others
+are not in the bitstream and have not run on the board. The IIR video filter will not be integrated (see the table).
 
 | Module | Does | Reference (`dspref`) | Testbench |
 |---|---|---|---|
@@ -274,9 +275,9 @@ timing met. Bit numbers and register layouts are proposals until written into `r
 
 | Step | Engine changes | Registers (proposal) | Board test |
 |---|---|---|---|
-| capture: **in map 2.2, board test open** | `adc_capture` on the selected stream of `sadiy_top` | `CAP_CTRL`, `CAP_STAT`, `CAP_ADDR`, `CAP_DATA`, `FEATURES` bit 4 (`rtl-spec.md` 8e) | the generator's ramp reads back sample for sample; then a tone from the ADC, its spectrum on the PC, OTR with too much level |
-| table: **in map 2.2, board test open** | `TABLE_AW` 13 | none (`CAPS`) | `CAPS` reads 13 / 12; a 4001 point sweep without point groups runs as one table and reads as before |
-| 1 IIR (R2, L4) | `if_power_x` replaces `if_power`, `free_run` tied 0 | `VIDEO`: mode, `k`; `FEATURES` bit 1 | map 2.1 behaviour with the mode off; then the noise trace, sum against IIR at the same time per point |
+| capture: **done (map 2.2, on the board)**; OTR at the pin not tested | `adc_capture` on the selected stream of `sadiy_top` | `CAP_CTRL`, `CAP_STAT`, `CAP_ADDR`, `CAP_DATA`, `FEATURES` bit 4 (`rtl-spec.md` 8e) | the generator's ramp reads back sample for sample; then a tone from the ADC, its spectrum on the PC, OTR with too much level |
+| table: **done (map 2.2, on the board)** | `TABLE_AW` 13 | none (`CAPS`) | `CAPS` reads 13 / 12; a 4001 point sweep without point groups runs as one table and reads as before |
+| 1 IIR (R2, L4): **dropped** (user, 2026-12-05): noisier than the sum for the same time per point | `if_power_x` replaces `if_power`, `free_run` tied 0 | `VIDEO`: mode, `k`; `FEATURES` bit 1 | map 2.1 behaviour with the mode off; then the noise trace, sum against IIR at the same time per point |
 | 2 channels (R3, L5) | `ddc_bank` replaces it; `sweep_seq` stores the result stream (`POINT_COUNT` + `n_ch`, over-range per word) | `DDC`: `n_ch`; `DDC_CH_STEP`; `FEATURES` bit 2 and `K` | 1 channel as before; the same tone read by every channel; sweep time and spurs with `K` channels |
 | 3 FFT (R4, L6) | `RESULT_AW` 14; `fft_mode` beside it, `free_run` set in this mode, a third detector mode; `sweep_seq` takes `n_bins` words | `FFT`: enable, `logn`, `hann`; `FFT_BINS`: first, number; `N_AVG` = frames; `FEATURES` bit 3, largest `logn` | a tone in the predicted bin with the level of the swept mode; CIC droop across the bins; time per point |
 

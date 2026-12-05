@@ -22,9 +22,26 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 ## State in one line
 
-**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) is built and simulated, not on the board (`build/fpga_adc_map2.2/`). R2 .. R4 are prepared as standalone modules, to be integrated one per board test (`docs/vbw-tasks-R.md`).**
+**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped; R3 and R4 are prepared as standalone modules (`docs/vbw-tasks-R.md`).**
 
-## 2026-12-05 Register map 2.2: capture buffer and the 8192 entry table in the engine (not on the board)
+## 2026-12-05 R2, the IIR video filter, dropped
+
+- The user had said "start both" to session L (relayed); integration of R2 as map 2.3 was started in the worktree.
+- Then, to R: "stop and remove IIR if it makes thinks worse". It does: for the same `N_AVG` the IIR result scatters
+  more than the sum (about 1.6 times the relative spread at `N_AVG` = 5 * 2^k, 2 times at 10 * 2^k; reference model on
+  independent random power values).
+- The 2.3 build was stopped and every change of the integration taken out; nothing of it was committed. Engine, register
+  map and bitstream stay at 2.2. `video_iir.sv` and `if_power_x.sv` remain standalone in `rtl/dsp/` (not in the build;
+  `ddc_bank` is built from `if_power_x`).
+
+## 2026-12-05 Map 2.2 on the board (user, reported by L)
+
+- Numbers: `docs/ebaz-pl-measurements.md`. Passed: ramp 16384 samples in order; capture of the tone agrees with the
+  swept reading to 0.1 dB at -2.7 and +3.0 dBm at the ADC, line at 10.7017 MHz; `CAPS` 8192 / 4096; 4001 points without
+  groups in one table, 3980 ms, 0 unlocked.
+- Not tested: over-range at the ADC pin (about 21 dB more level needed); the long sweep's reading at the 100 MHz point.
+
+## 2026-12-05 Register map 2.2: capture buffer and the 8192 entry table in the engine (built before the board test)
 
 - Go: the user told session L to go on with the integration of the prepared steps together with R (relayed by L's
   message). Step "capture" first, with the larger table; agreed with L. Commit / merge wait for the user's word.
@@ -38,8 +55,8 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 - Build (ADC pads): `build/fpga_adc_map2.2/`, bit.bin md5 `db40273a7373f360146f9fdb90cb33b1`; WNS +1.83 ns, WHS +0.020 ns,
   0 critical warnings; 2979 LUT (2.1: 2886), 3246 FF, 25 BRAM tiles (12.5), 4 DSP.
 - Software of map 2.2 and this bitstream go together (`ebaz_pl_probe.py` wants the exact version). Main's
-  `build/fpga/` still holds the 2.1 build.
-- Board test open: `CAPS` 13 / 12; L's capture tool on the front end's ramp (every word the one before + 1, OTR at code
+  `build/fpga/` held the 2.1 build until the handover of the same day.
+- Board test as planned (result: entry above): `CAPS` 13 / 12; L's capture tool on the front end's ramp (every word the one before + 1, OTR at code
   4095), then on the ADC pins (tone, OTR with too much level); a 4001 point sweep with `group_window_hz` 0 in one table.
 
 ## 2026-12-05 Capture buffer and larger memories prepared, not integrated
