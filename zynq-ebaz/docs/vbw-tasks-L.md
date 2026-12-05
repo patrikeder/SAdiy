@@ -21,7 +21,7 @@ States: open / in work / done / blocked.
 - Script in `sw/tools/`: sweep time against points, `N`, `cic_r` and the `T_*` registers; separate retune / lock /
   settle from sampling and from Python overhead. Result in `docs/ebaz-pl-measurements.md`.
 
-## L3 Several points per LO step (state: in work: code and tests done, board check by the user open)
+## L3 Several points per LO step (state: done)
 - Planner: LO at the centre of a group of `m` points inside an IF window (config, start with +-1.5 MHz). With
   high-side injection `IF = LO - RF`, so the NCO step is negative; low side flips the sign (image reject).
 - First entry of a group: SPI word, normal wait, `nco_restart`. Others: `spi_en = 0`, `no_wait`.
@@ -34,7 +34,9 @@ States: open / in work / done / blocked.
   1.5 MHz in `default.toml`, 0 or missing = off), gated on `FEATURES.point_group`; every group start has
   `nco_restart`; `plan_chunks(sizes=)` keeps a group in one table; `unlocked` copied; both LO sides; correction hook
   `IfSweep.if_response`. Model: grouped and ungrouped agree within 0.03 dB down to 38 dB below a tone.
-- Board check (open): `sw/tools/pl_group_check.py --mhz <signal>` (level at five IF offsets, time per sweep both ways).
+- Board check (user, 2026-12-05, `sw/tools/pl_group_check.py --mhz 100`): grouped reads within 0.13 dB of one LO setting
+  per point at five IF offsets; sweeps 2.4 to 5.2 times faster, no unlocked points. Numbers in
+  `docs/ebaz-pl-measurements.md`. Grouping stays on by default.
 
 ## L4 IIR video filter in script and GUI (state: open, after R2)
 - Video mode sum / IIR, `k` derived from the VBW setting (about `fs / cic_r * 2^-k / (2 pi)`), `N` large enough
