@@ -428,7 +428,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.fft_chk.setToolTip(
             "EBAZ4205 with the AD9226: with a point spacing of 100 kHz or less, a block of frequency bins is taken at\n"
             "every LO setting, which is faster. Wider spacing sweeps point by point as before. Averages and VBW then\n"
-            "count FFT frames. A signal between two bins can read up to 1.4 dB low.")
+            "count FFT frames. The level of a signal between two bins is corrected for the window.")
         self.fft_chk.toggled.connect(lambda _c: self._on_sweep_params())
         self.fft_rbw_cb = QtWidgets.QComboBox()
         for hz in core.FFT_RBW_CHOICES:

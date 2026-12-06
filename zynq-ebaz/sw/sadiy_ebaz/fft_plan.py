@@ -4,7 +4,8 @@ One measured table entry is one LO setting and returns `n_bins` result words: th
 in ascending IF frequency, word `n_bins // 2` at the IF itself (`FFT_BINS.first` = N - n_bins / 2). `plan_fft` decides
 the frame length, the LO settings and which words belong to which point of the sweep; `FftPlan.levels` turns the words
 of all entries into one level per point: the strongest bin within half a point spacing (the nearest bin where the bins
-are wider apart than the points), corrected for the droop of the 3rd order CIC.
+are wider apart than the points), corrected for the droop of the 3rd order CIC and, at a peak, for the Hann window's
+loss of up to 1.42 dB when the tone lies between two bins (`scallop_corrected`).
 """
 from __future__ import annotations
 
@@ -30,6 +31,26 @@ def droop(offset_hz, r: int, fs_hz: float):
     num, den = np.sin(np.pi * d * r), r * np.sin(np.pi * d)
     ratio = np.where(den == 0.0, 1.0, num / np.where(den == 0.0, 1.0, den))
     return np.abs(ratio) ** 3
+
+
+def scallop_corrected(p: np.ndarray) -> np.ndarray:
+    """Bin powers (rows: entries) with every peak raised by the Hann window's loss for its distance from the tone.
+
+    A peak is a bin at least as strong as both neighbours. For one sine the amplitude ratio of the stronger neighbour to
+    the peak, r, gives the distance d = (2 r - 1) / (r + 1) bins, and the window passes (sinc(d) / (1 - d^2))^2 of its
+    power (as in `capture.analyze`). d is kept within 0 .. 0.5, so no bin is raised by more than 1.42 dB. Bins that are
+    not peaks, and the first and last bin of an entry, are left alone. Noise peaks are raised as well, a little."""
+    out = np.array(p, dtype=float)
+    if out.shape[-1] < 3:
+        return out
+    left, mid, right = out[:, :-2], out[:, 1:-1], out[:, 2:]
+    peak = (mid >= left) & (mid >= right) & (mid > 0.0)
+    side = np.maximum(left, right)
+    r = np.sqrt(np.divide(side, mid, out=np.zeros_like(mid), where=peak))
+    d = np.clip((2.0 * r - 1.0) / (r + 1.0), 0.0, 0.5)
+    passed = (np.sinc(d) / (1.0 - d * d)) ** 2
+    out[:, 1:-1] = np.where(peak, mid / passed, mid)
+    return out
 
 
 def fft_logn(width_hz: float, r: int, fs_hz: float, logn_max: int = LOGN_MAX) -> int:
@@ -83,7 +104,7 @@ class FftPlan:
         p = np.asarray(power, dtype=float).reshape(len(self.centres), self.n_bins)
         if self.side > 0:
             p = p[:, ::-1]
-        p = (p / droop(self.offsets_hz(), self.r, self.fs_hz) ** 2).ravel()
+        p = scallop_corrected(p / droop(self.offsets_hz(), self.r, self.fs_hz) ** 2).ravel()
         # maximum of every [start, stop): the odd results of reduceat are the gaps and are dropped. reduceat takes the
         # platform's index type only: int64 is refused on the 32-bit board
         pairs = np.stack((self.start, self.stop), axis=1).ravel().astype(np.intp)

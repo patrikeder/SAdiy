@@ -191,7 +191,7 @@ def test_board_check_script_on_the_model():
     rows = [line.split() for line in lines[2:8]]
     assert [round(float(r[0]) / 100) for r in rows] == [-14, -7, 0, 7, 14, 7]
     assert all(abs(float(r[-2])) < 0.3 for r in rows[:5]), lines
-    assert -1.8 < float(rows[5][-2]) < -1.0, lines                  # half a bin: the Hann window's dip
+    assert abs(float(rows[5][-2])) < 0.3, lines                     # half a bin: the window's dip is corrected
     assert lines[9].split()[:4] == ["4", "MHz", "401", "2"] and engine.offload.fft_on is False
     engine.offload.offload.has_fft = False
     lines.clear()
