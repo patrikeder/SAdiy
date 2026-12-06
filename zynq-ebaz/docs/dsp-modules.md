@@ -148,8 +148,7 @@ integrated, `if_power` could use this module instead.
 User decision (2026-12-05): the code for all planned modules is prepared and tested now, and
 each one is integrated only together with its test on the board. Integrated so far: `adc_capture` and the sweep table
 of 8192 entries (register map 2.2; both passed on the board the same day) and the down-converter channels (`ddc_bank`,
-register map 2.3, passed on the board the same day), and `fft_mode` (register map 2.4, 2026-12-06, not run on the board
-yet). The IIR video filter was dropped and its code removed (see the table).
+register map 2.3, passed on the board the same day), and `fft_mode` (register map 2.4, 2026-12-06, passed on the board the same day). The IIR video filter was dropped and its code removed (see the table).
 
 | Module | Does | Reference (`dspref`) | Testbench |
 |---|---|---|---|
@@ -275,7 +274,7 @@ timing met. Bit numbers and register layouts are proposals until written into `r
 | table: **done (map 2.2, on the board)** | `TABLE_AW` 13 | none (`CAPS`) | `CAPS` reads 13 / 12; a 4001 point sweep without point groups runs as one table and reads as before |
 | 1 IIR (R2, L4): **dropped** (user, 2026-12-05): noisier than the sum for the same time per point. Code removed with map 2.3 | | `FEATURES` bit 1 stays unused | |
 | 2 channels (R3, L5): **done (map 2.3, on the board)**; over-range with channels not seen there | `ddc_bank` replaces `if_power`; `sweep_seq` stores one word per channel (`rtl-spec.md` 8f); `RESULT_AW` 13 | `DDC`: `n_ch`, `k`; `DDC_CH_STEP`; `FEATURES` bit 2 | 1 channel as before; the same tone read by every channel; sweep time and spurs with `K` channels |
-| 3 FFT (R4, L6): **in map 2.4, board test open** | `fft_mode` behind channel 0 (`free_run`); `sweep_seq` stores up to 4096 words per entry (`rtl-spec.md` 8g); `RESULT_AW` 14 | `FFT`: `enable`, `hann`, `logn`, `logn_max`; `FFT_BINS`: `first`, `n`; `N_AVG` = frames; `FEATURES` bit 3 | FFT off as before; a tone in the predicted bin with the level of the swept mode; CIC droop across the bins; time per point |
+| 3 FFT (R4, L6): **in map 2.4, passed on the board 2026-12-06** | `fft_mode` behind channel 0 (`free_run`); `sweep_seq` stores up to 4096 words per entry (`rtl-spec.md` 8g); `RESULT_AW` 14 | `FFT`: `enable`, `hann`, `logn`, `logn_max`; `FFT_BINS`: `first`, `n`; `N_AVG` = frames; `FEATURES` bit 3 | FFT off as before; a tone in the predicted bin with the level of the swept mode; CIC droop across the bins; time per point |
 
 The software side of each step is session L's (`vbw-tasks-L.md`, L4 .. L6).
 
