@@ -22,7 +22,27 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 ## State in one line
 
-**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped. Register map 2.3 (four parallel down-converter channels) runs on the board since the same day; map 2.4 (FFT mode) runs on the board since 2026-12-06; map 2.5 (the down-converter rounds half up) since the same day; see `docs/vbw-tasks-R.md`.**
+**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped. Register map 2.3 (four parallel down-converter channels) runs on the board since the same day; map 2.4 (FFT mode) runs on the board since 2026-12-06; map 2.5 (the down-converter rounds half up) since the same day; map 2.6 (FFT one butterfly per clock) is built, not yet on the board; see `docs/vbw-tasks-R.md`.**
+
+## 2026-12-06 FFT one butterfly per clock, register map 2.6 (simulated and built, not on the board)
+
+- L's board timing of FFT 4096 (map 2.5): compute was 1.02 ms of each 1.35 ms frame, 4 clocks per butterfly with
+  nothing overlapped. The user chose "one butterfly per clock".
+- `fft_r2`: memory in two banks by address parity (the two operands of a butterfly are always in different banks),
+  each bank one read and one write per clock; 5-clock pipeline (operands, products, twiddled b, results, write); each
+  stage waits those 5 clocks before the next reads. Arithmetic unchanged: results bit for bit as before.
+- Compute per frame `logn (N / 2 + 5)` clocks instead of `2 N logn`: 4096 points 0.25 ms instead of 0.98 ms.
+- For L: version 2.6 (software and bitstream together); I changed your `sw/tests/test_adc_fe_model.py` (version).
+  Your time estimates still use `2 N logn` (`fft_plan.entry_seconds`, `reg_offload` timeout): on 2.6 they are now
+  too long, which is safe; the new formula is in `rtl-spec.md` 8g.
+- `tb_fft_top`: the abort-while-sampling delays are now spread over the measured sampling time of an entry (fixed
+  delays up to 12000 clocks ran past the faster entry). Breaking the drain (one clock short), the output bank or the
+  load bank fails `tb_dsp_fft` and `tb_fft_top`.
+- Full test passed (1223 and all testbenches).
+- Build with ADC pads: 8723 LUT (+102), 8833 FF (+203), 54 BRAM (+0.5), 24 DSP, WNS +0.17 ns, WHS +0.022 ns, 0
+  critical warnings; longest path now channel 3's mixer product to its first integrator (82 % routing), not the FFT.
+  `build/fpga_adc_map2.6_fft1/`, bit.bin md5 `72ceab18...`. Out of context: `fft_r2` 970 LUT, 471 FF, 8 tiles,
+  +1.01 ns.
 
 ## 2026-12-06 Down-converter rounds half up, register map 2.5
 

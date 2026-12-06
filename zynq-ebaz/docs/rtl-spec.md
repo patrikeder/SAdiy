@@ -14,8 +14,10 @@ The Zynq PL takes over the per-point timing of a sweep: write the ADF4351, wait 
 settle, measure (with the AD9226: down-convert the IF and sum the power of N filter outputs, or take FFT bins), store
 the result. Python on the PS prepares everything and reads the results.
 
-State of this document: register map 2.5 (2026-12-06: the down-converter rounds half up instead of down, section 8d,
-floor; no register changes; **passed on the board the same day**), on top of 2.4 (the same day: FFT mode, section 8g; result memory 16384 words; **passed on the board the
+State of this document: register map 2.6 (2026-12-06: the FFT starts one butterfly per clock instead of one per
+4 clocks, section 8g; same results, no register changes; not yet on the board), on top of 2.5 (the same day: the
+down-converter rounds half up instead of down, section 8d, floor; no register changes; **passed on the board the
+same day**), on top of 2.4 (the same day: FFT mode, section 8g; result memory 16384 words; **passed on the board the
 same day**), on top of 2.3 (2026-12-05: parallel down-converter channels, section 8f; **passed on the board the
 same day**), 2.2 (the same day: capture buffer, section 8e; sweep table 8192
 entries) and 2.1 (the same day: `FEATURES`, point groups, section 6). The PE4302 is driven through a PCF8574 I2C port expander
@@ -499,12 +501,16 @@ N = 2^`FFT.logn` into `fft_r2`, and the power of every bin of a window is summed
   stream codes) at a bin centre, `d` cycles per ADC sample from the NCO frequency, gives
   `N_AVG * (16 * A/2 * R^3 / 2^shift * droop)^2`, `droop = |sin(pi d R) / (R sin(pi d))|^3`; with the Hann window that
   divided by 4. (Checked against the bit-exact reference within 0.001 dB.)
-- Time per entry: the waits, then `IF_SKIP * R / fs + N_AVG * (N * R / fs + (2 N logn + N) / 100 MHz) + n / 100 MHz`
-  and a few clocks. Example: N = 512, R = 4, 4 frames, 50 MS/s: about 0.58 ms.
+- Time per entry: the waits, then `IF_SKIP * R / fs + N_AVG * (N * R / fs + (logn (N / 2 + 5) + N) / 100 MHz)
+  + n / 100 MHz` and a few clocks (map 2.6; maps 2.4 and 2.5 computed for `2 N logn` clocks instead of
+  `logn (N / 2 + 5)`). Example: N = 512, R = 4, 4 frames, 50 MS/s: about 0.31 ms (0.58 ms before 2.6).
 - Python: `sadiy_ebaz.dspref.fft_entry_ref`; `PlModel(fft_logn_max=12)` stores the words, but does not drop outputs
   between frames (bit exact with several frames only when the filter outputs repeat every frame).
 - Full build with ADC pads (2026-12-06): 8611 LUT (49 %), 8576 FF, 53.5 of 60 BRAM tiles (89 %), 24 DSP, WNS +0.94 ns,
   WHS +0.057 ns, 0 critical warnings. Longest path: `FFT_BINS.n` to the sequencer's state (the word count compare).
+- Map 2.6 build (2026-12-06, one butterfly per clock): 8723 LUT, 8833 FF, 54 BRAM tiles (90 %), 24 DSP, WNS +0.17 ns,
+  WHS +0.022 ns, 0 critical warnings. Longest path: a down-converter channel's mixer product to its first integrator
+  (82 % routing; the FFT is not among the worst paths).
 
 ## 9. PE4302 through the PCF8574 (`pcf8574_att`, `i2c_wr`) and pin owner (`pin_mux`)
 
@@ -650,6 +656,10 @@ RTL are checked against each other.
   result memory 16384.
 - Register map 2.5 (2026-12-06, user request after the board's floor reading): the down-converter rounds half up at
   the mixer product and the output shift (8d, "Floor"); no register changes.
+- Register map 2.6 (2026-12-06, user request after the FFT 4096 board timing): `fft_r2` starts one butterfly per
+  clock (two memory banks by address parity, 5-clock pipeline), so an FFT frame computes about 4 times faster;
+  results bit for bit the same, no register changes. The version is raised because the software's time estimates
+  depend on it.
 - Session R also owns the Vivado project for the engine (`rtl/fpga/`, user decision 2026-11-14). Session L's
   `rtl/vivado/` (Phase 1, `pins.toml`) is untouched and stays the master for pin locations.
 

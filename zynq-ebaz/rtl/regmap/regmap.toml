@@ -21,7 +21,7 @@
 name = "sadiy"
 data_width = 32
 addr_width = 12
-version = 0x00020005        # major << 16 | minor (2.0: ADS1115 reader and PE4302 pins removed, PCF8574 attenuator; 2.1: FEATURES, table flags nco_restart / no_wait; 2.2: capture buffer, table 8192; 2.3: parallel down-converter channels, results 8192; 2.4: FFT mode, results 16384; 2.5: the down-converter rounds half up)
+version = 0x00020006        # major << 16 | minor (2.0: ADS1115 reader and PE4302 pins removed, PCF8574 attenuator; 2.1: FEATURES, table flags nco_restart / no_wait; 2.2: capture buffer, table 8192; 2.3: parallel down-converter channels, results 8192; 2.4: FFT mode, results 16384; 2.5: the down-converter rounds half up; 2.6: FFT one butterfly per clock)
 
 [[reg]]
 name = "ID"
@@ -42,7 +42,7 @@ doc = "Register map version (major << 16 | minor). Equals [map] version."
   name = "version"
   bits = "31:0"
   access = "const"
-  reset = 0x00020005
+  reset = 0x00020006
   doc = "must equal map.version (gen_regs.py checks)"
 
 [[reg]]

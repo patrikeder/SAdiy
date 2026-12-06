@@ -162,7 +162,7 @@ module tb_fft_top;
 
   logic [31:0] d, per;
   logic [31:0] ch_word [0:2];
-  int whole = 0, none = 0;
+  int whole = 0, none = 0, sample_clk;
 
   initial begin
     repeat (5) @(posedge clk);
@@ -196,8 +196,15 @@ module tb_fft_top;
     // abort and soft reset: scenario 2 (20 words per entry), two entries
     setup(2);
     per = 20;
-    //   while sampling (loading, computing, reading out): nothing is stored, the next sweep is clean
-    for (int delay = 5; delay < 12000; delay += 1499) begin
+    //   while sampling (loading, computing, reading out): nothing is stored, the next sweep is clean. The delays
+    //   spread over the first entry's sampling, measured here (it depends on the FFT's speed)
+    wr(CTRL, C_OWNER | C_START);
+    wait (dut.u_seq.state_o == ST_SAMPLE);
+    sample_clk = 0;
+    while (dut.det_done !== 1'b1) begin @(posedge clk); sample_clk++; end
+    wait_idle();
+    if (sample_clk < 2000) fail($sformatf("sampling of an entry only %0d clocks", sample_clk));
+    for (int delay = 5; delay < sample_clk - 5; delay += (sample_clk - 10) / 8) begin
       hit(delay, 1'b1, 1'b0);
       rd(POINT_COUNT, d);
       if (d !== 0 && d !== per) fail($sformatf("early abort %0d: %0d words", delay, d));

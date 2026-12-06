@@ -1,4 +1,4 @@
-# Handover of session R (RTL lane), 2026-12-06 (map 2.5)
+# Handover of session R (RTL lane), 2026-12-06 (map 2.6)
 
 ## Keep the context small
 - Read this file, then only what the task needs. `log_rtl.md` (53 kB) and `docs/rtl-spec.md` (45 kB): read the top or
@@ -26,6 +26,12 @@
 - Bitstream 2.5 with ADC pads: `build/fpga_adc_map2.5_round/` (rtl worktree), bit.bin md5 `178e805e...`; WNS +0.49 ns,
   WHS +0.026 ns; 8621 LUT, 8630 FF, 53.5 BRAM tiles, 24 DSP. In `build/fpga/` of main (user's word, 2026-12-06) and on the board.
   2.4 files: `build/fpga_adc_map2.4_fft/`.
+- **Register map 2.6 (2026-12-06, user: "make one butterfly per clock"): `fft_r2` starts one butterfly per clock**
+  (two memory banks by address parity, 5-clock pipeline); results bit for bit as before, compute per frame
+  `logn (N / 2 + 5)` clocks instead of `2 N logn` (4096: 0.25 ms instead of 0.98). No register changes. Simulated
+  (1223 and all testbenches) and built: `build/fpga_adc_map2.6_fft1/`, bit.bin md5 `72ceab18...`; 8723 LUT, 8833 FF,
+  54 BRAM tiles, 24 DSP, WNS +0.17 ns (a down-converter path, not the FFT). **Not on the board, not in main's
+  `build/fpga/`.** L's time estimates still use `2 N logn` (too long on 2.6, safe).
 
 ## Next (start nothing without the user's word)
 - Nothing assigned.
