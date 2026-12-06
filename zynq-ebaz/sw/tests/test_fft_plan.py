@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pytest
 from sadiy_ebaz import dspref, ifpath
-from sadiy_ebaz.fft_plan import FftPlan, droop, full_scale_power, plan_fft, scallop_corrected
+from sadiy_ebaz.fft_plan import FftPlan, compute_cycles, droop, full_scale_power, plan_fft, scallop_corrected
 from sadiy_ebaz.ifconst import FULL_SCALE_STREAM
 
 from sadiy.core.freqplan import build_sweep
@@ -96,8 +96,9 @@ def test_zero_words_read_the_floor_of_the_scale():
 
 def test_time_of_an_entry():
     plan = plan_fft(sweep(100e6, 200e6, 4001), IF_HZ, FS, W)
-    n, one = 512, 512 * 4 / FS + (2 * 512 * 9 + 512) / 100e6
+    one = 512 * 4 / FS + (9 * (256 + 5) + 512) / 100e6          # map 2.6: one butterfly per clock
     assert plan.entry_seconds(4, 4, 150e-6) == pytest.approx(150e-6 + 16 / FS + 4 * one + plan.n_bins / 100e6)
+    assert compute_cycles(12) == 12 * 2053 + 4096                        # 4096: 0.29 ms (before 2.6: 1.02)
 
 
 def test_index_arrays_have_the_platforms_index_type():

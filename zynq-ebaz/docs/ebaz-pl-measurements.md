@@ -10,6 +10,20 @@ The `adc` stage and the `PIN_STATE.pe_*` readings below belong to maps 1.1 to 1.
 The 2026-11-23 entry is map 1.3 (`VERSION` 0x00010003, stage `fe`). Everything below the 2026-11-16 entry was measured with register map 1.0. The 2026-11-16 entry is map 1.2
 (`VERSION` 0x00010002): `lock`, `adc` and `if` have run; `owner`, `ce` and `ctrl` have not been repeated on map 1.2.
 
+## 2026-12-06 Map 2.6 (FFT one butterfly per clock)
+
+Setup: user run, main 083ffce (map 2.6 bitstream md5 `72ceab18...`, loaded with `./fpga.sh --force`), 100 MHz source,
+`pl_fft_check.py --mhz 100 --rbw-khz 4.4` (FFT 4096).
+
+- PL time of a 2-entry table 11.9 -> 6.0 ms: 3.0 ms per entry of 4 frames (2.5: 5.95). The new formula gives 2.46 ms
+  for the frames (0.33 load + 0.29 compute each); the other 0.54 ms per entry (waits) are as on 2.5.
+- Time swept -> FFT 4096: 4 MHz / 401 29.3 -> 27.4 ms, 10 MHz / 1001 65.8 -> 50.1 ms, 100 MHz / 4001 254.8 -> 318.5 ms
+  (FFT on 2.5: 33.3 / 61.6 / 419.3; RTL's estimate for 100 MHz about 310). FFT 4096 is now faster than swept at 4 and
+  10 MHz. 100 MHz: about 100 ms PL, 60 ms read, 155 ms Python (as on 2.5): Python is now the largest part.
+- Levels as on 2.5 within 0.01 dB (one LO setting +0.01 to +0.13 dB against swept, half a bin +0.02 dB; sweeps FFT
+  -10.07 to -10.10 dBm). Floor swept -76.8 to -77.0, FFT -81.8 to -83.0 dBm. 0 unlocked, 0 over-range. Responses as
+  before (100.960, 102.690 MHz: images; 77.900 MHz: image of the signal).
+
 ## 2026-12-06 Faster result read-back (FFT 4096)
 
 Setup: user run, main 5b2f051 (map 2.5), 100 MHz source, `pl_fft_check.py --mhz 100 --rbw-khz 4.4`.
@@ -17,8 +31,12 @@ Setup: user run, main 5b2f051 (map 2.5), 100 MHz source, `pl_fft_check.py --mhz 
 - Time swept -> FFT 4096: 4 MHz / 401 29.3 -> 33.3 ms, 10 MHz / 1001 65.7 -> 61.6 ms, 100 MHz / 4001 254.3 -> 419.3 ms
   (FFT before: 47.0 / 89.8 / 665; estimate 35 / - / 450). Read of a 2-entry table 3.7 ms (before 9.5). The swept mode
   gained a little too (before 30.6 / 69.9 / 273). FFT 4096 is now faster than swept at 10 MHz, still slower at 4 and
-  100 MHz; of the 100 MHz sweep about 190 ms is PL (34 entries of 4 frames, 1.35 ms per frame, mostly the FFT's compute
-  time at 2 N log2 N clocks).
+  100 MHz. The 100 MHz sweep (34 entries in 3 tables, 982 words each) splits into about 200 ms PL (5.95 ms per entry of
+  4 frames, as R's formula: per frame 0.33 ms load and 1.02 ms FFT compute at 2 N log2 N + N clocks), about 60 ms read
+  (1.9 us per word) and about 155 ms Python (estimate from the difference, not profiled on the board).
+- Image reject (user, GUI, 95 to 105 MHz, FFT 4.4 kHz): removes the responses at about 98, 100.8 and 102 MHz; some
+  more remain, weaker. So 100.960 and 102.690 MHz were images: the true signals lie about 21.4 MHz higher (+-3 MHz,
+  so about 119 to 126 MHz), not identified (generator or something on air).
 - Levels unchanged: one LO setting +0.01 to +0.14 dB against swept, half a bin +0.03 dB; whole sweeps FFT -10.06 to
   -10.08 dBm, swept -10.13 to -10.16. Floor swept -76.7 to -77.0, FFT -81.8 to -82.9 dBm. 0 unlocked, 0 over-range in
   both modes (the FFT flags now come from the array path).

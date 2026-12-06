@@ -14,6 +14,7 @@ from typing import Callable, Optional, Sequence, Tuple
 
 import numpy as np
 
+from .fft_plan import compute_cycles
 from .platform import OVERRANGE_BIT, SUM_MASK, UNLOCKED_BIT, OffloadResult, TableEntry
 from .regmap_toml import REGS
 
@@ -414,7 +415,7 @@ class RegOffload:
             if self.fft:                                # n_avg counts frames: load, compute; then unload the bins
                 logn, n_bins = self.fft
                 n = 1 << logn
-                frame_us = n * output_us + (2 * logn + 1) * n / (self.clk_hz / 1e6)
+                frame_us = n * output_us + compute_cycles(logn) / (self.clk_hz / 1e6)
                 sample_us = cic["skip"].get(w) * output_us + n_avg * frame_us + n_bins / (self.clk_hz / 1e6)
         div = max(4, _fld("ATT_I2C_DIV", "div").get(self._rd(_off("ATT_I2C_DIV"))))
         att_us = I2C_BITS_PER_ATT * 4 * div / (self.clk_hz / 1e6) + (self._rd(_off("T_ATT_GAP_CYC")) & 0xFFFF) / (self.clk_hz / 1e6)
