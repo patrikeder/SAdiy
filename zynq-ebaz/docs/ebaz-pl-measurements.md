@@ -10,6 +10,21 @@ The `adc` stage and the `PIN_STATE.pe_*` readings below belong to maps 1.1 to 1.
 The 2026-11-23 entry is map 1.3 (`VERSION` 0x00010003, stage `fe`). Everything below the 2026-11-16 entry was measured with register map 1.0. The 2026-11-16 entry is map 1.2
 (`VERSION` 0x00010002): `lock`, `adc` and `if` have run; `owner`, `ce` and `ctrl` have not been repeated on map 1.2.
 
+## 2026-12-06 Faster result read-back (FFT 4096)
+
+Setup: user run, main 5b2f051 (map 2.5), 100 MHz source, `pl_fft_check.py --mhz 100 --rbw-khz 4.4`.
+
+- Time swept -> FFT 4096: 4 MHz / 401 29.3 -> 33.3 ms, 10 MHz / 1001 65.7 -> 61.6 ms, 100 MHz / 4001 254.3 -> 419.3 ms
+  (FFT before: 47.0 / 89.8 / 665; estimate 35 / - / 450). Read of a 2-entry table 3.7 ms (before 9.5). The swept mode
+  gained a little too (before 30.6 / 69.9 / 273). FFT 4096 is now faster than swept at 10 MHz, still slower at 4 and
+  100 MHz; of the 100 MHz sweep about 190 ms is PL (34 entries of 4 frames, 1.35 ms per frame, mostly the FFT's compute
+  time at 2 N log2 N clocks).
+- Levels unchanged: one LO setting +0.01 to +0.14 dB against swept, half a bin +0.03 dB; whole sweeps FFT -10.06 to
+  -10.08 dBm, swept -10.13 to -10.16. Floor swept -76.7 to -77.0, FFT -81.8 to -82.9 dBm. 0 unlocked, 0 over-range in
+  both modes (the FFT flags now come from the array path).
+- Responses as before: 100.960 MHz -61.1 dBm, 102.690 MHz -47.6 dBm (swept -78 / -77), 77.900 MHz -10.1 dBm (image of
+  the signal, 100 MHz span).
+
 ## 2026-12-06 FFT level between bins corrected
 
 Setup: user run, main 330e819 (map 2.5), 100 MHz source, `pl_fft_check.py --mhz 100 --rbw-khz 4.4` (FFT 4096).
