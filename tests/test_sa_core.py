@@ -229,3 +229,13 @@ def test_fft_goes_to_the_server_and_is_described():
     text = core.vbw_text(info, 0.0)
     assert text.startswith("FFT 512, RBW ") and "N 4 frames" in text
     assert "FFT" not in core.vbw_text(dict(info, mode="swept"), 0.0)
+
+
+def test_fft_rbw_goes_to_the_server_and_has_labels():
+    s = core.SaSettings(fft_rbw_hz=8789.0625)
+    assert s.to_command()["fft_rbw_hz"] == 8789.0625 and core.SaSettings().to_command()["fft_rbw_hz"] == 0.0
+    mirror = core.SaSettings()
+    mirror.apply_server({"fft_rbw_hz": 4394.53125})
+    assert mirror.fft_rbw_hz == 4394.53125
+    assert [core.fft_rbw_label(hz) for hz in core.FFT_RBW_CHOICES] == [
+        "Auto", "141 kHz", "70.3 kHz", "35.2 kHz", "17.6 kHz", "8.79 kHz", "4.39 kHz"]

@@ -28,7 +28,8 @@ from .bench import Bench, fake_backend, linux_backend
 log = logging.getLogger("sadiy.server.sweepd")      # not __name__: that is __main__ under python -m
 SLOW_SWEEP_S = 5.0          # above this a sweep is reported as slow (commands wait for its end)
 
-SETTABLE = ("start_hz", "stop_hz", "points", "atten_db", "auto_atten", "averages", "image_reject", "vbw_hz", "fft")
+SETTABLE = ("start_hz", "stop_hz", "points", "atten_db", "auto_atten", "averages", "image_reject", "vbw_hz", "fft",
+            "fft_rbw_hz")
 
 
 def build_sim_engine(cfg: dict) -> SweepEngine:
@@ -113,6 +114,7 @@ class Sweepd:
             "image_reject": bool(cfg["sweep"].get("image_reject", False)),
             "vbw_hz": float(cfg.get("ad9226", {}).get("vbw_hz", 0.0)),
             "fft": bool(cfg.get("ad9226", {}).get("fft", False)),
+            "fft_rbw_hz": float(cfg.get("ad9226", {}).get("fft_rbw_hz", 0.0)),
         }
         self.running = engine is not None
         self._virtual = None            # the virtual spectrum replacing the engine's offload while it is on
@@ -161,6 +163,12 @@ class Sweepd:
                 return {"ok": False, "error": "vbw_hz must be a number (0 = off)"}
             if not 0.0 <= new["vbw_hz"] < float("inf"):
                 return {"ok": False, "error": "vbw_hz must be 0 (off) or a positive number of Hz"}
+            try:
+                new["fft_rbw_hz"] = float(new["fft_rbw_hz"])
+            except (TypeError, ValueError):
+                return {"ok": False, "error": "fft_rbw_hz must be a number (0 = automatic)"}
+            if not 0.0 <= new["fft_rbw_hz"] < float("inf"):
+                return {"ok": False, "error": "fft_rbw_hz must be 0 (automatic) or a positive number of Hz"}
             if not new["start_hz"] < new["stop_hz"]:
                 return {"ok": False, "error": "start_hz must be below stop_hz"}
             if not 2 <= int(new["points"]) <= 4001:
@@ -176,7 +184,8 @@ class Sweepd:
             if changed:
                 log.info("settings: %s", ", ".join(f"{k}={v:g}" if isinstance(v, float) else f"{k}={v}"
                                                    for k, v in changed.items()))
-                if set(changed) & {"start_hz", "stop_hz", "points", "averages", "image_reject", "vbw_hz", "fft"}:
+                if set(changed) & {"start_hz", "stop_hz", "points", "averages", "image_reject", "vbw_hz", "fft",
+                                   "fft_rbw_hz"}:
                     self._announce = True
             return {"ok": True, "settings": self.settings}
         if name == "run":
@@ -426,6 +435,7 @@ class Sweepd:
             video.vbw_hz = st["vbw_hz"]
             if hasattr(video, "fft_on"):
                 video.fft_on = st["fft"]
+                video.fft_rbw_hz = st["fft_rbw_hz"]
         if st["image_reject"]:
             p_dbm = self.engine.run_rejecting(self._points, self._other, self._have_other, st["atten_db"])
         else:

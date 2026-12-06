@@ -105,6 +105,7 @@ class SaSettings:
     image_reject: bool = False
     vbw_hz: float = 0.0             # video bandwidth, 0 = off (`averages` decides)
     fft: bool = False               # FFT mode for narrow point spacing (EBAZ4205, register map 2.4)
+    fft_rbw_hz: float = 0.0         # resolution bandwidth of the FFT mode, 0 = automatic
     ref_dbm: float = -20.0
     db_per_div: float = 10.0
 
@@ -147,10 +148,11 @@ class SaSettings:
             "image_reject": bool(self.image_reject),
             "vbw_hz": float(self.vbw_hz),
             "fft": bool(self.fft),
+            "fft_rbw_hz": float(self.fft_rbw_hz),
         }
 
     def apply_server(self, d: dict) -> None:
-        for key in ("start_hz", "stop_hz", "atten_db", "vbw_hz"):
+        for key in ("start_hz", "stop_hz", "atten_db", "vbw_hz", "fft_rbw_hz"):
             if key in d:
                 setattr(self, key, float(d[key]))
         for key in ("points", "averages"):
@@ -162,6 +164,14 @@ class SaSettings:
             self.image_reject = bool(d["image_reject"])
         if "fft" in d:
             self.fft = bool(d["fft"])
+
+
+# resolution bandwidths offered for the FFT mode: those of its frame lengths 128 .. 4096 (Hann window, 12.5 MS/s)
+FFT_RBW_CHOICES = (0.0, 140625.0, 70312.5, 35156.25, 17578.125, 8789.0625, 4394.53125)
+
+
+def fft_rbw_label(hz: float) -> str:
+    return "Auto" if hz <= 0 else _hz(hz)
 
 
 def _hz(f: float) -> str:

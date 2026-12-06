@@ -430,6 +430,14 @@ class MainWindow(QtWidgets.QMainWindow):
             "every LO setting, which is faster. Wider spacing sweeps point by point as before. Averages and VBW then\n"
             "count FFT frames. A signal between two bins can read up to 1.4 dB low.")
         self.fft_chk.toggled.connect(lambda _c: self._on_sweep_params())
+        self.fft_rbw_cb = QtWidgets.QComboBox()
+        for hz in core.FFT_RBW_CHOICES:
+            self.fft_rbw_cb.addItem(core.fft_rbw_label(hz), hz)
+        self.fft_rbw_cb.setToolTip(
+            "Resolution bandwidth of the FFT mode: narrower shows more detail and takes longer.\n"
+            "Auto: about the point spacing, not below 35 kHz. Sweeps that do not use the FFT are not affected.")
+        self._show_fft_rbw()
+        self.fft_rbw_cb.currentIndexChanged.connect(lambda _i: self._on_sweep_params())
         self.vbw_info: Optional[dict] = None          # what the last sweep said about its video bandwidth
         self.vbw_sb = _dspin(0, core.VBW_MAX_HZ / 1e3, self.settings.vbw_hz / 1e3, 1.0, 3, " kHz")
         self.vbw_sb.setSpecialValueText("off")
@@ -453,6 +461,8 @@ class MainWindow(QtWidgets.QMainWindow):
         g.addWidget(self.vbw_label, 4, 0, 1, 3)
         g.addWidget(self.img_chk, 6, 0, 1, 3)
         g.addWidget(self.fft_chk, 7, 0, 1, 3)
+        g.addWidget(QtWidgets.QLabel("FFT RBW"), 8, 0)
+        g.addWidget(self.fft_rbw_cb, 8, 1, 1, 2)
         g.addWidget(
             _button("Points = 2·span/RBW", self._auto_points, "Step of at most RBW/2, so narrow signals read right"),
             5, 0, 1, 3,
@@ -1088,6 +1098,7 @@ class MainWindow(QtWidgets.QMainWindow):
         _quiet(self.auto_att_chk, s.auto_atten)
         _quiet(self.img_chk, s.image_reject)
         _quiet(self.fft_chk, s.fft)
+        self._show_fft_rbw()
         self.att_sb.setMaximum(self.limits.atten_max_db)
         _quiet(self.att_sb, self.last_atten if s.auto_atten else s.atten_db)
         self.att_sb.setEnabled(not s.auto_atten)
@@ -1178,6 +1189,18 @@ class MainWindow(QtWidgets.QMainWindow):
         self.settings.ref_dbm = float(v)
         self._redraw()
 
+    def _show_fft_rbw(self) -> None:
+        """Select the setting; a value from a config file or the server that is not offered is added."""
+        hz = self.settings.fft_rbw_hz
+        index = next((i for i in range(self.fft_rbw_cb.count()) if abs(self.fft_rbw_cb.itemData(i) - hz) < 1.0), -1)
+        self.fft_rbw_cb.blockSignals(True)
+        if index < 0:
+            self.fft_rbw_cb.addItem(core.fft_rbw_label(hz), hz)
+            index = self.fft_rbw_cb.count() - 1
+        self.fft_rbw_cb.setCurrentIndex(index)
+        self.fft_rbw_cb.blockSignals(False)
+        self.fft_rbw_cb.setEnabled(self.settings.fft)
+
     def _on_scale(self) -> None:
         self.settings.db_per_div = float(self.scale_cb.currentData())
         self._redraw()
@@ -1196,6 +1219,8 @@ class MainWindow(QtWidgets.QMainWindow):
         self.settings.averages = self.avg_sb.value()
         self.settings.image_reject = self.img_chk.isChecked()
         self.settings.fft = self.fft_chk.isChecked()
+        self.settings.fft_rbw_hz = float(self.fft_rbw_cb.currentData())
+        self.fft_rbw_cb.setEnabled(self.settings.fft)
         self.settings.vbw_hz = self.vbw_sb.value() * 1e3
         self._refresh_vbw()
         self._push()

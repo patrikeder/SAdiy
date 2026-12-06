@@ -13,7 +13,7 @@ steady signal of known frequency at the input:
 2. Whole sweeps, swept and FFT: time (of that the PL and the read back), unlocked and over-range points, the level at
    the signal, the noise floor (median), and points that read much higher with the FFT than swept ("spurs"; aliases of
    the shorter filter would show there).
-The RF outputs are switched off at the end.
+--rbw-khz sets the FFT's resolution bandwidth (default: automatic). The RF outputs are switched off at the end.
 """
 from __future__ import annotations
 
@@ -59,7 +59,8 @@ def _measure(engine, points, atten_db: float, fft: bool, sweeps: int) -> dict:
 def check_offsets(engine, cfg, f_hz: float, atten_db: float, sweeps: int) -> List[dict]:
     if_hz = engine.offload.if_hz
     fs_hz = engine.offload.fs_hz
-    probe = plan_fft(_points(cfg, f_hz, 10e6, int(10e6 / STEP_HZ) + 1), if_hz, fs_hz, FFT_WINDOW_HZ)
+    probe = plan_fft(_points(cfg, f_hz, 10e6, int(10e6 / STEP_HZ) + 1), if_hz, fs_hz, FFT_WINDOW_HZ,
+                     width_hz=engine.offload.fft_rbw_hz or None)
     mid, df = probe.centres[0], probe.df_hz                          # the LO setting's point, from the sweep's start
     n = 2 * mid + 1
     rows = []
@@ -123,19 +124,20 @@ def report(offsets: Sequence[dict], sweeps: Sequence[dict], out=print) -> None:
 
 
 def run_check(engine, cfg, *, f_hz: float, atten_db: float = 0.0, sweeps: int = 5, out=print,
-              spans: Sequence = SPANS) -> int:
+              spans: Sequence = SPANS, rbw_hz: float = 0.0) -> int:
     offload = engine.offload
     if not getattr(getattr(offload, "offload", None), "has_fft", False) or not hasattr(offload, "fft_on"):
         out('needs [platform] detector = "ad9226" and a bitstream with the FFT mode (map 2.4, ./fpga.sh --force)')
         return 1
-    before = offload.fft_on
+    before = offload.fft_on, offload.fft_rbw_hz
     try:
+        offload.fft_rbw_hz = float(rbw_hz)
         offsets = check_offsets(engine, cfg, f_hz, atten_db, sweeps)
         whole = check_sweeps(engine, cfg, f_hz, atten_db, sweeps, spans)
     finally:
-        offload.fft_on = before
+        offload.fft_on, offload.fft_rbw_hz = before
     out(f"signal {f_hz / 1e6:g} MHz, {engine.averages} averages / frames, attenuation {atten_db:g} dB, "
-        f"{sweeps} sweeps each")
+        f"{sweeps} sweeps each, FFT RBW {f'{rbw_hz / 1e3:g} kHz' if rbw_hz else 'automatic'}")
     report(offsets, whole, out)
     return 0
 
@@ -145,6 +147,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--mhz", type=float, required=True, help="frequency of the signal at the input")
     ap.add_argument("--atten", type=float, default=0.0, help="PE4302 attenuation in dB (default 0)")
     ap.add_argument("--sweeps", type=int, default=5, help="sweeps averaged per reading (default 5)")
+    ap.add_argument("--rbw-khz", type=float, default=0.0, help="FFT resolution bandwidth (default 0 = automatic)")
     ap.add_argument("--config", help="TOML file merged over config/default.toml")
     args = ap.parse_args(argv)
 
@@ -153,7 +156,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     cfg = config.load(args.config)
     engine = build_engine(cfg)
     try:
-        return run_check(engine, cfg, f_hz=args.mhz * 1e6, atten_db=args.atten, sweeps=max(1, args.sweeps))
+        return run_check(engine, cfg, f_hz=args.mhz * 1e6, atten_db=args.atten, sweeps=max(1, args.sweeps),
+                         rbw_hz=args.rbw_khz * 1e3)
     finally:
         engine.safe_state()
 

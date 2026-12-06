@@ -372,3 +372,18 @@ def test_vbw_control_and_readout(win):
     assert "N 97" in win.vbw_label.text() and not win.avg_sb.isEnabled()
     win.vbw_sb.setValue(0.0)
     assert win.settings.vbw_hz == 0.0 and win.avg_sb.isEnabled()
+
+
+def test_fft_rbw_selector(win):
+    cb = win.fft_rbw_cb
+    assert not cb.isEnabled() and win.settings.to_command()["fft_rbw_hz"] == 0.0
+    win.fft_chk.setChecked(True)
+    assert cb.isEnabled()
+    cb.setCurrentIndex(5)
+    assert win.settings.to_command()["fft_rbw_hz"] == 8789.0625
+    # a value that is not offered, from the server, is shown and kept when something else changes
+    win.settings.apply_server({"fft_rbw_hz": 5000.0})
+    win._refresh_controls()
+    assert cb.currentText() == "5 kHz" and cb.count() == len(core.FFT_RBW_CHOICES) + 1
+    win.avg_sb.setValue(win.avg_sb.value() + 1)
+    assert win.settings.fft_rbw_hz == 5000.0

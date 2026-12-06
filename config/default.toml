@@ -64,7 +64,10 @@ channels = 4              # parallel down-converter channels (register map 2.3):
                           # are measured at once, at most as many as the bitstream has. 1 = off
 fft = false               # FFT mode (register map 2.4): with a point spacing of at most 100 kHz a block of bins is taken at
                           # every LO setting; wider spacing sweeps as before. [sweep] averages and vbw_hz then count
-                          # frames. Not yet checked on the board
+                          # frames
+fft_rbw_hz = 0            # resolution bandwidth of the FFT mode only; 0 = automatic (the point spacing, not below 26 kHz,
+                          # or the width of a numeric cic_r). The frame length 64..4096 with the nearest bandwidth is used:
+                          # 4395 Hz (4096) is the narrowest
 full_scale_dbm = 24.0     # level at the module input for ADC full scale: 10 Vpp into 50 ohm, from the listing (VERIFY)
 chain_gain_db = 8.0       # net gain, analyzer input to ADC module input, fixed attenuators included. Measured 2026-12-05
                           # at 100 MHz only, PE4302 at 0 dB, SI5351 source read on a scope: about +-1 dB. Measure again

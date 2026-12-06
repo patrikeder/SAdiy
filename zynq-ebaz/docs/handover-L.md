@@ -6,7 +6,7 @@ Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Rep
 - Register map 2.3 works on the board. L2 is measured and recorded; the default waits are 100 / 50 us since then.
 - Work in `/media/patrik/Workspaces/uC/SAdiy-linux` (branch `linux`); the main checkout only gets `--no-ff` merges.
   The partner session is called **RTL** (formerly "R") and works in `../SAdiy-rtl`; find it with ListAgents.
-- Tests: 1187 passed.
+- Tests: 1203 passed.
 - RTL's docs (IIR dropped, 2.2 board record, `handover-R.md`) are on main (73dcb33).
 - Commit, merge and push only on the user's word in this session (skill `lane-commit-merge-push`).
 
@@ -23,6 +23,8 @@ Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Rep
 ## Step 6, FFT mode: runs on the board, two things open (2026-12-06)
 - Map 2.4 and L6 are on main; `[ad9226] fft` stays off by default (user's call). Board numbers:
   `ebaz-pl-measurements.md`, 2026-12-06. 2.3 files to go back: `../SAdiy-rtl/zynq-ebaz/build/fpga_adc_map2.3_ddc4/`.
+- Added after the board run: `fft_rbw_hz` (GUI "FFT RBW", FFT mode only, up to 4096). Not run on the board; check with
+  `pl_fft_check.py --mhz 100 --rbw-khz 4.4`. Needs a deploy (no new bitstream).
 - Open: (1) images are shown at the wrong frequency, in the grouped swept mode (default) too: confirm on the board
   (`group_window_hz = 0` puts them back). `image_reject` removes them on the model (2026-12-06: one LO per point,
   grouped, FFT; weak real tone under an image kept; nothing below 45.1 MHz RF, no low-side LO there; the table is

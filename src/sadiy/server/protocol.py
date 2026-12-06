@@ -6,10 +6,11 @@ one per point, after the flags part when there is one (header["ideal"] is true t
 
 Commands (REQ/REP, JSON):
   {"cmd": "set", "start_hz":..., "stop_hz":..., "points":..., "atten_db":..., "auto_atten":true|false,
-           "averages":..., "image_reject": true|false, "vbw_hz":..., "fft": true|false}
+           "averages":..., "image_reject": true|false, "vbw_hz":..., "fft": true|false, "fft_rbw_hz":...}
            (image_reject: two sweeps per trace, see core/sweep.py. vbw_hz: video bandwidth in Hz, 0 = off, then
            "averages" decides; only the AD9226 detector of the EBAZ4205 uses it. fft: a block of FFT bins per LO setting
-           where the point spacing is at most 100 kHz, same detector, bitstream of register map 2.4)
+           where the point spacing is at most 100 kHz, same detector, bitstream of register map 2.4. fft_rbw_hz: resolution
+           bandwidth of the FFT mode, 0 = automatic)
       status has "vbw": {"available": bool, "fft_available": bool, "last": {...}|null}; sweep frames carry the same dict as "last" in
       header["vbw"] when the source uses it: vbw_hz (asked, 0 = off), effective_hz, n_avg, point_s, sampling_s
       (point_s * points swept for one trace, both passes with image_reject), limit (null, "max": N at 4095, wider than asked; "min": asked wider than
