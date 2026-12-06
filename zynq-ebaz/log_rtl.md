@@ -22,9 +22,12 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 ## State in one line
 
-**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped. Register map 2.3 (four parallel down-converter channels) runs on the board since the same day; map 2.4 (FFT mode) runs on the board since 2026-12-06; map 2.5 (the down-converter rounds half up) is not run on the board; see `docs/vbw-tasks-R.md`.**
+**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped. Register map 2.3 (four parallel down-converter channels) runs on the board since the same day; map 2.4 (FFT mode) runs on the board since 2026-12-06; map 2.5 (the down-converter rounds half up) since the same day; see `docs/vbw-tasks-R.md`.**
 
 ## 2026-12-06 Down-converter rounds half up, register map 2.5
+
+- **Board (user, recorded by L): swept floor -76.4 to -77.0 dBm (2.4: -68.4 to -68.6), FFT floor unchanged, signal
+  -10.13 dBm, sweep times as on 2.4, 0 unlocked.** Passed.
 
 - The board's swept floor was 7 dB above the FFT's (L's measurement; the user asked for the cause, then for the fix).
 - Cause: the mixer product `>>> 15` and the output `>>> shift` rounded down, a DC offset behind the mixer that passes

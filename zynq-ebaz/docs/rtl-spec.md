@@ -14,7 +14,7 @@ The Zynq PL takes over the per-point timing of a sweep: write the ADF4351, wait 
 settle, sum N detector samples, store the sum. Python on the PS prepares everything and reads the results.
 
 State of this document: register map 2.5 (2026-12-06: the down-converter rounds half up instead of down, section 8d,
-floor; no register changes; **not run on the board**), on top of 2.4 (the same day: FFT mode, section 8g; result memory 16384 words; **passed on the board the
+floor; no register changes; **passed on the board the same day**), on top of 2.4 (the same day: FFT mode, section 8g; result memory 16384 words; **passed on the board the
 same day**), on top of 2.3 (2026-12-05: parallel down-converter channels, section 8f; **passed on the board the
 same day**), 2.2 (the same day: capture buffer, section 8e; sweep table 8192
 entries) and 2.1 (the same day: `FEATURES`, point groups, section 6). The PE4302 is driven through a PCF8574 I2C port expander
@@ -421,8 +421,8 @@ about -61 dBm at the module input (-87 dBFS from the mixer, plus the output step
 With `PlModel`, 1 count rms, offset 7.3 counts, 26 kHz: -60.8 dBm, against -68.8 without any reduction of the word
 length. The board's swept floor of -68.4 to -68.6 dBm at the analyzer input (2026-12-06, 8 dB chain gain) fits it; in
 FFT mode it was in the bins at the NCO frequency only. **Map 2.5 rounds half up in both places** (-68.1 dBm in the same
-model case; `sw/tests/contract/test_rounding.py`); built (8621 LUT, 8630 FF, WNS +0.49 ns, 24 DSP), not run on the
-board. Level figures measured before 2.5 near the
+model case; `sw/tests/contract/test_rounding.py`); built (8621 LUT, 8630 FF, WNS +0.49 ns, 24 DSP). On the board (2026-12-06) the swept floor fell to -76.4 to
+-77.0 dBm at the analyzer input, about the FFT's (-75.5 to -76.0). Level figures measured before 2.5 near the
 floor include the offset.
 
 ## 8e. Capture buffer (`adc_capture`, register map 2.2)

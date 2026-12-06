@@ -1,4 +1,4 @@
-# Handover of session R (RTL lane), 2026-12-06 (map 2.4)
+# Handover of session R (RTL lane), 2026-12-06 (map 2.5)
 
 ## Keep the context small
 - Read this file, then only what the task needs. `log_rtl.md` (53 kB) and `docs/rtl-spec.md` (45 kB): read the top or
@@ -15,18 +15,20 @@
 - **Register map 2.4 (R4: FFT mode up to 4096 points, result memory 16384) runs on the board** (user, 2026-12-06,
   recorded by LINUX: `ebaz-pl-measurements.md`, "2026-12-06 FFT mode"; `rtl-spec.md` 8g). Check `git status` / `git log` for whether it is committed and on main.
 - Bitstream with ADC pads: `build/fpga_adc_map2.4_fft/` (rtl worktree), bit.bin md5 `ca5569d6...`; WNS +0.94 ns;
-  8611 LUT, 8576 FF, 53.5 of 60 BRAM tiles, 24 DSP. In `build/fpga/` of main since 2026-12-06 (user's word).
+  8611 LUT, 8576 FF, 53.5 of 60 BRAM tiles, 24 DSP.
 - **Board result 2.4:** FFT within 0.21 dB of swept at five offsets in one LO setting, half a bin off -1.11 dB, sweeps
   2.0 to 2.5 times faster, 0 unlocked / over-range, swept mode as on 2.3. 2.3 files: `build/fpga_adc_map2.3_ddc4/`.
 - **Register map 2.5 (2026-12-06, user: "make the fix"): the down-converter rounds half up** at the mixer product and
   the output shift (`if_power_x`, `if_power`, `ifpath.iq_outputs`). Rounding down was a DC offset in I / Q and the
-  swept floor of -68.5 dBm at the analyzer input (`rtl-spec.md` 8d). No register changes. Not run on the board: expect
-  the swept floor to drop by about 7 dB, to about the FFT's.
+  swept floor of -68.5 dBm at the analyzer input (`rtl-spec.md` 8d). No register changes. **Passed on the board** (user,
+  2026-12-06, `ebaz-pl-measurements.md`): swept floor -76.4 to -77.0 dBm (2.4: -68.4 to -68.6), FFT floor unchanged,
+  signal -10.13 dBm, sweep times as on 2.4, 0 unlocked.
 - Bitstream 2.5 with ADC pads: `build/fpga_adc_map2.5_round/` (rtl worktree), bit.bin md5 `178e805e...`; WNS +0.49 ns,
-  WHS +0.026 ns; 8621 LUT, 8630 FF, 53.5 BRAM tiles, 24 DSP. Not copied to main's `build/fpga/` (that is still 2.4).
+  WHS +0.026 ns; 8621 LUT, 8630 FF, 53.5 BRAM tiles, 24 DSP. In `build/fpga/` of main (user's word, 2026-12-06) and on the board.
+  2.4 files: `build/fpga_adc_map2.4_fft/`.
 
 ## Next (start nothing without the user's word)
-- Board test of 2.5: floor swept against FFT (`pl_fft_check.py`); signal levels as on 2.4.
+- Nothing assigned.
 - Not tested on the board: over-range at the ADC pin (needs about 21 dB more level), the long sweep's reading at the
   100 MHz point, the open items of `docs/adc-module.md` section 5. Tracking generator: not designed.
 - Block RAM is at 89 %: anything that needs memory has to take it from the capture buffer or the result memory.
