@@ -84,7 +84,7 @@ States: open / in work / done / blocked.
 - `fft_rbw_hz` / GUI "FFT RBW" (2026-12-06, user's wish: automatic stops at 512 and hides detail): FFT mode only, 0 = auto.
   `pl_fft_check.py --rbw-khz`. On the board 2026-12-06: works, 4096 slower than swept (Python).
 - 2026-12-06: the level between bins is corrected (`fft_plan.scallop_corrected`, from the ratio of the peak and its
-  stronger neighbour; model: within 0.05 dB at any position, noise floor +0.6 dB at 4096). Not run on the board.
+  stronger neighbour; model: within 0.05 dB at any position, noise floor +0.6 dB at 4096). Board 2026-12-06: within 0.14 dB of swept at 4096, floor +0.7 dB.
 - Open (before that fix): signal reads up to 1.25 dB low between bins; an image of a strong signal is shown at the wrong frequency (the
   grouped swept mode too, since L3); `pl_fft_check.py` counts the signal's skirt and images as "spurs".
 - 2026-12-06, in the sweep: `reg_offload.set_fft`, `IfSweep(fft=)` (`[ad9226] fft`, default off; used up to 100 kHz point

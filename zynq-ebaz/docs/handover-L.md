@@ -29,8 +29,9 @@ Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Rep
   (`group_window_hz = 0` puts them back). `image_reject` removes them on the model (2026-12-06: one LO per point,
   grouped, FFT; weak real tone under an image kept; nothing below 45.1 MHz RF, no low-side LO there; the table is
   uploaded again for each of the two sweeps). Not tried on the board.
-  (2) FFT read up to 1.4 dB low between bins: corrected in software 2026-12-06 (model only; board check:
-  `pl_fft_check.py --mhz 100 --rbw-khz 4.4`, all six rows should be near 0 dB).
+  (2) FFT read up to 1.4 dB low between bins: corrected in software 2026-12-06, on the board within 0.14 dB of swept.
+  (3) FFT 4096 is slower than swept, mostly Python (4 MHz / 401: 47 ms, of that 21 ms PL and read).
+  (4) Two unexplained responses at 4.4 kHz: 100.960 MHz -60 dBm, 102.690 MHz -48 dBm (100 MHz source at -10 dBm).
 - Also: `pl_fft_check.py` counts skirt and image points as "spurs". For RTL: swept mode reads high at about 1 ADC count
   of noise (model); R4's board test can be marked done by RTL.
 
