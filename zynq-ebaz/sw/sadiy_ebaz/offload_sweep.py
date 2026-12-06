@@ -182,11 +182,15 @@ class OffloadSweep:
                 res = replace(res, sums=pick(res.sums), unlocked=pick(res.unlocked),
                               overrange=pick(res.overrange) if res.overrange else [])
             volts += self._levels(res)
-            unlocked += list(res.unlocked)
+            unlocked += self._unlocked(res)
         return volts, unlocked, code * STEP_DB
 
     def _begin_sweep(self) -> None:
         """Before the first run of every sweep: what a subclass has to set up in the core."""
+
+    def _unlocked(self, res) -> List[bool]:
+        """Result of one run -> the unlocked flags `run_points` returns for its points."""
+        return list(res.unlocked)
 
     def _levels(self, res) -> List[float]:
         """Result of one run -> what `run_points` returns for its points: volts at the detector ADC."""
@@ -318,6 +322,7 @@ class IfSweep(OffloadSweep):
         self.last_fft: Optional[FftPlan] = None                # plan of the last sweep (None: swept mode)
         self._fft_cache: Optional[tuple] = None                # (what it was made from, the plan): see _fft_plan
         self._fft_words: List[np.ndarray] = []                 # decoded result words of a sweep in FFT mode, per table
+        self._fft_flags: List[tuple] = []                      # their (unlocked, over-range) flags, per table
         self._logged_fft: Optional[tuple] = None               # its own: one pass of two may be swept (image reject)
         if fft and not getattr(offload, "has_fft", False):
             log.info("this bitstream has no FFT mode (register map 2.4): sweeping point by point")
@@ -438,16 +443,16 @@ class IfSweep(OffloadSweep):
             self._logged_fft = plan
             log.info("AD9226: FFT mode, %d bins of %.4g kHz (resolution bandwidth %.4g kHz), %d LO settings for %d "
                      "points", n, fft.df_hz / 1e3, fft.width_hz / 1e3, len(fft.centres), len(points))
-        self._fft_words = []
+        self._fft_words, self._fft_flags = [], []
         try:
             _none, unlocked, atten_set = super().run_points(points, atten_db, frames)
         finally:                                    # everything else on the IF path expects one result word per entry
             self.offload.set_fft(None)
         full = full_scale_power(fft.r, shift, frames)
         levels = fft.levels(np.concatenate(self._fft_words), full, self.full_scale_dbm)
-        unlocked = fft.per_point(unlocked).tolist()
-        self.last_overrange = fft.per_point(self.last_overrange).tolist()
-        self._fft_words = []
+        unlocked = fft.per_point(np.concatenate([u for u, _o in self._fft_flags])).tolist()
+        self.last_overrange = fft.per_point(np.concatenate([o for _u, o in self._fft_flags])).tolist()
+        self._fft_words, self._fft_flags = [], []
         if self.if_response is not None:
             for k, p in enumerate(points):
                 offset = -fft.side * (p.f_rf_hz - points[fft.centres[fft.entry_of[k]]].f_rf_hz)
@@ -546,8 +551,15 @@ class IfSweep(OffloadSweep):
                                   adc_div=self._setup["adc_div"], adc_phase=self._setup["adc_phase"])
         self.offload.set_fft((fft.logn, fft.first_bin, fft.n_bins))
 
+    def _unlocked(self, res) -> List[bool]:
+        if self.last_fft is not None:               # arrays in FFT mode (`RegOffload.run`): collected per table
+            self._fft_flags.append((np.asarray(res.unlocked, dtype=bool), np.asarray(res.overrange, dtype=bool)))
+            return []
+        return list(res.unlocked)
+
     def _levels(self, res) -> List[float]:
-        self.last_overrange += list(res.overrange)
+        if self.last_fft is None:
+            self.last_overrange += list(res.overrange)
         words = np.asarray(res.sums, dtype=np.int64)            # `ifpath.decode` on all of them at once
         mantissa = (words & ((1 << ifpath.MANT_BITS) - 1)).astype(float)
         exponent = ((words >> ifpath.MANT_BITS) & 0x3F).astype(np.int32)   # ldexp takes a C int (32 bit board)

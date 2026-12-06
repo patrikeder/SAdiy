@@ -9,6 +9,7 @@ Only touch the core after the bitstream is loaded: an AXI access to an unconfigu
 """
 from __future__ import annotations
 
+import itertools
 import mmap
 import os
 from pathlib import Path
@@ -53,6 +54,11 @@ class DevMemRegs:
 
     def read(self, offset: int) -> int:
         return self._w[self._index(offset)]
+
+    def read_repeated(self, offset: int, count: int) -> list:
+        """`count` reads of the same register (a FIFO-like data port), one bus access each. The loop runs in C:
+        on the board this is several times faster than calling `read` per word."""
+        return list(map(self._w.__getitem__, itertools.repeat(self._index(offset), count)))
 
     def write(self, offset: int, value: int) -> None:
         self._w[self._index(offset)] = value & 0xFFFFFFFF
