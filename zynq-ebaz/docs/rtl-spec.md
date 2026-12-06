@@ -15,7 +15,8 @@ settle, measure (with the AD9226: down-convert the IF and sum the power of N fil
 the result. Python on the PS prepares everything and reads the results.
 
 State of this document: register map 2.6 (2026-12-06: the FFT starts one butterfly per clock instead of one per
-4 clocks, section 8g; same results, no register changes; not yet on the board), on top of 2.5 (the same day: the
+4 clocks, section 8g; same results, no register changes; **passed on the board the same day**: an FFT 4096 entry
+takes 3.0 ms of PL time instead of 5.95), on top of 2.5 (the same day: the
 down-converter rounds half up instead of down, section 8d, floor; no register changes; **passed on the board the
 same day**), on top of 2.4 (the same day: FFT mode, section 8g; result memory 16384 words; **passed on the board the
 same day**), on top of 2.3 (2026-12-05: parallel down-converter channels, section 8f; **passed on the board the

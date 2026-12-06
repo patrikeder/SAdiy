@@ -1,4 +1,4 @@
-# Handover of session R (RTL lane), 2026-12-06 (map 2.6)
+# Handover of session R (RTL lane), 2026-12-06 (map 2.6, on the board)
 
 ## Keep the context small
 - Read this file, then only what the task needs. `log_rtl.md` (53 kB) and `docs/rtl-spec.md` (45 kB): read the top or
@@ -30,8 +30,11 @@
   (two memory banks by address parity, 5-clock pipeline); results bit for bit as before, compute per frame
   `logn (N / 2 + 5)` clocks instead of `2 N logn` (4096: 0.25 ms instead of 0.98). No register changes. Simulated
   (1223 and all testbenches) and built: `build/fpga_adc_map2.6_fft1/`, bit.bin md5 `72ceab18...`; 8723 LUT, 8833 FF,
-  54 BRAM tiles, 24 DSP, WNS +0.17 ns (a down-converter path, not the FFT). **Not on the board, not in main's
-  `build/fpga/`.** L's time estimates still use `2 N logn` (too long on 2.6, safe).
+  54 BRAM tiles, 24 DSP, WNS +0.17 ns (a down-converter path, not the FFT). In main's `build/fpga/` (user's word).
+  **Passed on the board** (user, 2026-12-06, recorded by L: `ebaz-pl-measurements.md`, "Map 2.6"): PL time per FFT
+  4096 entry 3.0 ms instead of 5.95, levels within 0.01 dB of 2.5, sweeps 4 / 10 / 100 MHz 27.4 / 50.1 / 318.5 ms
+  (2.5: 33.3 / 61.6 / 419.3; swept 29.3 / 65.8 / 254.8). At 100 MHz / 4001 Python (about 155 ms) is now the largest
+  part (L's lane). L's time estimates use the 2.6 formula (main 1892116). 2.5 files: `build/fpga_adc_map2.5_round/`.
 
 ## Next (start nothing without the user's word)
 - Nothing assigned.

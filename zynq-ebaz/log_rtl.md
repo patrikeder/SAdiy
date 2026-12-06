@@ -22,9 +22,14 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 ## State in one line
 
-**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped. Register map 2.3 (four parallel down-converter channels) runs on the board since the same day; map 2.4 (FFT mode) runs on the board since 2026-12-06; map 2.5 (the down-converter rounds half up) since the same day; map 2.6 (FFT one butterfly per clock) is built, not yet on the board; see `docs/vbw-tasks-R.md`.**
+**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped. Register map 2.3 (four parallel down-converter channels) runs on the board since the same day; map 2.4 (FFT mode) runs on the board since 2026-12-06; map 2.5 (the down-converter rounds half up) since the same day; map 2.6 (FFT one butterfly per clock) since the same day; see `docs/vbw-tasks-R.md`.**
 
-## 2026-12-06 FFT one butterfly per clock, register map 2.6 (simulated and built, not on the board)
+## 2026-12-06 FFT one butterfly per clock, register map 2.6
+
+- **Board (user, recorded by L, main 1892116): PL time per FFT 4096 entry 3.0 ms instead of 5.95 (frames 2.46 ms by
+  the formula, the rest waits as on 2.5); levels within 0.01 dB of 2.5; 100 MHz / 4001 at FFT 4096 318.5 ms instead
+  of 419.3 (swept 254.8), now mostly Python; 0 unlocked, 0 over-range.** Passed.
+
 
 - L's board timing of FFT 4096 (map 2.5): compute was 1.02 ms of each 1.35 ms frame, 4 clocks per butterfly with
   nothing overlapped. The user chose "one butterfly per clock".
