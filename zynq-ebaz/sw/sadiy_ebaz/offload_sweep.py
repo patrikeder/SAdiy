@@ -271,8 +271,10 @@ class IfSweep(OffloadSweep):
 
     `fft` switches the FFT mode on (map 2.4, `FEATURES.fft`): a sweep with a point spacing of at most FFT_MAX_STEP_HZ
     then takes a block of bins at every LO setting (`fft_plan`) instead of one point; wider spacing, and a bitstream
-    without the mode, sweep as before. `n_avg` and `vbw_hz` then count frames. A number as `cic_r` gives the wanted
-    resolution bandwidth. `last_fft` is the plan of the last sweep (None: not FFT).
+    without the mode, sweep as before. `n_avg` and `vbw_hz` then count frames. `fft_rbw_hz` is the wanted resolution
+    bandwidth of the FFT mode (the frame length with the nearest one is used); 0 = automatic: the point spacing, or the
+    width of a numeric `cic_r`. It changes nothing in the swept mode. `last_fft` is the plan of the last sweep (None:
+    not FFT).
 
     `vbw_hz` (0 = off) sets the video bandwidth: the number of filter outputs summed per point then follows from
     it and from the filter in use (`vbw_count`) instead of from the caller's `n_avg`. `last_vbw` says what the
@@ -283,7 +285,7 @@ class IfSweep(OffloadSweep):
     def __init__(self, offload, synth, atten_steps: Sequence[int] = DEFAULT_STEPS, active_high: bool = True, *,
                  if_hz: float, div: int = 2, phase: int = 1, cic_r="auto", skip: int = 4,
                  full_scale_dbm: float = 24.0, vbw_hz: float = 0.0, group_window_hz: float = 0.0, channels: int = 1,
-                 fft: bool = False, **kw) -> None:
+                 fft: bool = False, fft_rbw_hz: float = 0.0, **kw) -> None:
         super().__init__(offload, synth, atten_steps, active_high, **kw)
         fs_hz = offload.clk_hz / div if 2 <= div <= 255 else 0.0
         if not fs_hz:
@@ -302,6 +304,8 @@ class IfSweep(OffloadSweep):
                              "sample rate minus the IF")
         if not 1 <= channels <= 15:
             raise ValueError(f"[ad9226] channels = {channels}: 1 (off) .. 15")
+        if not 0 <= fft_rbw_hz < float("inf"):
+            raise ValueError(f"[ad9226] fft_rbw_hz = {fft_rbw_hz:g}: 0 (automatic) or a positive number of Hz")
         self.max_channels = int(channels)
         self.last_channels = 1                     # channels of the last sweep
         self.if_hz, self.fs_hz, self.full_scale_dbm = float(if_hz), fs_hz, float(full_scale_dbm)
@@ -310,6 +314,7 @@ class IfSweep(OffloadSweep):
         self.last_groups: Optional[PointGroups] = None         # grouping of the last sweep (None: one point per LO)
         self._grouped: Optional[tuple] = None                  # (what it was made from, the grouping): see _group
         self.fft_on = bool(fft)
+        self.fft_rbw_hz = float(fft_rbw_hz)
         self.last_fft: Optional[FftPlan] = None                # plan of the last sweep (None: swept mode)
         self._fft_cache: Optional[tuple] = None                # (what it was made from, the plan): see _fft_plan
         self._fft_words: List[np.ndarray] = []                 # decoded result words of a sweep in FFT mode, per table
@@ -364,7 +369,7 @@ class IfSweep(OffloadSweep):
             return None
         if step_hz > FFT_MAX_STEP_HZ + GRID_TOL_HZ:
             return None
-        width = None if self.auto_r else CIC3_WIDTH * self.fs_hz / self.cic_r
+        width = self.fft_rbw_hz or (None if self.auto_r else CIC3_WIDTH * self.fs_hz / self.cic_r)
         key = (list(points), self.if_hz, width)
         if self._fft_cache is None or self._fft_cache[0] != key:
             logn_max = getattr(self.offload, "fft_logn_max", 12)

@@ -9,7 +9,8 @@
     "auto_atten": true,
     "image_reject": false,
     "vbw_hz": 0.0,
-    "fft": false
+    "fft": false,
+    "fft_rbw_hz": 0.0
   },
   "display": {
     "ref_dbm": -20.0,
