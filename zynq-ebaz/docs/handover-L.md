@@ -32,7 +32,8 @@ Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Rep
   (2) FFT read up to 1.4 dB low between bins: corrected in software 2026-12-06, on the board within 0.14 dB of swept.
   (3) FFT 4096 is slower than swept, mostly Python (4 MHz / 401: 47 ms, of that 21 ms PL and read).
   2026-12-06: results read in one call and kept as arrays in FFT mode (PC: 9 -> 3 ms of software for 100 MHz /
-  4001 at 4096); not run on the board. `[ad9226] floor_dbm` -53 -> -85 (below the 2.5 floor).
+  4001 at 4096). Board: 47 / 89.8 / 665 -> 33.3 / 61.6 / 419 ms (4 / 10 / 100 MHz); swept 29.3 / 65.7 / 254 ms.
+  The rest at 100 MHz is mostly PL (FFT compute). `[ad9226] floor_dbm` -53 -> -85 (below the 2.5 floor).
   (4) Two unexplained responses at 4.4 kHz: 100.960 MHz -60 dBm, 102.690 MHz -48 dBm (100 MHz source at -10 dBm).
 - Also: `pl_fft_check.py` counts skirt and image points as "spurs". For RTL: swept mode reads high at about 1 ADC count
   of noise (model); R4's board test can be marked done by RTL.

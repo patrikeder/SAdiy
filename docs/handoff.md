@@ -48,7 +48,7 @@ No `.claude/settings.json` is committed. If the same prompts should be skipped o
 
 Update this section at the end of every session. Details live in the README status table, `CLAUDE.md` ("Not done yet") and `zynq-ebaz/docs/STATUS-linux.md`, so this is only the pointer.
 
-- **Tests:** 1221 passed on 2026-12-06 (Linux, `QT_QPA_PLATFORM=offscreen`); `tools/gen_diagrams.py` output current. `zynq-ebaz/docs/pinmap.md` needs Vivado's package table and can only be checked on the RTL machine.
+- **Tests:** 1223 passed on 2026-12-06 (Linux, `QT_QPA_PLATFORM=offscreen`); `tools/gen_diagrams.py` output current. `zynq-ebaz/docs/pinmap.md` needs Vivado's package table and can only be checked on the RTL machine.
 - **Main board:** EBAZ4205; the BBB is only a backup. **The sweep works on the board** (user, 2026-12-05): real RF through the AD9226, GUI over the network, attenuator, bench mode.
 - **Chain:** fixed attenuator -> PE4302 -> 30 dB amp -> AD831 -> one 30 MHz low-pass -> fixed attenuator -> AD9226. Register map 2.5 runs on the board. Main's `build/fpga/` (not in git) holds the 2.5 build (bit.bin md5 `178e805e...`); older builds are in `../SAdiy-rtl/zynq-ebaz/build/fpga_adc_map2.*/`. A new machine has no bitstream until it is built again (`zynq-ebaz/rtl/scripts/build_bit.sh` with `SADIY_ADC_PADS=1`) or copied.
 - **Done (VBW plan, `zynq-ebaz/docs/vbw-plan.md`), all on the board:** VBW setting; several points per LO setting (map 2.1,
