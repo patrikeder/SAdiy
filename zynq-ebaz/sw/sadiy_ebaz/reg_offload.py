@@ -12,7 +12,9 @@ import logging
 import time
 from typing import Callable, Optional, Sequence, Tuple
 
-from .platform import OffloadResult, TableEntry
+import numpy as np
+
+from .platform import OVERRANGE_BIT, SUM_MASK, UNLOCKED_BIT, OffloadResult, TableEntry
 from .regmap_toml import REGS
 
 log = logging.getLogger("sadiy.ebaz_pl")
@@ -32,6 +34,21 @@ def _off(name: str) -> int:
 
 def _fld(reg: str, name: str):
     return REGS[reg].fields[name]
+
+
+def result_from_words(words: Sequence[int], n_avg: int, *, aborted: bool, err_lock: bool,
+                      arrays: bool = False) -> OffloadResult:
+    """`OffloadResult.from_result_words` with the fields split by numpy, without a Python loop per word (several
+    milliseconds per thousand words on the board). `arrays`: the fields stay numpy arrays (int64 / bool) instead of
+    becoming lists, for a caller that works on arrays anyway (the FFT mode, thousands of words per sweep)."""
+    w = np.asarray(words, dtype=np.uint32)
+    sums = (w & SUM_MASK).astype(np.int64)
+    unlocked = ((w >> UNLOCKED_BIT) & 1).astype(bool)
+    overrange = ((w >> OVERRANGE_BIT) & 1).astype(bool)
+    if not arrays:
+        sums, unlocked, overrange = sums.tolist(), unlocked.tolist(), overrange.tolist()
+    return OffloadResult(sums=sums, unlocked=unlocked, n_avg=n_avg, aborted=aborted, err_table=False,
+                         err_lock=err_lock, overrange=overrange)
 
 
 class RegOffload:
@@ -56,6 +73,9 @@ class RegOffload:
         self.sample_source = sample_source
         self.volts_per_count = volts_per_count
         self._poll_s, self._sleep, self._clock = poll_s, sleep, clock
+        # `read_repeated(offset, count) -> list`: `count` reads of one register in one call (`DevMemRegs`); None:
+        # `reg_read` per word
+        self.read_repeated: Optional[Callable[[int, int], list]] = None
         magic = self._rd(_off("ID"))
         if magic != ID_MAGIC:
             raise RuntimeError(f"not a SAdiy sweep core: ID register reads 0x{magic:08X}, expected 0x{ID_MAGIC:08X}")
@@ -330,6 +350,7 @@ class RegOffload:
         self.table_dirty = False
 
     def run(self, n_avg: int, timeout_s: float = 10.0) -> OffloadResult:
+        """Run the uploaded table. With the FFT mode set (`set_fft`) the result's fields are numpy arrays."""
         if not 1 <= n_avg <= MAX_N_AVG:
             raise ValueError(f"n_avg must be 1..{MAX_N_AVG}")
         src = self._src()
@@ -368,11 +389,16 @@ class RegOffload:
         self.last_att_nack = nack
         count = _fld("POINT_COUNT", "count").get(self._rd(_off("POINT_COUNT")))
         self._wr(_off("RESULT_ADDR"), 0)
-        rd, data = self._rd, _off("RESULT_DATA")     # looked up once: this runs for every result word
-        words = [rd(data) for _ in range(count)]
+        data = _off("RESULT_DATA")
+        if self.read_repeated is not None:
+            words = self.read_repeated(data, count)
+        else:
+            rd = self._rd                            # looked up once: this runs for every result word
+            words = [rd(data) for _ in range(count)]
         self.last_read_s = self._clock() - t_done
-        return OffloadResult.from_result_words(words, n_avg, aborted=bool(st["aborted"]),
-                                               err_table=False, err_lock=bool(st["err_lock"]))
+        # in FFT mode the words are bins and only the FFT path reads them: it gets numpy arrays
+        return result_from_words(words, n_avg, aborted=bool(st["aborted"]), err_lock=bool(st["err_lock"]),
+                                 arrays=self.fft is not None)
 
     def estimated_s(self, n_avg: int) -> float:
         """Upper estimate of the time the uploaded table takes (every point waiting for the lock timeout),

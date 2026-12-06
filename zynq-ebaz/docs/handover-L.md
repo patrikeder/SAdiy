@@ -6,7 +6,7 @@ Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Rep
 - Register map 2.3 works on the board. L2 is measured and recorded; the default waits are 100 / 50 us since then.
 - Work in `/media/patrik/Workspaces/uC/SAdiy-linux` (branch `linux`); the main checkout only gets `--no-ff` merges.
   The partner session is called **RTL** (formerly "R") and works in `../SAdiy-rtl`; find it with ListAgents.
-- Tests: 1221 passed.
+- Tests: 1223 passed.
 - RTL's docs (IIR dropped, 2.2 board record, `handover-R.md`) are on main (73dcb33).
 - Commit, merge and push only on the user's word in this session (skill `lane-commit-merge-push`).
 
@@ -31,6 +31,8 @@ Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Rep
   uploaded again for each of the two sweeps). Not tried on the board.
   (2) FFT read up to 1.4 dB low between bins: corrected in software 2026-12-06, on the board within 0.14 dB of swept.
   (3) FFT 4096 is slower than swept, mostly Python (4 MHz / 401: 47 ms, of that 21 ms PL and read).
+  2026-12-06: results read in one call and kept as arrays in FFT mode (PC: 9 -> 3 ms of software for 100 MHz /
+  4001 at 4096); not run on the board. `[ad9226] floor_dbm` -53 -> -85 (below the 2.5 floor).
   (4) Two unexplained responses at 4.4 kHz: 100.960 MHz -60 dBm, 102.690 MHz -48 dBm (100 MHz source at -10 dBm).
 - Also: `pl_fft_check.py` counts skirt and image points as "spurs". For RTL: swept mode reads high at about 1 ADC count
   of noise (model); R4's board test can be marked done by RTL.

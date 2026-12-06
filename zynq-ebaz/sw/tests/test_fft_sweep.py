@@ -196,3 +196,30 @@ def test_board_check_script_on_the_model():
     engine.offload.offload.has_fft = False
     lines.clear()
     assert pl_fft_check.run_check(engine, cfg, f_hz=100e6, out=lines.append) == 1 and "map 2.4" in lines[0]
+
+
+def test_result_words_split_as_the_platform_does():
+    import numpy as np
+    import random
+
+    from sadiy_ebaz.platform import OffloadResult
+    from sadiy_ebaz.reg_offload import result_from_words
+
+    words = [random.Random(k).getrandbits(32) for k in range(500)]
+    ref = OffloadResult.from_result_words(words, 4, err_lock=True)
+    assert result_from_words(words, 4, aborted=False, err_lock=True) == ref
+    arr = result_from_words(words, 4, aborted=False, err_lock=True, arrays=True)
+    assert arr.sums.tolist() == ref.sums and arr.unlocked.tolist() == ref.unlocked
+    assert arr.overrange.tolist() == ref.overrange and arr.sums.dtype == np.int64
+
+
+def test_the_board_reads_the_result_port_in_one_call(tmp_path):
+    from sadiy_ebaz.devmem import DevMemRegs
+
+    f = tmp_path / "mem"
+    f.write_bytes(bytes(4096))
+    with DevMemRegs(0, path=str(f)) as regs:
+        regs.write(0x10, 0xDEADBEEF)
+        assert regs.read_repeated(0x10, 3) == [0xDEADBEEF] * 3 and regs.read_repeated(0x10, 0) == []
+        with pytest.raises(ValueError):
+            regs.read_repeated(0x11, 1)

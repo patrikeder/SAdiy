@@ -41,7 +41,7 @@ def test_level_detector_takes_its_range_from_the_config():
 
     cfg = config.load()
     d = Detector.from_level_config(cfg["ad9226"])
-    assert (d.floor_dbm, d.max_dbm, d.target_dbm) == (-53.0, 23.0, 12.0)
+    assert (d.floor_dbm, d.max_dbm, d.target_dbm) == (-85.0, 23.0, 12.0)
     assert d.floor_dbm < d.target_dbm < d.max_dbm <= cfg["ad9226"]["full_scale_dbm"]
     assert Detector().target_dbm == -15.0                      # the log detector keeps its old target
     assert next_atten_db(18.0, 10.0, target_det_dbm=d.target_dbm) == pytest.approx(16.0)
