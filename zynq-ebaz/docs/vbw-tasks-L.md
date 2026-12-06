@@ -82,7 +82,7 @@ States: open / in work / done / blocked.
 - Board (user, 2026-12-06, `ebaz-pl-measurements.md`): one LO setting within 0.21 dB of swept at five offsets; whole
   sweeps 2.0 to 2.5 times faster (273 -> 136 ms at 100 MHz / 4001); 0 unlocked; normal sweep unchanged on 2.4.
 - `fft_rbw_hz` / GUI "FFT RBW" (2026-12-06, user's wish: automatic stops at 512 and hides detail): FFT mode only, 0 = auto.
-  `pl_fft_check.py --rbw-khz`. Model tests only; sizes above 512 not run on the board.
+  `pl_fft_check.py --rbw-khz`. On the board 2026-12-06: works, 4096 slower than swept (Python).
 - Open: signal reads up to 1.25 dB low between bins; an image of a strong signal is shown at the wrong frequency (the
   grouped swept mode too, since L3); `pl_fft_check.py` counts the signal's skirt and images as "spurs".
 - 2026-12-06, in the sweep: `reg_offload.set_fft`, `IfSweep(fft=)` (`[ad9226] fft`, default off; used up to 100 kHz point

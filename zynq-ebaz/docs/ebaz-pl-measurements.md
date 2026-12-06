@@ -4,11 +4,28 @@ Newest first. What was measured, with which setup, and what is still open. Sourc
 EBAZ4205 with a logic analyzer (recorded by session R from the user's reports, 2026-11-14); no raw captures are in the repo.
 
 Register map 2.0 (2026-11-25: PE4302 through a PCF8574 on I2C, ADS1115 reader removed) runs on the board since
-2026-12-04, map 2.1 (point groups) since 2026-12-05 (entries below; grouping measured 2026-12-05), map 2.2 since the same day, map 2.3 (channels) too, map 2.4 (FFT) 2026-12-06.
+2026-12-04, map 2.1 (point groups) since 2026-12-05 (entries below; grouping measured 2026-12-05), map 2.2 since the same day, map 2.3 (channels) too, map 2.4 (FFT) and 2.5 (rounding) 2026-12-06.
 The `adc` stage and the `PIN_STATE.pe_*` readings below belong to maps 1.1 to 1.3 and no longer exist.
 
 The 2026-11-23 entry is map 1.3 (`VERSION` 0x00010003, stage `fe`). Everything below the 2026-11-16 entry was measured with register map 1.0. The 2026-11-16 entry is map 1.2
 (`VERSION` 0x00010002): `lock`, `adc` and `if` have run; `owner`, `ce` and `ctrl` have not been repeated on map 1.2.
+
+## 2026-12-06 Map 2.5 (rounding) and the FFT resolution bandwidth setting
+
+Setup: user run, main 328b8d2 (map 2.5 bitstream md5 `178e805e...`), 100 MHz source, 0 dB, 4 averages / frames,
+`pl_timing.py --mhz 100`, `pl_fft_check.py --mhz 100` and `--rbw-khz 4.4`.
+
+- Map 2.5: median swept floor -76.4 to -77.0 dBm (2.4: -68.4 to -68.6), FFT floor unchanged (-75.5 to -76.0). Signal
+  -10.13 dBm after every LO jump, sweep times as on 2.4, 0 unlocked. FFT at automatic RBW as on 2.4 (one LO setting
+  within 0.19 dB, half a bin -1.19 dB). The "spurs" count rose (22, 35, 87) because the swept floor it compares with fell.
+- FFT 4096 (4.4 kHz): floor -82.5 to -83.5 dBm (narrower bandwidth, about as expected). One LO setting: -1.03 to
+  -1.18 dB at the five whole-bin offsets, +0.01 dB half a bin further: the signal sits about half a bin (1.5 kHz)
+  off the grid (source or LO frequency), so the gain is right and the loss is the window's scalloping. Whole sweeps read
+  0.1 to 1.0 dB low.
+- Time, swept -> FFT 4096: 4 MHz / 401 30.6 -> 43.7 ms (PL 11.9, read 9.5), 10 MHz / 1001 69.9 -> 84.4 ms, 100 MHz /
+  4001 273 -> 615 ms (3 tables). Slower than swept (which has 26 kHz RBW); a large part is Python.
+- Points much higher than swept: 100.960 MHz -61.7 dBm (4 MHz span), 102.690 MHz -48.8 dBm (10 MHz span),
+  77.900 MHz -10.6 dBm (the image, 100 MHz span). The first two are not explained.
 
 ## 2026-12-06 FFT mode (register map 2.4)
 
