@@ -33,6 +33,13 @@ def droop(offset_hz, r: int, fs_hz: float):
     return np.abs(ratio) ** 3
 
 
+def compute_cycles(logn: int) -> int:
+    """Clocks from the last sample of a frame to the end of its power sum: the transform, one butterfly per clock
+    (map 2.6; 2 N logn before), and the N clocks of the power stage (`rtl-spec.md` 8g)."""
+    n = 1 << logn
+    return logn * (n // 2 + 5) + n
+
+
 def scallop_corrected(p: np.ndarray) -> np.ndarray:
     """Bin powers (rows: entries) with every peak raised by the Hann window's loss for its distance from the tone.
 
@@ -96,7 +103,7 @@ class FftPlan:
     def entry_seconds(self, frames: int, skip: int, wait_s: float = 0.0) -> float:
         """Time of one entry: waits, filter fill, frames (load and compute), unload."""
         n = 1 << self.logn
-        frame = n * self.r / self.fs_hz + (2 * n * self.logn + n) / CLK_HZ
+        frame = n * self.r / self.fs_hz + compute_cycles(self.logn) / CLK_HZ
         return wait_s + skip * self.r / self.fs_hz + max(1, frames) * frame + self.n_bins / CLK_HZ
 
     def levels(self, power: np.ndarray, full_power: float, full_scale_dbm: float) -> np.ndarray:
