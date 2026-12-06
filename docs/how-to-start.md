@@ -51,12 +51,12 @@ sudo env PYTHONPATH=$PYTHONPATH python3 -m sadiy.server.sweepd --platform ebaz  
 ```
 
 - Wiring tests (Pins tab, raw ADF4351 / PE4302 access, patterns; no sweeping): `--platform ebaz --bench-only` instead; Linux owns the pins then and hands them back from the PL engine if a killed server left them. Sweeping and bench mode are separate runs.
-- Without the adapter and detector: `--sim --platform ebaz` instead (simulated chain, no root needed).
+- Without the hardware: `--sim --platform ebaz` instead (simulated chain, no root needed).
 - Stop with Ctrl-C. Messages: `-v` for more, `-q` for less.
 - Which build runs: `sweepd` logs `build: sadiy 0.1.0, commit 9b446a2 (linux, ...)` right after its start line, `status` carries it, the GUI writes it into the Device log when it connects (and warns when GUI and server are different commits), and `bringup.py`, `pl_bringup.py` and `cli_client` print it when they start. `deploy_to_board.sh`, `make_bbb_package.py` and `make_bringup_pkg.sh` record it in a `BUILD_INFO` file next to the copy; "build unknown" means a copy without it. A bring-up package made earlier (`~/sadiy/bringup-pkg`) is its own copy of the code and is not updated by `deploy_to_board.sh`: compare its line with the checkout's (`python -m sadiy.buildinfo`).
 - Bench mode (Pins tab) is not available while the server sweeps ("this sweepd has no bench backend"): the PL engine owns the pins. Restart with `--bench-only` for wiring tests; checklist for the attenuator and lock: `zynq-ebaz/docs/bench-test-adc-att-lock.md`.
 - The server listens on tcp 5556 (sweeps) and 5557 (commands).
-- Bitstream: the software needs **register map 2.x** and refuses an older one. `deploy_to_board.sh` copies a bitstream along and `fpga.sh` (run by `sweep.sh` and `bench.sh`) loads it when the PL holds none or another one, so the SD card's `BOOT.BIN` does not have to be current. A real sweep needs a bitstream built with the ADC pins (`SADIY_ADC_PADS=1`); the default build ties the ADC data off.
+- Bitstream: the software needs the **register map version it was written for** (now 2.5) and refuses any other, so deploy code and bitstream together from one commit. `deploy_to_board.sh` copies a bitstream along and `fpga.sh` (run by `sweep.sh` and `bench.sh`) loads it when the PL holds none or another one, so the SD card's `BOOT.BIN` does not have to be current. A real sweep needs a bitstream built with the ADC pins (`SADIY_ADC_PADS=1`); the default build ties the ADC data off.
 
 **3. Start the GUI** (PC):
 

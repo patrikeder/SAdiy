@@ -26,5 +26,5 @@ Keep every RF link a short coax (SMA), 50 ohm. Mark each cable with its name.
 ## Practical rules
 
 - One ground star point near the SBC. RF coax shields also connect the boards, so avoid extra ground loops.
-- Keep the LO and IF cables apart from the detector output wire.
+- Keep the LO and IF cables apart from the AD9226 data cable (and from the detector output wire, if a detector is ever fitted).
 - Fill in each board's connector and test points in `boards/*.md` as you inspect the PCBs.

@@ -19,3 +19,8 @@ ADF4351 -> 6 dB pad -> PE4302 -> [DUT] -> detector -> ADC -> SBC
 
 ## Status
 Planned 2026-11-01. The shared parts listed above exist for the spectrum analyzer; the SNA mode itself (`freqplan` LO = RF, thru normalisation) is not written.
+
+**Blocked on a detector (2026-12-06):** this path needs a broadband detector after the DUT. The AD8318 module is dead and
+no replacement is bought (2026-11-23), and the AD9226 of the spectrum analyzer only sees the IF behind a 30 MHz low-pass,
+so it cannot take the detector's place for a 35 MHz to 4.4 GHz stimulus. A tracking generator for the spectrum analyzer
+(`../hw/todo-parts.md` item 11) is the noted alternative.

@@ -31,7 +31,9 @@ Inside `ui`, everything that is not drawing lives in `sa_core.py` and `log_core.
 
 ## Per-point handling (`core/sweep.py`)
 
-What only the BBB side can do, and what the GUI therefore never has to guess. Per point, after `tune` and the settle time:
+What only the board side can do, and what the GUI therefore never has to guess. This is the point loop of `core/sweep.py` as
+it runs on the BBB and in the simulator; on the EBAZ4205 the PL engine does the per-point work (next section). Per point,
+after `tune` and the settle time:
 
 1. **Lock detect.** `SYN_LD` is read (a short wait, then one more tune, then give up). A point that never locks gets the flag *unlocked* and stays out of auto-ranging. Without a lock source the sweep is not gated, and `sweepd` says so once.
 2. **Robust read.** The ADC drivers give the n samples (`read_samples`), and the point is their **median** (`[sweep] combine`: median, trimmed or mean; with fewer than 3 samples all are the mean). One I2C glitch or noisy conversion no longer moves the point. A sample more than `outlier_db` from the result flags the point *outlier rejected*.
@@ -41,12 +43,30 @@ What only the BBB side can do, and what the GUI therefore never has to guess. Pe
 
 `SweepEngine.run()` returns the dBm values; `last_flags` and `last_stats` hold the flags and counts of that sweep. `sweepd` sends the flags with the frame, reports a lasting fault once and then at most every 10 s with the number of sweeps in between (and again when it is gone), and puts the counts in `status`. If a sweep raises (SPI, I2C or GPIO error), `sweepd` logs it, puts the attenuator to maximum and the RF outputs off, stops sweeping and stays up, so the GUI can read why and bench mode still works.
 
-What stays in the GUI: trace modes, markers, peak search, smoothing, dB/div. They are stateful and reversible, and the GUI always gets the cleanest calibrated single sweep. The GUI marks the flagged points on the trace and names the flags at a marker. Software cannot replace the missing IF filter: with an analog detector after the mixer there is no digital IF, so the RBW can not be narrowed afterwards. Only post-detection work (this section, calibration, averaging sweeps) is possible.
+What stays in the GUI: trace modes, markers, peak search, smoothing, dB/div. They are stateful and reversible, and the GUI always gets the cleanest calibrated single sweep. The GUI marks the flagged points on the trace and names the flags at a marker. With an analog detector after the mixer (the BBB's plan) the RBW is the analog IF filter and can not be narrowed afterwards; on the EBAZ4205 the IF is digitized and the RBW is set in the PL.
+
+## The PL sweep engine (EBAZ4205)
+
+On the EBAZ4205 `SweepEngine` hands each sweep to the PL (`zynq-ebaz/sw/sadiy_ebaz/`, `offload.run_points`): Python
+precomputes a table of ADF4351 words, attenuator settings and per-entry flags, uploads it, starts the engine and reads
+the result words back; the PL writes the synthesizer and the PCF8574, waits for lock, and measures. Details:
+`zynq-ebaz/docs/rtl-spec.md` (the engine) and `zynq-ebaz/rtl/regmap/regmap.md` (registers).
+
+- **IF path:** AD9226 at 50 MS/s -> NCO and mixer at the 10.7 MHz IF -> 3-stage CIC (its width is the RBW, `[ad9226]
+  cic_r`, `"auto"` = about the point spacing, 26 kHz to 3.3 MHz) -> I^2 + Q^2 summed over `N_AVG` outputs (the VBW).
+  Python turns the sums into dBm at the ADC input (`full_scale_dbm`) and adds `chain_gain_db`.
+- **Faster narrow-step sweeps:** several points per LO setting (the NCO steps inside +-1.5 MHz of the IF, `group_window_hz`),
+  four down-converter channels in parallel (`channels`), and an FFT mode (`fft`, off by default) that takes a block of
+  bins per LO setting.
+- **Flags:** *unlocked* from the engine's lock wait (the first point of a group speaks for the group), *overload* from the
+  ADC's over-range or saturation in the filter (`last_overrange`), and the auto-range levels of `[ad9226]`.
+- **Versions:** the software checks the bitstream's register map version and refuses any other; software and bitstream
+  move together (now map 2.5).
 
 ## Logging
 
 - **Levels:** error, warning, info, debug, trace. Trace (every point, every SPI word) is for ssh only and never enters the ring or the network.
-- **On the BBB:** `python -m sadiy.server.sweepd -v` (debug), `-vv` (trace), `-q` (warning), or `--log-level`, or `[log] level` in the config; the default is info. It goes to stderr, which systemd sends to the journal: `journalctl -u sweepd -f` over ssh is the low-level channel.
+- **On the board:** `python -m sadiy.server.sweepd -v` (debug), `-vv` (trace), `-q` (warning), or `--log-level`, or `[log] level` in the config; the default is info. It goes to stderr; under systemd that is the journal (`journalctl -u sweepd -f` over ssh), the low-level channel.
 - **Ring:** the last `[log] ring_lines` records (500), numbered, kept in the daemon; routine lines are dropped before warnings and errors. Identical records within `dedup_s` fold into one followed by "repeated N more times".
 - **To clients:** every record from debug up is published live on topic `log`. The `log` command returns what the daemon kept after a sequence number, so a client fills in what it missed (on connect, or after a gap in the numbers). `boot` identifies one run of the daemon: after a restart the numbers start again and the GUI shows a marker line.
 - **What gets logged:** start-up and mode, settings changes, run and stop, refused commands, sweep summaries and faults (see above), a failed sweep with its error, bench open and close, lease expiry, RF output changes, pattern runs, and every hardware error with its traceback (on stderr; the ring has the one-line form). Nothing is logged per point above trace, so logging cannot slow the sweep.
@@ -76,16 +96,18 @@ Direct pin control for wiring tests on the BBB or the EBAZ4205 (`server/bench.py
 ## Frequency plan
 
 - IF 10.7 MHz, high-side injection: LO = RF + 10.7 MHz. RF range about 25 to 489 MHz (ADF4351 minimum 34.375 MHz via /64, AD831 LO maximum 500 MHz).
-- Low IF means an image 21.4 MHz above each RF (it shows 21.4 MHz lower on the sweep axis). The simulator reproduces this. The optional image rejection (two sweeps, see "Per-point handling") removes it above about 45 MHz.
+- Low IF means an image 21.4 MHz above each RF (it shows 21.4 MHz lower on the sweep axis). The simulator reproduces this. The optional image rejection (two sweeps, see "Per-point handling") removes it above about 45 MHz. With several points per LO setting or the FFT mode (EBAZ4205) the image moves the other way inside one LO setting and shows at another frequency (`docs/gui.md`).
 - The ADF4351 divider is always the lowest that keeps the VCO at or above 2200 MHz, so the VCO stays in 2200 to 4400 MHz. FRAC / MOD come from the best rational approximation with MOD <= 4095.
 
 ## Points versus RBW
 
-The sweep samples the response of the IF filter, so the step must be no larger than about RBW / 2 or narrow signals read low. Example seen in the simulator: 401 points over 30 to 480 MHz (1.1 MHz step) with a 230 kHz RBW read a -30 dBm tone at -41.5 dBm. Rule: points >= 2 * span / RBW. A full 450 MHz span at 230 kHz RBW needs about 3900 points, which is the practical limit of `sweepd` (4001). Narrower spans are cheap.
+The sweep samples the response of the IF filter, so the step must be no larger than about RBW / 2 or narrow signals read low. Example seen in the simulator: 401 points over 30 to 480 MHz (1.1 MHz step) with a 230 kHz RBW read a -30 dBm tone at -41.5 dBm. Rule: points >= 2 * span / RBW. A full 450 MHz span at 230 kHz RBW needs about 3900 points, which is the practical limit of `sweepd` (4001). Narrower spans are cheap. On the EBAZ4205 `cic_r = "auto"` keeps the RBW at about the point spacing, so this holds by itself between 26 kHz and 3.3 MHz spacing.
 
 ## Level plan (amp numbers are seller claims, measure them)
 
-**Status 2026-12-05.** The detector figures below describe the original analog chain. The AD8318 module is dead and no replacement is bought. On the EBAZ4205 the IF is digitized instead and sweeps work on the board: one 30 MHz low-pass and a fixed attenuator in front of an AD9226 module (level plan, anti-alias analysis and open points: `zynq-ebaz/docs/adc-module.md`). The gain from the RF input to the ADC input is +8 dB, measured at 100 MHz only. This detector has its own flag and auto-range levels (`[ad9226] floor_dbm`, `max_dbm`, `target_dbm`, at the ADC input), not checked on the board. The BBB has no detector.
+**Status 2026-12-06.** On the EBAZ4205 the IF is digitized and sweeps work on the board: one 30 MHz low-pass and a fixed attenuator in front of an AD9226 module (level plan, anti-alias analysis and open points: `zynq-ebaz/docs/adc-module.md`). The gain from the RF input to the ADC input is +8 dB, measured at 100 MHz only. Full scale is 24 dBm at the module input. The noise floor at 26 kHz RBW is about -76.5 dBm at the RF input (register map 2.5; FFT mode about the same, lower with a narrower FFT RBW). This path has its own flag and auto-range levels (`[ad9226] floor_dbm`, `max_dbm`, `target_dbm`, at the ADC input), not checked on the board.
+
+The figures below describe the original analog chain with a detector after the mixer. The AD8318 module is dead and no replacement is bought; the BBB has no detector.
 
 - Net gain input to detector at 0 dB attenuation about 22 dB (amp 31, PE4302 1.5, IF filter 6, LPF about 1.5). Detector window -58 to -1 dBm maps to about -80 to -23 dBm at the input.
 - The amp compresses at about -19.5 dBm at the input with 0 dB attenuation. Auto-ranging aims the sweep peak at -15 dBm at the detector (`core/sweep.py: next_atten_db`). Check that this keeps the amp and the AD831 below compression, and lower the target if not.
@@ -95,10 +117,11 @@ The sweep samples the response of the IF filter, so the step must be no larger t
 
 | Decision | Why |
 |---|---|
-| Process, not thread, for acquisition | GIL; also gives remote viewing on the BBB for free |
+| Process, not thread, for acquisition | GIL; also gives remote viewing from the board for free |
 | ZeroMQ PUB/SUB + REQ/REP | simple, multi-client, works across hosts |
 | Precompute all sweep points and PLL words | keeps the inner loop to tune, settle, read |
-| Median of the reads, lock gating and per-point flags on the BBB | only the BBB sees lock detect and the raw samples; the GUI keeps the reversible, stateful processing |
+| Median of the reads, lock gating and per-point flags on the board | only the board sees lock detect and the raw samples; the GUI keeps the reversible, stateful processing |
+| Per-point work in the PL on the EBAZ4205 (table in, result words out) | the AD9226's 50 MS/s can only be filtered in the PL; SPI, lock wait and sampling keep exact timing there, and Python only plans the table and converts whole sweeps |
 | Image rejection as two sweeps, lower reading kept, off by default | the ghost can not be told from a signal in one sweep; the cost is twice the sweep time and it needs a low-side LO, so it is a switch |
 | Flags as an optional fourth frame part, not a new protocol version | older GUIs and the terminal client keep working |
 | Log as a second PUB topic plus a `log` command, with a numbered ring | live and cheap, and a late or lossy client can still fill in what it missed |
@@ -113,9 +136,9 @@ The sweep samples the response of the IF filter, so the step must be no larger t
 | Python first, native later | only if the measured per-point time says so (`native/`) |
 | Simulator in the repo | whole stack testable without the hardware |
 
-## Time per point and the PRUs
+## Time per point and the PRUs (BBB)
 
-Estimates from the code and `config/default.toml`, **not measured on a BBB**; measure them once `build_hw_engine` runs (the per-point split: tune, settle, ADC, CPU idle).
+On the EBAZ4205 the times are measured: `zynq-ebaz/docs/ebaz-pl-measurements.md`. For the BBB: estimates from the code and `config/default.toml`, **not measured on a BBB**; measure them once `build_hw_engine` runs (the per-point split: tune, settle, ADC, CPU idle).
 
 - The ADC path would be AIN0 through IIO (the only ADC the BBB has left; its read time is unmeasured, and there is no detector). On the EBAZ4205 the PL does the per-point work and the ADC is the AD9226.
 - An attenuator change is one I2C transaction of one or two bytes, about 0.3 ms at 100 kHz. It happens between sweeps (auto-ranging), not per point.

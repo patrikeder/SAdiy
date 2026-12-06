@@ -10,8 +10,9 @@ Written so that a later session (Sonnet) can maintain the RTL without the histor
 
 ## 1. Purpose and limits
 
-The Zynq PL takes over the per-point timing of a sweep: write the ADF4351, wait for lock, let the detector
-settle, sum N detector samples, store the sum. Python on the PS prepares everything and reads the results.
+The Zynq PL takes over the per-point timing of a sweep: write the ADF4351, wait for lock, let the signal
+settle, measure (with the AD9226: down-convert the IF and sum the power of N filter outputs, or take FFT bins), store
+the result. Python on the PS prepares everything and reads the results.
 
 State of this document: register map 2.5 (2026-12-06: the down-converter rounds half up instead of down, section 8d,
 floor; no register changes; **passed on the board the same day**), on top of 2.4 (the same day: FFT mode, section 8g; result memory 16384 words; **passed on the board the
@@ -346,7 +347,7 @@ stream -> x * cos, x * sin (NCO, 2048-entry sine table, phase starts at 0)      
   of every point, so `skip` must be at least 3 (the CIC needs 3 outputs to fill).
 - Fully pipelined, one sample per clock. Arithmetic is exactly `ifpath.if_power_ref` (Python): `tb_if` and the
   bring-up stage `if` compare result words bit for bit.
-- Not built: FFT, FIR shaping after the CIC (the CIC has a sinc^3 shape, not a flat RBW filter), log in the PL
+- Not built: FIR shaping after the CIC (the CIC has a sinc^3 shape, not a flat RBW filter), log in the PL
   (done in software), DC removal. The log and the calibration to dBm belong to software.
 
 ## 8d. ADC front end (`adc_fe`, register map 1.3)
@@ -643,6 +644,12 @@ RTL are checked against each other.
 - Register map 2.2 (2026-12-05, user's go for the integration, relayed by session L): the capture buffer (`CAP_*`,
   `FEATURES.capture`, 8e) and a sweep table of 8192 entries (`CAPS`; a 4001 point sweep without point groups needs
   5600 to 6800). The result memory stays at 4096 until a point stores several words.
+- Register map 2.3 (2026-12-05, step 5 of `vbw-plan.md`): four down-converter channels (`DDC`, `DDC_CH_STEP`,
+  `FEATURES` bit 2, 8f); result memory 8192. The IIR video filter of the plan was dropped and its code removed.
+- Register map 2.4 (2026-12-06, step 6): FFT mode up to 4096 points (`FFT`, `FFT_BINS`, `FEATURES` bit 3, 8g);
+  result memory 16384.
+- Register map 2.5 (2026-12-06, user request after the board's floor reading): the down-converter rounds half up at
+  the mixer product and the output shift (8d, "Floor"); no register changes.
 - Session R also owns the Vivado project for the engine (`rtl/fpga/`, user decision 2026-11-14). Session L's
   `rtl/vivado/` (Phase 1, `pins.toml`) is untouched and stays the master for pin locations.
 
