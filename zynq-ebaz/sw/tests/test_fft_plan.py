@@ -4,7 +4,7 @@ import math
 import numpy as np
 import pytest
 from sadiy_ebaz import dspref, ifpath
-from sadiy_ebaz.fft_plan import FftPlan, droop, full_scale_power, plan_fft
+from sadiy_ebaz.fft_plan import FftPlan, droop, full_scale_power, plan_fft, scallop_corrected
 from sadiy_ebaz.ifconst import FULL_SCALE_STREAM
 
 from sadiy.core.freqplan import build_sweep
@@ -103,3 +103,26 @@ def test_time_of_an_entry():
 def test_index_arrays_have_the_platforms_index_type():
     plan = plan_fft(sweep(100e6, 104e6, 401), IF_HZ, FS, W)
     assert {plan.entry_of.dtype, plan.start.dtype, plan.stop.dtype} == {np.dtype(np.intp)}      # 32 bit on the board
+
+
+@pytest.mark.parametrize("fraction", [0.0, 0.13, 0.25, 0.37, 0.5, 0.71, 0.9])
+@pytest.mark.parametrize("injection", ["high", "low"])
+def test_a_tone_between_two_bins_reads_its_level(fraction, injection):
+    points = sweep(100e6, 106e6, 241, injection)                           # 25 kHz steps
+    plan = plan_fft(points, IF_HZ, FS, W)
+    tone = points[plan.centres[0]].f_rf_hz + (20 + fraction) * plan.df_hz
+    r, frames = plan.r, 2
+    shift = max(0, ifpath.shift_for(r) - 1)
+    power = run_reference(plan, points, tone, FULL_SCALE_STREAM / 4, frames, shift)
+    levels = plan.levels(power, full_scale_power(r, shift, frames), FS_DBM)
+    assert levels.max() == pytest.approx(FS_DBM + 20 * math.log10(1 / 4), abs=0.05)
+    assert abs(points[int(levels.argmax())].f_rf_hz - tone) <= 1.5 * plan.df_hz
+
+
+def test_the_correction_raises_peaks_only_and_by_at_most_the_windows_loss():
+    p = np.array([[1.0, 4.0, 4.0, 0.5, 2.0, 0.0, 3.0], [0.0] * 7])
+    out = scallop_corrected(p)
+    loss = (np.sinc(0.5) / 0.75) ** 2                                      # 1.42 dB
+    assert out[0, 1] == pytest.approx(4.0 / loss) and out[0, 2] == pytest.approx(4.0 / loss)    # half a bin
+    assert out[0, 4] == pytest.approx(2.0 / (np.sinc(0.0)) ** 2)           # both neighbours below half: d = 0
+    assert out[0, [0, 3, 5, 6]].tolist() == [1.0, 0.5, 0.0, 3.0] and out[1].tolist() == [0.0] * 7

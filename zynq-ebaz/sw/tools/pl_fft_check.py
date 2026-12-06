@@ -9,7 +9,7 @@ steady signal of known frequency at the input:
 
 1. The level across the FFT window: sweeps of one LO setting, placed so that the signal lies at different distances
    from it, swept and FFT. The distances are whole FFT bins, so the signal sits the same way in its bin every time; the
-   last row puts it half a bin further, where the FFT reads up to 1.4 dB low.
+   last row puts it half a bin further, where the Hann window loses 1.42 dB that the software corrects.
 2. Whole sweeps, swept and FFT: time (of that the PL and the read back), unlocked and over-range points, the level at
    the signal, the noise floor (median), and points that read much higher with the FFT than swept ("spurs"; aliases of
    the shorter filter would show there).
