@@ -22,7 +22,21 @@ Worktree `/media/patrik/Workspaces/uC/SAdiy-rtl`, branch `rtl`. Newest entry fir
 
 ## State in one line
 
-**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped. Register map 2.3 (four parallel down-converter channels) runs on the board since the same day; map 2.4 (FFT mode) runs on the board since 2026-12-06; see `docs/vbw-tasks-R.md`.**
+**2026-12-05: the AD9226 sweep works on the board, now with the register map 2.1 bitstream (ADC pads). Point groups (VBW plan task R1 with L3) work on the board: 2.4 to 5.2 times faster sweeps, levels within 0.13 dB. Register map 2.2 (capture buffer, table 8192) runs on the board since the same day. R2 (IIR video filter) is dropped. Register map 2.3 (four parallel down-converter channels) runs on the board since the same day; map 2.4 (FFT mode) runs on the board since 2026-12-06; map 2.5 (the down-converter rounds half up) is not run on the board; see `docs/vbw-tasks-R.md`.**
+
+## 2026-12-06 Down-converter rounds half up, register map 2.5
+
+- The board's swept floor was 7 dB above the FFT's (L's measurement; the user asked for the cause, then for the fix).
+- Cause: the mixer product `>>> 15` and the output `>>> shift` rounded down, a DC offset behind the mixer that passes
+  the filter at every NCO frequency. `rtl-spec.md` 8d had noted the mixer part earlier ("not done").
+- Fix: `+ 2^14` with the product, `+ half` of an output step in the last comb stage; same latency. Reference and
+  vectors likewise; new test `sw/tests/contract/test_rounding.py`. Hard-coded DC results changed (16383 -> 16384).
+- For L: version 2.5 (software and bitstream together); I changed your `sw/tests/test_adc_fe_model.py` (version, DC
+  constant). Result words differ from 2.4 near the floor; signals well above it do not.
+- Full test passed (1190 and all testbenches); removing either rounding step fails `tb_if`, `tb_dsp_ifx`, `tb_dsp_ddc`.
+- Build with ADC pads: 8621 LUT (+10), 8630 FF (+54), 53.5 BRAM, 24 DSP, WNS +0.49 ns, WHS +0.026 ns, 0 critical
+  warnings; longest path unchanged in place (`FFT_BINS.n` to the sequencer state). `build/fpga_adc_map2.5_round/`,
+  bit.bin md5 `178e805e...`.
 
 ## 2026-12-06 R4: FFT mode, register map 2.4 (simulated and built)
 

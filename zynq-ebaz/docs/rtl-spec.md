@@ -13,7 +13,8 @@ Written so that a later session (Sonnet) can maintain the RTL without the histor
 The Zynq PL takes over the per-point timing of a sweep: write the ADF4351, wait for lock, let the detector
 settle, sum N detector samples, store the sum. Python on the PS prepares everything and reads the results.
 
-State of this document: register map 2.4 (2026-12-06: FFT mode, section 8g; result memory 16384 words; **passed on the board the
+State of this document: register map 2.5 (2026-12-06: the down-converter rounds half up instead of down, section 8d,
+floor; no register changes; **not run on the board**), on top of 2.4 (the same day: FFT mode, section 8g; result memory 16384 words; **passed on the board the
 same day**), on top of 2.3 (2026-12-05: parallel down-converter channels, section 8f; **passed on the board the
 same day**), 2.2 (the same day: capture buffer, section 8e; sweep table 8192
 entries) and 2.1 (the same day: `FEATURES`, point groups, section 6). The PE4302 is driven through a PCF8574 I2C port expander
@@ -325,9 +326,9 @@ state, so results repeat exactly and equal the Python reference; with 0 it free-
 Per measured point, in SAMPLE (this is one channel; section 8f for several):
 
 ```
-stream -> x * cos, x * sin (NCO, 2048-entry sine table, phase starts at 0)       >> 15
+stream -> x * cos, x * sin (NCO, 2048-entry sine table, phase starts at 0)       >> 15, half up (2.5)
        -> 3 integrators at the sample rate -> take every R-th -> 3 combs           (CIC, gain R^3, 64 bit)
-       -> >> IF_CIC.shift, saturate to 18 bit signed
+       -> >> IF_CIC.shift, half up (2.5), saturate to 18 bit signed
        -> I^2 + Q^2
        -> drop the first IF_CIC.skip outputs, sum the next N_AVG
        -> result word: bits 21:0 mantissa, 27:22 exponent (sum = mantissa << exponent, truncated),
@@ -414,11 +415,15 @@ Level in dBm at the module input = `10 log10(S / N_AVG / tone_power(32768, cic_r
 the power sum of the result word and 24 dBm for the module's listed 10 Vpp into 50 ohm (the 50 ohm is not verified).
 Over-range = result bit 30. The ADC clock is stopped by `close()` / `safe_state()`.
 
-**Floor (from the bit-exact reference):** the mixer takes `(x * c) >> 15`, which always rounds down. Its mean error is
-a constant at the CIC input, about -87 dBFS (-63 dBm at the module input), that no narrower filter removes. Rounding
-in `if_power` and in the reference would remove it (new bitstream; not done). With the 0.8 code rms noise measured on
-the module the reference reads about -58 dBm at `cic_r` 217; the board's null in `pl_bringup.py adc` (about -56 dBm at
-`cic_r` 64) agrees.
+**Floor of the filter's own arithmetic:** up to map 2.4 the mixer product (`>> 15`) and the output shift rounded down.
+That leaves a DC offset in I / Q behind the mixer, the same at every NCO frequency, which no narrower filter removes:
+about -61 dBm at the module input (-87 dBFS from the mixer, plus the output step) with an ADC that idles off mid scale.
+With `PlModel`, 1 count rms, offset 7.3 counts, 26 kHz: -60.8 dBm, against -68.8 without any reduction of the word
+length. The board's swept floor of -68.4 to -68.6 dBm at the analyzer input (2026-12-06, 8 dB chain gain) fits it; in
+FFT mode it was in the bins at the NCO frequency only. **Map 2.5 rounds half up in both places** (-68.1 dBm in the same
+model case; `sw/tests/contract/test_rounding.py`); built (8621 LUT, 8630 FF, WNS +0.49 ns, 24 DSP), not run on the
+board. Level figures measured before 2.5 near the
+floor include the offset.
 
 ## 8e. Capture buffer (`adc_capture`, register map 2.2)
 

@@ -59,6 +59,10 @@ module if_power_x (
   logic [49:0]        acc;
   logic [5:0]         exp;
   logic               norm;
+  logic signed [63:0] half;                     // half of one output step: the output shift rounds half up
+  // Both reductions of the word length round half up (map 2.5). Rounding down instead leaves a DC offset in I and Q
+  // after the mixer, which reads as a noise floor at every NCO frequency.
+  always_ff @(posedge clk) half <= $signed((64'd1 << shift) >> 1);       // 0 for shift 0; `shift` is static in a run
 
   function automatic logic fits18(input logic signed [63:0] v);
     return (v[63:17] == '0) || (v[63:17] == '1);
@@ -91,8 +95,8 @@ module if_power_x (
       end
       // products (the table answers one clock after the address)
       b_v <= a_v;
-      pi  <= x0 * cos;
-      pq  <= x0 * sin;
+      pi  <= x0 * cos + 32'sd16384;             // + half of the `>>> 15` below
+      pq  <= x0 * sin + 32'sd16384;
       // integrators: every stage adds the previous stage's old value
       dec <= 1'b0;
       if (b_v) begin
@@ -113,7 +117,7 @@ module if_power_x (
       v2 <= v1;
       if (v1)  begin ci2 <= ci1 - di2; di2 <= ci1; cq2 <= cq1 - dq2; dq2 <= cq1; end
       v3 <= v2;
-      if (v2)  begin ci3 <= ci2 - di3; di3 <= ci2; cq3 <= cq2 - dq3; dq3 <= cq2; end
+      if (v2)  begin ci3 <= ci2 - di3 + half; di3 <= ci2; cq3 <= cq2 - dq3 + half; dq3 <= cq2; end
       // shift, saturate to 18 bit
       v4 <= v3;
       shi <= ci3 >>> shift;

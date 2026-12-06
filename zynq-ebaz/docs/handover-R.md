@@ -18,11 +18,15 @@
   8611 LUT, 8576 FF, 53.5 of 60 BRAM tiles, 24 DSP. In `build/fpga/` of main since 2026-12-06 (user's word).
 - **Board result 2.4:** FFT within 0.21 dB of swept at five offsets in one LO setting, half a bin off -1.11 dB, sweeps
   2.0 to 2.5 times faster, 0 unlocked / over-range, swept mode as on 2.3. 2.3 files: `build/fpga_adc_map2.3_ddc4/`.
-- Seen by LINUX, not looked at here (a change is the user's call): at low noise (0.5 to 1 ADC count rms) the swept floor
-  reads 4 to 6 dB above the FFT on `PlModel`, 7 dB on the board; read as rounding in the swept path, stage not located.
+- **Register map 2.5 (2026-12-06, user: "make the fix"): the down-converter rounds half up** at the mixer product and
+  the output shift (`if_power_x`, `if_power`, `ifpath.iq_outputs`). Rounding down was a DC offset in I / Q and the
+  swept floor of -68.5 dBm at the analyzer input (`rtl-spec.md` 8d). No register changes. Not run on the board: expect
+  the swept floor to drop by about 7 dB, to about the FFT's.
+- Bitstream 2.5 with ADC pads: `build/fpga_adc_map2.5_round/` (rtl worktree), bit.bin md5 `178e805e...`; WNS +0.49 ns,
+  WHS +0.026 ns; 8621 LUT, 8630 FF, 53.5 BRAM tiles, 24 DSP. Not copied to main's `build/fpga/` (that is still 2.4).
 
 ## Next (start nothing without the user's word)
-- Nothing assigned.
+- Board test of 2.5: floor swept against FFT (`pl_fft_check.py`); signal levels as on 2.4.
 - Not tested on the board: over-range at the ADC pin (needs about 21 dB more level), the long sweep's reading at the
   100 MHz point, the open items of `docs/adc-module.md` section 5. Tracking generator: not designed.
 - Block RAM is at 89 %: anything that needs memory has to take it from the capture buffer or the result memory.

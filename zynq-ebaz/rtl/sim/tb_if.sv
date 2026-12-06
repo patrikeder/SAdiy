@@ -198,8 +198,8 @@ module tb_if;
     wait_done("ext IF sweep");
     wr(RESULT_ADDR, 0); rd(RESULT_DATA, d);
     if (!d[30]) fail("over-range of the stream not in result bit 30");
-    // DC 16384 * cos(0) = 16383 per sample, CIC gain 64, >> 5: I = 32766, Q = 0: power 32766^2 = 0x3FFE0004
-    if ((d & 32'h0FFF_FFFF) !== ((32'd8 << 22) | (32'h3FFE0004 >> 8))) fail($sformatf("ext IF result %08x", d));
+    // DC 16384 * cos(0) / 32768 = 16383.5, half up 16384 per sample, CIC gain 64, >> 5: I = 32768, Q = 0: power 2^30
+    if ((d & 32'h0FFF_FFFF) !== ((32'd9 << 22) | (32'h40000000 >> 9))) fail($sformatf("ext IF result %08x", d));
     // ---- ADC front end (map 1.3) as the stream: tie-off code = the constant of the det_ext test above
     wr(DET_CFG, D_MODE_IF);
     wr(FE_TIE, 32'h0000_0C00);                              // code 0xC00: (0xC00 - 0x800) << 4 = 16384
@@ -210,7 +210,7 @@ module tb_if;
     wait_done("FE tie-off IF sweep");
     wr(RESULT_ADDR, 0); rd(RESULT_DATA, d);
     if (d[30]) fail("FE tie-off: over-range without OTR");
-    if ((d & 32'h0FFF_FFFF) !== ((32'd8 << 22) | (32'h3FFE0004 >> 8))) fail($sformatf("FE tie-off IF result %08x", d));
+    if ((d & 32'h0FFF_FFFF) !== ((32'd9 << 22) | (32'h40000000 >> 9))) fail($sformatf("FE tie-off IF result %08x", d));
     wr(FE_TIE, 32'h0001_0C00);                              // OTR level high
     wr(CTRL, C_OWNER | C_START);
     wait_done("FE tie-off OTR");
