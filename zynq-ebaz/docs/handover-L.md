@@ -38,7 +38,8 @@ Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Rep
   RTL's map 2.6 (main 083ffce, one butterfly per clock, 4096: 0.25 instead of 0.98 ms compute) answers this; the
   software's time estimates follow it (`fft_plan.compute_cycles`). Board 2026-12-06: 3.0 ms per entry (2.5: 5.95),
   FFT 27.4 / 50.1 / 318.5 ms against swept 29.3 / 65.8 / 254.8; levels unchanged. Python (about 155 ms at 100 MHz /
-  4001) is now the largest part: profile on the board next.
+  4001) is now the largest part: profile on the board next. Handover for a separate optimisation session (Python,
+  native code only for a large measured gain): `handover-opt.md`.
   (4) Two unexplained responses at 4.4 kHz: 100.960 MHz -60 dBm, 102.690 MHz -48 dBm (100 MHz source at -10 dBm).
   User, GUI: image reject removes them (and one at 98 MHz); they are images of signals at about 119 to 126 MHz.
   This also confirms (1) on the board for the FFT mode.
