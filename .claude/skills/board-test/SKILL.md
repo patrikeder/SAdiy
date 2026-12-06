@@ -39,8 +39,8 @@ Facts for the evaluation:
   20 dB lower on point 44.
 - `VERSION` tells which bitstream runs: 0x00010000 first, 0x00010001 with the ADS1115 reader and CE,
   0x00010002 with generator and IF path, 0x00010003 with the ADC front end, 0x00020000 with the PE4302 on the PCF8574,
-  then 0x00020001 to 0x00020005 (point groups, capture, channels, FFT, rounding). The software needs exactly its own
-  version (now 0x00020005, `rtl-spec.md` section 11). A boot image contains the bitstream of its build day.
+  then 0x00020001 to 0x00020006 (point groups, capture, channels, FFT, rounding, faster FFT). The software needs exactly its own
+  version (now 0x00020006, `rtl-spec.md` section 11). A boot image contains the bitstream of its build day.
 
 A FAIL is a hardware finding or a wrong assumption of the script: find out which, do not relax the check.
 Write every session into `zynq-ebaz/docs/ebaz-pl-measurements.md` (date, setup, table measured against expected,
