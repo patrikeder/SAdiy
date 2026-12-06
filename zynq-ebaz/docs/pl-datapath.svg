@@ -1,0 +1,268 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1420 900" width="1420" height="900" role="img" aria-label="Block diagram: AD9226 samples go through adc_fe into the sample stream, which feeds adc_capture, the video sampler and the four-channel ddc_bank; channel 0 can run freely into fft_mode; the selected detector word is stored by sweep_seq into the result memory, which the ARM reads through axil_regs and AXI GP0.">
+<style>
+.ground{fill:#ffffff}
+text{font-family:'DejaVu Sans',Verdana,sans-serif}
+.b-src{fill:#ffffff;stroke:#18212c;stroke-width:1.3}
+.b-dsp{fill:#e2f0f4;stroke:#0a6c86;stroke-width:1.6}
+.b-dspi{fill:#ffffff;stroke:#0a6c86;stroke-width:1.1}
+.b-ext{fill:#eceff3;stroke:#5a6573;stroke-width:1.3}
+.b-off{fill:none;stroke:#5a6573;stroke-width:1.1;stroke-dasharray:5 4}
+.pl{fill:none;stroke:#5a6573;stroke-width:1.2;stroke-dasharray:9 6}
+.mux{fill:#ffffff;stroke:#18212c;stroke-width:1.3}
+.d{fill:none;stroke:#18212c;stroke-width:1.5}
+.c{fill:none;stroke:#a65a00;stroke-width:1.4;stroke-dasharray:6 4}
+.dot,.ah{fill:#18212c}.ahc{fill:#a65a00}
+.t{fill:#18212c;font-size:11px}
+.t.small{font-size:10px}
+.tt{fill:#18212c;font-size:12.5px;font-weight:bold}
+.tm{fill:#5a6573;font-size:10.5px}
+.tc{fill:#a65a00;font-size:10.5px}
+.tr{fill:#18212c;font-family:'DejaVu Sans Mono',monospace;font-size:10px}
+.tdsp{fill:#0a6c86;font-family:'DejaVu Sans Mono',monospace;font-size:9.5px}
+.mid{text-anchor:middle}.end{text-anchor:end}
+</style>
+<rect class="ground" x="0" y="0" width="1420" height="900"/>
+<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+  <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ahc" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+
+<!-- PL boundary -->
+<rect class="pl" x="165" y="30" width="1245" height="862" rx="6"/>
+<text class="tm" x="177" y="882">PL · xc7z010 · all logic on one 100 MHz clock (FCLK0)</text>
+
+<!-- AD9226 module (off chip) -->
+<rect class="b-ext" x="16" y="150" width="134" height="150" rx="4"/>
+<text class="tt mid" x="83" y="172">AD9226 module</text>
+<text class="tm mid" x="83" y="189">off chip</text>
+<text class="t mid" x="83" y="214">12 bit ADC</text>
+<text class="t mid" x="83" y="230">≤ 50 MS/s</text>
+<text class="t mid" x="83" y="254">offset binary</text>
+<text class="t mid" x="83" y="270">+ over-range</text>
+
+<!-- adc_clk back to the module -->
+<path class="d" d="M470 140 V62 H83 V150" marker-end="url(#a)"/>
+<text class="t" x="92" y="56">adc_clk = 100 MHz / FE_CFG.div (2 → 50 MHz)</text>
+<!-- pins in -->
+<path class="d" d="M150 240 H320" marker-end="url(#a)"/>
+<text class="t" x="190" y="233">D[11:0], OTR</text>
+
+<!-- adc_fe -->
+<rect class="b-src" x="180" y="80" width="340" height="250" rx="4"/>
+<text class="tt" x="192" y="100">adc_fe</text>
+<rect class="b-src" x="195" y="112" width="110" height="50" rx="3"/>
+<text class="t mid" x="250" y="132">traffic generator</text>
+<text class="tm mid" x="250" y="148">ramp · 1-hot · tone</text>
+<rect class="b-src" x="195" y="172" width="110" height="36" rx="3"/>
+<text class="t mid" x="250" y="194">tie-off code</text>
+<path class="d" d="M305 137 H320" marker-end="url(#a)"/>
+<path class="d" d="M305 190 H320" marker-end="url(#a)"/>
+<polygon class="mux" points="320,112 345,127 345,253 320,268"/>
+<text class="tm mid" x="333" y="285">FE_CFG.src</text>
+<path class="d" d="M345 190 H365" marker-end="url(#a)"/>
+
+<rect class="b-dsp" x="365" y="140" width="140" height="100" rx="3"/>
+<text class="tt mid" x="435" y="158">adc_ad9226</text>
+<text class="t mid" x="435" y="176">2 input registers</text>
+<text class="t small mid" x="435" y="192">sampled at FE_CFG.phase</text>
+<text class="tr mid" x="435" y="209">(code−2048) &lt;&lt; 4</text>
+<text class="t mid" x="435" y="226">16 b signed + ovr</text>
+
+<!-- sample_gen -->
+<rect class="b-src" x="380" y="345" width="140" height="56" rx="3"/>
+<text class="tt mid" x="450" y="365">sample_gen</text>
+<text class="t mid" x="450" y="381">pattern RAM 4096 × 16</text>
+<text class="tm mid" x="450" y="395">written via GEN_DATA</text>
+<path class="d" d="M520 373 H540 V270 H555" marker-end="url(#a)"/>
+
+<!-- stream select -->
+<path class="d" d="M505 190 H555" marker-end="url(#a)"/>
+<polygon class="mux" points="555,160 580,175 580,295 555,310"/>
+<text class="tm mid" x="567" y="152">stream</text>
+<text class="tm mid" x="567" y="326">DET_CFG</text>
+
+<!-- stream bus -->
+<path class="d" d="M580 235 H680" marker-end="url(#a)"/>
+<path class="d" d="M610 235 V475"/>
+<circle class="dot" cx="610" cy="235" r="3"/>
+<circle class="dot" cx="610" cy="432" r="3"/>
+<path class="d" d="M610 432 H640" marker-end="url(#a)"/>
+<path class="d" d="M610 475 H580" marker-end="url(#a)"/>
+<text class="tm mid" transform="translate(624 335) rotate(-90)">s_data 16 b · valid · ovr</text>
+
+<!-- adc_capture -->
+<rect class="b-dsp" x="400" y="450" width="180" height="52" rx="3"/>
+<text class="tt mid" x="490" y="470">adc_capture</text>
+<text class="t mid" x="490" y="488">16384 × 13 b (code + OTR)</text>
+<path class="d" d="M490 502 V560" marker-end="url(#a)"/>
+<text class="tr" x="498" y="536">CAP_DATA</text>
+
+<!-- det_sampler -->
+<rect class="b-src" x="640" y="410" width="220" height="45" rx="3"/>
+<text class="tt mid" x="750" y="428">det_sampler</text>
+<text class="t mid" x="750" y="445">video path (mode 0): Σ n_avg samples</text>
+<path class="d" d="M750 455 V490" marker-end="url(#a)"/>
+
+<!-- ddc_bank -->
+<rect class="b-dsp" x="640" y="130" width="420" height="260" rx="4"/>
+<text class="tt" x="652" y="148">ddc_bank</text>
+<text class="tdsp end" x="1048" y="148">K = 4 built · DDC.n_ch run</text>
+
+<rect class="b-dspi" x="655" y="160" width="390" height="112" rx="3"/>
+<text class="tt" x="665" y="177" style="font-size:11.5px">if_power_x · ch 0</text>
+<rect class="b-src" x="680" y="183" width="72" height="20" rx="2"/>
+<text class="tm mid" x="716" y="197">NCO + ROM</text>
+<path class="d" d="M716 203 V213" marker-end="url(#a)"/>
+<rect class="b-src" x="680" y="213" width="72" height="45" rx="2"/>
+<text class="t mid" x="716" y="231">mixer</text>
+<text class="tm mid" x="716" y="247">×cos ×sin</text>
+<rect class="b-src" x="764" y="213" width="62" height="45" rx="2"/>
+<text class="t mid" x="795" y="231">CIC ×3</text>
+<text class="tm mid" x="795" y="247">↓ R</text>
+<rect class="b-src" x="838" y="213" width="62" height="45" rx="2"/>
+<text class="t mid" x="869" y="231">&gt;&gt; shift</text>
+<text class="tm mid" x="869" y="247">sat 18 b</text>
+<rect class="b-src" x="912" y="213" width="50" height="45" rx="2"/>
+<text class="t mid" x="937" y="240">I²+Q²</text>
+<rect class="b-src" x="974" y="213" width="63" height="45" rx="2"/>
+<text class="t mid" x="1005" y="231">Σ n_avg</text>
+<text class="tm mid" x="1005" y="247">exp/mant</text>
+<path class="d" d="M752 235 H764" marker-end="url(#a)"/>
+<path class="d" d="M826 235 H838" marker-end="url(#a)"/>
+<path class="d" d="M900 235 H912" marker-end="url(#a)"/>
+<path class="d" d="M962 235 H974" marker-end="url(#a)"/>
+
+<rect class="b-dspi" x="655" y="285" width="390" height="20" rx="3"/>
+<text class="t" x="665" y="299">if_power_x · ch 1 · NCO = base + 1·ch_step</text>
+<rect class="b-dspi" x="655" y="310" width="390" height="20" rx="3"/>
+<text class="t" x="665" y="324">if_power_x · ch 2 · NCO = base + 2·ch_step</text>
+<rect class="b-dspi" x="655" y="335" width="390" height="20" rx="3"/>
+<text class="t" x="665" y="349">if_power_x · ch 3 · NCO = base + 3·ch_step</text>
+<text class="tm" x="655" y="377">out: word of channel rd_ch = det_idx (28 b + ovr)</text>
+<path class="d" d="M1000 390 V490" marker-end="url(#a)"/>
+
+<!-- I/Q tap from ch 0 to fft_mode -->
+<path class="d" d="M869 258 V278 H1080 V176 H1112" marker-end="url(#a)"/>
+<circle class="dot" cx="869" cy="258" r="2.6"/>
+
+<!-- fft_mode -->
+<rect class="b-dsp" x="1100" y="130" width="290" height="260" rx="4"/>
+<text class="tt" x="1112" y="148">fft_mode</text>
+<text class="tdsp end" x="1378" y="148">FFT.enable · ch 0 runs alone</text>
+<rect class="b-dspi" x="1112" y="158" width="266" height="36" rx="3"/>
+<text class="t mid" x="1245" y="173">iq of ch 0 (free run), I and Q swapped</text>
+<text class="tr mid" x="1245" y="187">frames of 2^logn · &lt;&lt; 4 → 24 b</text>
+<path class="d" d="M1245 194 V202" marker-end="url(#a)"/>
+
+<rect class="b-dspi" x="1112" y="202" width="266" height="118" rx="3"/>
+<text class="tt" x="1122" y="218" style="font-size:11.5px">fft_r2</text>
+<text class="tdsp end" x="1368" y="218">1 butterfly / clock (2.6)</text>
+<rect class="b-dsp" x="1122" y="226" width="118" height="34" rx="2"/>
+<text class="t mid" x="1181" y="240">tdp_ram bank 0</text>
+<text class="tm mid" x="1181" y="254">2048 × 48 · even</text>
+<rect class="b-dsp" x="1250" y="226" width="118" height="34" rx="2"/>
+<text class="t mid" x="1309" y="240">tdp_ram bank 1</text>
+<text class="tm mid" x="1309" y="254">2048 × 48 · odd</text>
+<rect class="b-dsp" x="1122" y="268" width="118" height="44" rx="2"/>
+<text class="t mid" x="1181" y="285">fft_twiddle_rom</text>
+<text class="tm mid" x="1181" y="300">2048 × (cos, −sin)</text>
+<rect class="b-src" x="1250" y="268" width="118" height="44" rx="2"/>
+<text class="t mid" x="1309" y="285">butterfly</text>
+<text class="tm mid" x="1309" y="300">5-stage pipeline</text>
+<path class="d" d="M1309 260 V268" marker-start="url(#a)" marker-end="url(#a)"/>
+<path class="d" d="M1236 260 L1254 268" marker-start="url(#a)" marker-end="url(#a)"/>
+<path class="d" d="M1240 290 H1250" marker-end="url(#a)"/>
+<path class="d" d="M1245 320 V328" marker-end="url(#a)"/>
+
+<rect class="b-dspi" x="1112" y="328" width="266" height="26" rx="3"/>
+<text class="t mid" x="1245" y="345">re²+im², Σ frames · sdp_ram 4096 × 56</text>
+<path class="d" d="M1245 354 V360" marker-end="url(#a)"/>
+<rect class="b-dspi" x="1112" y="360" width="266" height="24" rx="3"/>
+<text class="t mid" x="1245" y="376">bin window → {exp 6, mant 22}, 1 / clock</text>
+<path class="d" d="M1245 384 V490" marker-end="url(#a)"/>
+
+<!-- detector select -->
+<polygon class="mux" points="700,490 1300,490 1260,525 740,525"/>
+<text class="t mid" x="1000" y="512">det_sum select · FFT.enable, DET_CFG.mode</text>
+<path class="d" d="M1000 525 V570" marker-end="url(#a)"/>
+<text class="tm" x="1008" y="552">28 b word + ovr · word i in clock i of STORE</text>
+
+<!-- sweep_seq -->
+<rect class="b-src" x="860" y="570" width="380" height="120" rx="4"/>
+<text class="tt" x="872" y="590">sweep_seq · STORE</text>
+<text class="t" x="872" y="610">writes det_words words per measured entry</text>
+<text class="t" x="872" y="627">sets bit 31 = unlocked, bit 30 = over-range</text>
+<text class="t" x="872" y="644">raises det_run, steps det_idx, waits for det_done</text>
+<text class="t" x="872" y="661">LO word, PE4302 and flags from the sweep table</text>
+
+<!-- control from sweep_seq -->
+<path class="c" d="M1240 600 H1398 V115 H900"/>
+<path class="c" d="M1245 115 V128" marker-end="url(#ac)"/>
+<path class="c" d="M900 115 V128" marker-end="url(#ac)"/>
+<text class="tc mid" x="1070" y="108">det_run · det_idx · first  (sweep_seq → ddc_bank, fft_mode, det_sampler)</text>
+
+<!-- result memory -->
+<rect class="b-src" x="600" y="592" width="210" height="70" rx="3"/>
+<text class="tt mid" x="705" y="611">result memory</text>
+<text class="t mid" x="705" y="628">sdp_ram 16384 × 32</text>
+<text class="tr mid" x="705" y="646">{unl, ovr, 00, exp6, mant22}</text>
+<path class="d" d="M860 627 H810" marker-end="url(#a)"/>
+<text class="tm mid" x="835" y="620">write</text>
+<path class="d" d="M600 627 H560" marker-end="url(#a)"/>
+<text class="tm mid" x="580" y="620">read</text>
+
+<!-- sweep table -->
+<rect class="b-src" x="600" y="700" width="210" height="50" rx="3"/>
+<text class="tt mid" x="705" y="720">sweep table</text>
+<text class="t mid" x="705" y="737">sdp_ram 8192 × 44</text>
+<path class="d" d="M560 725 H600" marker-end="url(#a)"/>
+<path class="d" d="M810 725 H900 V690" marker-end="url(#a)"/>
+<text class="tm mid" x="855" y="718">entries</text>
+
+<!-- axil_regs -->
+<rect class="b-src" x="330" y="560" width="230" height="210" rx="4"/>
+<text class="tt" x="342" y="580">axil_regs</text>
+<text class="tm end" x="548" y="580">generated</text>
+<text class="tr" x="342" y="602">RESULT_ADDR</text>
+<text class="tr" x="342" y="617">RESULT_DATA (auto-incr.)</text>
+<text class="tr" x="342" y="636">CAP_ADDR / CAP_DATA</text>
+<text class="tr" x="342" y="655">TABLE_ADDR / TABLE_W0, W1</text>
+<text class="tr" x="342" y="674">IF_NCO IF_CIC DDC N_AVG</text>
+<text class="tr" x="342" y="690">FFT FFT_BINS DET_CFG FE_CFG</text>
+<text class="tr" x="342" y="709">CTRL STATUS POINT_COUNT</text>
+<text class="tm" x="342" y="732">settings go to every module</text>
+<text class="tm" x="342" y="747">above (not drawn)</text>
+
+<!-- AXI protocol converter -->
+<rect class="b-src" x="185" y="630" width="120" height="70" rx="3"/>
+<text class="tt mid" x="245" y="650">axi_pc_0</text>
+<text class="t mid" x="245" y="667">AXI3 → AXI4-Lite</text>
+<text class="tm mid" x="245" y="683">block design</text>
+<path class="d" d="M330 665 H305" marker-start="url(#a)" marker-end="url(#a)"/>
+<path class="d" d="M185 665 H150" marker-start="url(#a)" marker-end="url(#a)"/>
+<text class="tm mid" x="167" y="653">GP0</text>
+
+<!-- PS -->
+<rect class="b-ext" x="16" y="580" width="134" height="170" rx="4"/>
+<text class="tt mid" x="83" y="600">PS7 · ARM A9</text>
+<text class="tr mid" x="83" y="621">M_AXI_GP0</text>
+<text class="tr mid" x="83" y="637">0x43C0_0000</text>
+<text class="t mid" x="83" y="658">Linux /dev/mem</text>
+<text class="t mid" x="83" y="676">sadiy_ebaz</text>
+<text class="t mid" x="83" y="692">reg_offload</text>
+<text class="tm mid" x="83" y="714">≈ 1.9 µs per word</text>
+<text class="tm mid" x="83" y="729">(board, map 2.5)</text>
+
+<!-- not in the bitstream -->
+<rect class="b-off" x="600" y="790" width="640" height="70" rx="4"/>
+<text class="tt" x="612" y="810" style="font-size:11.5px">In rtl/dsp/ but not in the bitstream</text>
+<text class="t" x="612" y="829">fir_mac (complex FIR, RBW shaping) · iq_power (re²+im² as exp/mant) · adc_spi_sar (SPI SAR ADC)</text>
+<text class="tm" x="612" y="847">rtl/src/if_power: the one-channel original, kept as the reference that tb_dsp_ifx runs beside if_power_x</text>
+
+<!-- legend -->
+<rect class="b-dsp" x="185" y="785" width="26" height="14" rx="2"/><text class="t" x="219" y="796">module from rtl/dsp/</text>
+<rect class="b-src" x="185" y="808" width="26" height="14" rx="2"/><text class="t" x="219" y="819">module from rtl/src/, block design</text>
+<rect class="b-ext" x="185" y="831" width="26" height="14" rx="2"/><text class="t" x="219" y="842">outside the PL</text>
+<path class="d" d="M430 792 H460"/><text class="t" x="468" y="796">data</text>
+<path class="c" d="M430 815 H460"/><text class="t" x="468" y="819">sequencer control</text>
+</svg>
