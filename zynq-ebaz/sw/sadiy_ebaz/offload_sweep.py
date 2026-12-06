@@ -334,7 +334,8 @@ class IfSweep(OffloadSweep):
 
     def _use_r(self, r: int) -> None:
         # one bit less shift than `shift_for`: a full-scale tone then uses half of the 18 bit instead of a quarter,
-        # which moves the truncation floor 6 dB down
+        # which keeps the rounding of the result 6 dB further below the signal (before map 2.5 the down-converter
+        # truncated, and that set the swept floor at low noise)
         self.cic_r = r
         self.shift = max(0, ifpath.shift_for(r) - 1)
         self.width_hz = CIC3_WIDTH * self.fs_hz / r
