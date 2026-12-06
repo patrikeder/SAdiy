@@ -13,8 +13,8 @@ Written so that a later session (Sonnet) can maintain the RTL without the histor
 The Zynq PL takes over the per-point timing of a sweep: write the ADF4351, wait for lock, let the detector
 settle, sum N detector samples, store the sum. Python on the PS prepares everything and reads the results.
 
-State of this document: register map 2.4 (2026-12-06: FFT mode, section 8g; result memory 16384 words; **simulated and built,
-not run on the board**), on top of 2.3 (2026-12-05: parallel down-converter channels, section 8f; **passed on the board the
+State of this document: register map 2.4 (2026-12-06: FFT mode, section 8g; result memory 16384 words; **passed on the board the
+same day**), on top of 2.3 (2026-12-05: parallel down-converter channels, section 8f; **passed on the board the
 same day**), 2.2 (the same day: capture buffer, section 8e; sweep table 8192
 entries) and 2.1 (the same day: `FEATURES`, point groups, section 6). The PE4302 is driven through a PCF8574 I2C port expander
 (section 9; user decision 2026-11-25: no direct GPIO to the PE4302, no ADS1115). The detector samples come from the
