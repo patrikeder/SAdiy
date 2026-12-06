@@ -56,9 +56,8 @@ Update this section at the end of every session. Details live in the README stat
   own RBW setting (2.4, off by default); rounding in the down-converter, which lowered the swept floor by about 8 dB (2.5).
   The IIR video filter was dropped. Python takes about 10 us per point.
 - **Open:** images show at the wrong frequency with several points per LO setting and in FFT mode (`image_reject` removes
-  them on the model, not tried on the board); the FFT's correction between two bins is not tried on the board; the GUI
-  buttons that start / stop the sweep on the board over ssh are not tried on the board. Idea noted, not started: a
-  tracking generator (`hw/todo-parts.md` item 11).
+  them on the model, not tried on the board); the GUI buttons that start / stop the sweep on the board over ssh are not
+  tried on the board. Idea noted, not started: a tracking generator (`hw/todo-parts.md` item 11).
 - **Two worktrees** next to the main checkout (`../SAdiy-linux`, `../SAdiy-rtl`); a new machine needs both. The PetaLinux project (`/media/patrik/Workspaces/HW/ZYNQLinux/ebaz4205_sadiy/`) is not in git, only its mirrored files (`zynq-ebaz/sw/deploy/petalinux/`).
 - **Open on the bench:** level flatness over frequency (measure without T pieces); PE4302 steps; over-range, wide spans, auto-range. **Check:** the supply of the PE4302 (3.3 V; 4.0 V absolute maximum) and of the changed I2C adapter, which is not recorded.
 - **BBB:** bench mode only, tested on the fake backend; `build_hw_engine` is not written. ADF4351 registers `R0..R5` are not checked against ADI's evaluation software.
