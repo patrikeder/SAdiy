@@ -10,6 +10,17 @@ The `adc` stage and the `PIN_STATE.pe_*` readings below belong to maps 1.1 to 1.
 The 2026-11-23 entry is map 1.3 (`VERSION` 0x00010003, stage `fe`). Everything below the 2026-11-16 entry was measured with register map 1.0. The 2026-11-16 entry is map 1.2
 (`VERSION` 0x00010002): `lock`, `adc` and `if` have run; `owner`, `ce` and `ctrl` have not been repeated on map 1.2.
 
+## 2026-12-06 FFT level between bins corrected
+
+Setup: user run, main 330e819 (map 2.5), 100 MHz source, `pl_fft_check.py --mhz 100 --rbw-khz 4.4` (FFT 4096).
+
+- One LO setting, FFT minus swept: +0.10, +0.00, +0.05, +0.14, +0.01 dB at the five offsets, +0.02 dB half a bin
+  further (before the correction: -1.03 to -1.18 and +0.01). Whole sweeps: FFT -10.06 to -10.08 dBm, swept -10.13 to
+  -10.15 (before: FFT 0.1 to 1.0 dB low).
+- Floor -81.8 to -82.9 dBm (before -82.5 to -83.5: about +0.7 dB, the model said +0.6).
+- Time 47.0 / 89.8 / 665 ms (before 43.7 / 84.4 / 615): the correction costs 3 to 50 ms of Python per sweep.
+- The two unexplained responses are still there: 100.960 MHz -60.4 dBm, 102.690 MHz -47.6 dBm.
+
 ## 2026-12-06 Map 2.5 (rounding) and the FFT resolution bandwidth setting
 
 Setup: user run, main 328b8d2 (map 2.5 bitstream md5 `178e805e...`), 100 MHz source, 0 dB, 4 averages / frames,
