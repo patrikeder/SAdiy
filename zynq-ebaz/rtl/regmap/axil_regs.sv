@@ -544,7 +544,7 @@ module axil_regs (
         rd_mux[31:0] = 32'h53410001;
       end
       10'h001: begin  // VERSION
-        rd_mux[31:0] = 32'h20004;
+        rd_mux[31:0] = 32'h20005;
       end
       10'h002: begin  // CTRL
         rd_mux[3] = ctrl_irq_en;

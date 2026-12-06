@@ -47,7 +47,7 @@ class Rig:
 
 def test_reset_values_and_version():
     rig = Rig()
-    assert rig.rd("VERSION") == 0x00020004
+    assert rig.rd("VERSION") == 0x00020005
     assert rig.rd("FE_CFG") == 0x0001_0200                     # div 2 = 50 MS/s, phase 1, everything else off
     assert rig.rd("FE_TIE") == 0x0000_0800
     assert rig.rd("FE_TG_INC") == TONE_INC
@@ -70,7 +70,7 @@ def test_tie_off_is_a_constant_stream_and_the_result_is_bit_exact():
     want, ovr = if_power_ref([16384], 0, 4, 5, 4, 1)
     assert not ovr
     assert word & 0x0FFF_FFFF == want and not word >> 30 & 1
-    assert word & 0x0FFF_FFFF == (8 << 22) | (0x3FFE0004 >> 8)      # the constant tb_if.sv checks
+    assert word & 0x0FFF_FFFF == (9 << 22) | (0x40000000 >> 9)      # the constant tb_if.sv checks
 
 
 def test_tie_off_otr_marks_the_result():
@@ -88,7 +88,7 @@ def test_the_front_end_is_only_the_stream_when_enabled():
     off = rig.if_point()
     rig.fe(enable=1, src=0)
     on = rig.if_point()
-    assert off != on and on & 0x0FFF_FFFF == (8 << 22) | (0x3FFE0004 >> 8)
+    assert off != on and on & 0x0FFF_FFFF == (9 << 22) | (0x40000000 >> 9)
 
 
 def test_traffic_generator_tone_gives_the_level_of_the_testbench():
@@ -124,9 +124,9 @@ def test_pins_default_to_nothing_wired_and_follow_a_module_model():
     rig.fe(src=2)
     assert rig.if_point() & 0x0FFF_FFFF == if_power_ref([0], 0, 4, 5, 4, 1)[0]       # tied to mid scale = 0
     rig.model.fe_pins = lambda n: (0xC00, False)
-    assert rig.if_point() & 0x0FFF_FFFF == (8 << 22) | (0x3FFE0004 >> 8)
+    assert rig.if_point() & 0x0FFF_FFFF == (9 << 22) | (0x40000000 >> 9)
     rig.fe(src=3)                                              # 3 is the same as 2
-    assert rig.if_point() & 0x0FFF_FFFF == (8 << 22) | (0x3FFE0004 >> 8)
+    assert rig.if_point() & 0x0FFF_FFFF == (9 << 22) | (0x40000000 >> 9)
 
 
 def test_generator_stream_of_the_sample_generator_has_priority():

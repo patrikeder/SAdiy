@@ -4,7 +4,7 @@ generated from regmap.toml by gen_regs.py, do not edit.
 """
 
 ADDR_WIDTH = 12
-MAP_VERSION = 0x00020004
+MAP_VERSION = 0x00020005
 ID_MAGIC = 0x53410001
 
 
@@ -28,7 +28,7 @@ ID_MAGIC_WIDTH = 32
 ID_MAGIC_MASK = 0xFFFFFFFF
 
 VERSION = 0x004
-VERSION_RESET = 0x00020004
+VERSION_RESET = 0x00020005
 VERSION_VERSION_LSB = 0
 VERSION_VERSION_WIDTH = 32
 VERSION_VERSION_MASK = 0xFFFFFFFF
@@ -541,7 +541,7 @@ REGISTERS = {
         "offset": 0x004,
         "ext": False,
         "fields": {
-            "version": {"lsb": 0, "width": 32, "access": "const", "reset": 0x00020004},
+            "version": {"lsb": 0, "width": 32, "access": "const", "reset": 0x00020005},
         },
     },
     "CTRL": {

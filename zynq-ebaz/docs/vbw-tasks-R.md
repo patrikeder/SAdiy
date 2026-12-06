@@ -82,6 +82,10 @@ States: open / in work / done / blocked.
   times faster; 0 unlocked, 0 over-range; swept mode on the 2.4 bitstream as on 2.3.
 
 ## Questions / notes for L
+- 2026-12-06, **register map 2.5**: no register changes; the down-converter rounds half up (`rtl-spec.md` 8d), so the
+  swept floor on `PlModel` and on the board drops. Changed by R in your file: `sw/tests/test_adc_fe_model.py` (version,
+  DC constant). The comment about the "truncation floor" at `IfSweep._use_r` is yours. Software and bitstream must
+  both be 2.5.
 - 2026-12-06, **register map 2.4** (`rtl-spec.md` 8g): `FFT` 0x0E8, `FFT_BINS` 0x0EC, `FEATURES` bit 3,
   `CAPS.result_aw` 14; words in ascending IF frequency; one of your tests
   (`test_ramp_test.py::test_main_fill_uses_the_whole_memory`) expects `--fill` to reach the result memory, but the table

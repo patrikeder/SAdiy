@@ -8,7 +8,8 @@ at any rate up to one sample per fabric clock. Converters:
     ADS1115, 16 bit two's complement: data = code
 
 `if_power_ref` is the arithmetic of `rtl/src/if_power.sv`, integer for integer: NCO (11-bit sine table), mixer,
-3-stage CIC decimator by R, shift and saturation to 18 bit, I^2 + Q^2, sum over n_avg outputs, 22-bit mantissa /
+3-stage CIC decimator by R, shift and saturation to 18 bit (the mixer product and the shift round half up since
+register map 2.5), I^2 + Q^2, sum over n_avg outputs, 22-bit mantissa /
 6-bit exponent. The testbench `tb_if` and the bring-up script compare the hardware against it.
 """
 from __future__ import annotations
@@ -58,6 +59,7 @@ def iq_outputs(pattern: Sequence[int], nco_inc: int, r: int, shift: int,
     cyclically from index 0, the NCO starts at phase 0 and the filter is cleared."""
     r = max(1, r)
     n = len(pattern)
+    half = (1 << shift) >> 1
     i1 = i2 = i3 = q1 = q2 = q3 = 0
     di = [0, 0, 0]
     dq = [0, 0, 0]
@@ -68,7 +70,7 @@ def iq_outputs(pattern: Sequence[int], nco_inc: int, r: int, shift: int,
         a = (ph >> (32 - ROM_BITS)) & (ROM_SIZE - 1)
         s, c = _ROM[a], _ROM[(a + ROM_SIZE // 4) & (ROM_SIZE - 1)]
         ph = (ph + nco_inc) & 0xFFFF_FFFF
-        mi, mq = (x * c) >> 15, (x * s) >> 15
+        mi, mq = (x * c + (1 << 14)) >> 15, (x * s + (1 << 14)) >> 15              # round half up
         i3, i2, i1 = (i3 + i2) & MASK64, (i2 + i1) & MASK64, (i1 + mi) & MASK64     # each stage adds the old value
         q3, q2, q1 = (q3 + q2) & MASK64, (q2 + q1) & MASK64, (q1 + mq) & MASK64
         k += 1
@@ -78,7 +80,7 @@ def iq_outputs(pattern: Sequence[int], nco_inc: int, r: int, shift: int,
         for v, d in ((i3, di), (q3, dq)):
             for j in range(3):
                 v, d[j] = (v - d[j]) & MASK64, v
-            v = _s64(v) >> shift
+            v = _s64(v + half) >> shift                                 # round half up
             if v > Y_MAX or v < -Y_MAX - 1:
                 sat = True
                 v = Y_MAX if v > 0 else -Y_MAX - 1

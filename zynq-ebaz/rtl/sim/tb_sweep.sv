@@ -171,7 +171,7 @@ module tb_sweep;
 
     // 1. identity, reset state: PS owns the pins, the engine's I2C lines released
     expect_reg(ID, 32'h53410001, "ID");
-    expect_reg(VERSION, 32'h00020004, "VERSION");
+    expect_reg(VERSION, 32'h00020005, "VERSION");
     expect_reg(CAPS, {16'd100, 8'd14, 8'd13}, "CAPS");
     expect_reg(PE4302, 32'h0000013F, "PE4302 reset");
     if (pe_o !== 6'h3F || i2c_scl_t !== 1 || i2c_sda_t !== 1 || adf_le !== 1 || adf_clk !== 0) fail("pins after reset");
