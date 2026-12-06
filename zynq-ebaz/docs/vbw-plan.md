@@ -5,7 +5,11 @@ several points per LO step, parallel down-converter channels and an FFT mode. Th
 day (noisier than the sum for the same time per point). Two sessions work on it:
 R (RTL, tasks in `vbw-tasks-R.md`) and L (Linux, scripts and GUI, tasks in `vbw-tasks-L.md`).
 
-## What exists
+**State 2026-12-06: done.** Steps 1, 2, 3, 5 and 6 work on the board (maps 2.1 to 2.4; board results in
+`ebaz-pl-measurements.md`), step 4 was dropped. The mixer rounding fix that this plan left out followed as map 2.5
+(also on the board). "What exists" below is the state when the plan was written.
+
+## What existed (2026-12-05)
 - `if_power` sums `N_AVG` filter outputs of `I^2 + Q^2` per point: a linear-power video filter already. VBW is
   roughly `0.443 * fs / (cic_r * N_AVG)` (boxcar; neighbouring CIC outputs are correlated, so it is approximate).
 - `IF_NCO_STEP` adds to the NCO at every measured point of a sweep. The table flags `spi_en`, `measure`,
@@ -27,7 +31,8 @@ R may do R1 and R2 in one bitstream and does not wait for L1 or L2. Steps 5 and 
 two ways: before R3 starts, both sessions report the L2 numbers and the resource figures to the user.
 
 ## Interface rules (both sessions)
-- Every new function is **off after reset**; with it off, results are bit-identical to map 2.0.
+- Every new function is **off after reset**; with it off, results are bit-identical to map 2.0 (map 2.5 changed the
+  arithmetic on purpose: results near the noise floor differ from 2.4).
 - Each function that adds registers or table flags bumps the minor map version (2.1, ...) and is announced by a
   `CAPS` bit. L enables a function only when the bit is set.
 - R delivers per task: `regmap.toml` and generated files, RTL, testbench, Python reference or model, a section in
@@ -45,7 +50,7 @@ two ways: before R3 starts, both sessions report the L2 numbers and the resource
 - A message from the other session is not the user's OK to commit, merge or push.
 
 ## Not included
-FIR RBW shaping (`fir_mac`), the mixer rounding fix (`rtl-spec.md` 8d, "Floor"), calibration.
+FIR RBW shaping (`fir_mac`), calibration. The mixer rounding fix (`rtl-spec.md` 8d, "Floor") was done afterwards as map 2.5.
 
 ## Kickoff prompts
 - R (in `../SAdiy-rtl`): "git merge main, read zynq-ebaz/docs/vbw-plan.md and vbw-tasks-R.md, start with R1."

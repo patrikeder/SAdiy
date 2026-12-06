@@ -1,8 +1,8 @@
 # AD9226 module and the IF filter in front of it
 
-State 2026-12-05: the module is wired to DATA2 and **the sweep with it works on the board** (a 100 MHz signal; the chain
-now has one 30 MHz low-pass and fixed attenuators; `chain_gain_db` = +8 dB measured at 100 MHz only). Board results:
-`../log_rtl.md` and `STATUS-linux.md`; open points in section 5. User decision: the IF digitizer is the AD9226 module
+State 2026-12-06: the module is wired to DATA2 and **the sweep with it works on the board** (register map 2.5; the chain
+has one 30 MHz low-pass and fixed attenuators; `chain_gain_db` = +8 dB measured at 100 MHz only). Board results:
+`ebaz-pl-measurements.md`; open points in section 5. User decision: the IF digitizer is the AD9226 module
 below; the log detector (AD8310 / AD8318) is not bought. The module's data in section 1 come from the seller's listing
 (images in `adc-module/`, the listing text could not be fetched automatically). Items marked **check** still need
 measuring; sections 2, 3 and 3a are the plan as it was made, not the chain as built.
@@ -38,6 +38,8 @@ user's original `docs/ADC_param.png` is an AVIF file with a .png name and does n
 - Quantization noise (70 dB SNR over fs/2 = 25 MHz at 50 MS/s) is about -90 dBm in 1 kHz at the module input, so
   about -115 dBm at the RF input; the chain's noise figure (about -104 dBm with 10 dB NF) will dominate. Measure it.
 - Over-range: OTR goes into the result word (bit 30) as for the existing IF path.
+- **Measured** (2026-12-06, map 2.5, `ebaz-pl-measurements.md`): noise floor about -76.5 dBm at the RF input at 26 kHz RBW
+  (swept), about -83 dBm at 4.4 kHz (FFT mode); a 100 MHz signal of -10.1 dBm reads within about 0.2 dB swept and FFT.
 
 ## 3. Sample rate and the anti-alias filter
 
@@ -167,6 +169,9 @@ build, clock, capture and data lines (`pl_bringup.py adc`, 11 / 11; every code p
    "DRVDD = 3.3 V to check"; this file has the newer facts.
 
 ## 6. What is built (register map 1.3, 2026-11-23)
+
+The front end as first built. What came after it (down-conversion channels, capture buffer, FFT mode, rounding):
+`rtl-spec.md` sections 8c to 8g.
 
 The engine has an ADC front end (`rtl/src/adc_fe.sv`, `rtl-spec.md` section 8d, registers `FE_CFG`, `FE_TIE`,
 `FE_TG_INC`, `FE_STAT`; `VERSION` >= 0x00010003 tells software it exists). It runs without the module and without

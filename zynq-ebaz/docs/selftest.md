@@ -29,7 +29,7 @@ again at the next sweep. Tests that would take longer than 30 s are refused. GUI
 | `DET_TEST.base` | 10000 by default, written again before every sweep (+1 per sweep, idle only). One poison sweep with `base ^ 0x5555` comes first. `--wrap` adds a second run with N_AVG 1, base 0xFFF0 for the 16-bit wrap |
 | `T_MIN_US` / `T_SETTLE_US` | set to 20 / 20 for the test (`--t-min`, `--t-settle`) so that the time floor can detect waits that are not applied; all registers the test writes (N_AVG, DET_CFG, DET_TEST, T_*, ADF_PINS, PE4302) are restored at the end |
 | N_AVG | 4 by default (1..4095 valid; 0 counts as 1) |
-| Points | 401 by default: at least 257 so the 8-bit index wraps. `--fill` uses all 4096 (table and result memory exactly full, about 181 ms per sweep at 20/20/4): covers the 12-bit addressing |
+| Points | 401 by default: at least 257 so the 8-bit index wraps. `--fill` uses as many points as the table and the result memory both hold: 8192 since map 2.2 (the table is the limit; the result memory holds 16384 since 2.4), so it covers the table's 13-bit addressing and half the result memory. With 4096 (maps 1.x to 2.1) a sweep took about 181 ms at 20/20/4 |
 | Pins | `pin_owner = 1` is required for `start`. Taking the pins sends `PE4302.manual` = the levels the engine sent last (`ATT_STAT.levels`, register map 2.0: the PE4302 is on the PCF8574) and the test writes `ADF_PINS.ce` = the CE level of the pad before taking them (only when the engine does not own the pins yet: an owning engine drives `ADF_PINS.ce` already, and a write with a different pad level would flip the pin), so nothing changes; gives them back at the end and `soft_reset`s |
 | sweepd | must not run (`selftest.sh` checks) |
 

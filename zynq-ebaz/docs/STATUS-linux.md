@@ -1,5 +1,8 @@
 # STATUS (session L, Linux) - 2026-11-14
 
+> **State 2026-12-06:** the updates below end on 2026-12-05. The later work (VBW plan, register maps 2.1 to 2.5, all on
+> the board) is in `handover-L.md`, `vbw-tasks-L.md` and the board results in `ebaz-pl-measurements.md`.
+
 ## Update 2026-12-05: the AD9226 sweep works on the board (newest)
 - User bench: swept a 100 MHz signal, "It works". Trace `trace-20261205-000839_100M.csv` (main checkout, not in git; 98..102 MHz, 736 points, 5.4 kHz step, att 0 dB): peak -4.4 dBm at 99.997 MHz (-20 dB points centred on 100.000 MHz), -3 dB width 22..27 kHz (CIC R 1000 gives 26 kHz), floor median -60.6 dBm (model -61), about 56 dB below the peak.
 - Level (user, same day): `chain_gain_db` = +8.0 in `config/default.toml`. SI5351 through a 10 dB pad; scope (1 MΩ, 50 Ω terminator at a T, 50 cm from the pad's T) -14 dBV, GUI -2.3 dBm with gain 0. Direct reading gives +8.7 dB; the ~15 pF of the scope input makes it read about 1..1.6 dB low (estimate), hence 7..8. A reading without terminator is not usable (open line near a quarter wave). With the new value on the board the same setup shows -10.3 dBm (as expected; this checks that the setting is applied, not its accuracy).

@@ -44,14 +44,21 @@ No `.claude/settings.json` is committed. If the same prompts should be skipped o
 }
 ```
 
-## State at last handoff (2026-12-05)
+## State at last handoff (2026-12-06)
 
 Update this section at the end of every session. Details live in the README status table, `CLAUDE.md` ("Not done yet") and `zynq-ebaz/docs/STATUS-linux.md`, so this is only the pointer.
 
 - **Tests:** 1221 passed on 2026-12-06 (Linux, `QT_QPA_PLATFORM=offscreen`); `tools/gen_diagrams.py` output current. `zynq-ebaz/docs/pinmap.md` needs Vivado's package table and can only be checked on the RTL machine.
 - **Main board:** EBAZ4205; the BBB is only a backup. **The sweep works on the board** (user, 2026-12-05): real RF through the AD9226, GUI over the network, attenuator, bench mode.
-- **Chain:** fixed attenuator -> PE4302 -> 30 dB amp -> AD831 -> one 30 MHz low-pass -> fixed attenuator -> AD9226. It has run with the register map 2.1 bitstream with ADC pads; the level has not been compared with 2.0. Main's `build/fpga/` (not in git) holds the 2.3 build (4 channels, bit.bin md5 `a3374007...`), which works on the board; the older 2.2 build is in `../SAdiy-rtl/zynq-ebaz/build/fpga_adc_map2.2/`.
-- **Work in progress:** VBW and sweep speed-up (`zynq-ebaz/docs/vbw-plan.md`). L1 (VBW setting) is done and works on the board. R1 (several points per LO step, map 2.1) is merged; L3 (the planner that uses it, on by default) is done and works on the board; L2 (time per point) is measured: fixed waits dominate ungrouped sweeps, the defaults are now 100 / 50 us and work on the board (`zynq-ebaz/docs/ebaz-pl-measurements.md`); the IIR filter (R2 / L4) is dropped; standalone modules for R2..R4 exist, not integrated (`zynq-ebaz/docs/dsp-modules.md`). Integration goes one step per board test: the raw ADC capture and the larger table (map 2.2) are done; step 5, parallel down-converters (R3 / L5, user 2026-12-05), is done and works on the board (map 2.3); Python time per point was then the largest part of a grouped sweep; the per-point loops are now array operations (on the board: about 10 us per point, before 73 to 85). The GUI buttons that start / stop the sweep on the board over ssh are written, not tried on the board. Idea noted, not started: a tracking generator (`hw/todo-parts.md` item 11).
+- **Chain:** fixed attenuator -> PE4302 -> 30 dB amp -> AD831 -> one 30 MHz low-pass -> fixed attenuator -> AD9226. Register map 2.5 runs on the board. Main's `build/fpga/` (not in git) holds the 2.5 build (bit.bin md5 `178e805e...`); older builds are in `../SAdiy-rtl/zynq-ebaz/build/fpga_adc_map2.*/`. A new machine has no bitstream until it is built again (`zynq-ebaz/rtl/scripts/build_bit.sh` with `SADIY_ADC_PADS=1`) or copied.
+- **Done (VBW plan, `zynq-ebaz/docs/vbw-plan.md`), all on the board:** VBW setting; several points per LO setting (map 2.1,
+  on by default); raw ADC capture and a table of 8192 (2.2); four parallel down-converter channels (2.3); FFT mode with its
+  own RBW setting (2.4, off by default); rounding in the down-converter, which lowered the swept floor by about 8 dB (2.5).
+  The IIR video filter was dropped. Python takes about 10 us per point.
+- **Open:** images show at the wrong frequency with several points per LO setting and in FFT mode (`image_reject` removes
+  them on the model, not tried on the board); the FFT's correction between two bins is not tried on the board; the GUI
+  buttons that start / stop the sweep on the board over ssh are not tried on the board. Idea noted, not started: a
+  tracking generator (`hw/todo-parts.md` item 11).
 - **Two worktrees** next to the main checkout (`../SAdiy-linux`, `../SAdiy-rtl`); a new machine needs both. The PetaLinux project (`/media/patrik/Workspaces/HW/ZYNQLinux/ebaz4205_sadiy/`) is not in git, only its mirrored files (`zynq-ebaz/sw/deploy/petalinux/`).
 - **Open on the bench:** level flatness over frequency (measure without T pieces); PE4302 steps; over-range, wide spans, auto-range. **Check:** the supply of the PE4302 (3.3 V; 4.0 V absolute maximum) and of the changed I2C adapter, which is not recorded.
 - **BBB:** bench mode only, tested on the fake backend; `build_hw_engine` is not written. ADF4351 registers `R0..R5` are not checked against ADI's evaluation software.

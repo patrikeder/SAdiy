@@ -81,6 +81,11 @@ States: open / in work / done / blocked.
   0.21 dB at five offsets up to +-1.39 MHz from the LO setting; half a bin off -1.11 dB (Hann); whole sweeps 2.0 to 2.5
   times faster; 0 unlocked, 0 over-range; swept mode on the 2.4 bitstream as on 2.3.
 
+## R5 Down-converter rounding (state: done: map 2.5 passed on the board 2026-12-06)
+- Not part of the plan; asked by the user after L's board run showed the swept floor 7 dB above the FFT's.
+- The mixer product and the output shift round half up instead of down (`rtl-spec.md` 8d, "Floor"). Board: swept
+  floor -76.4 to -77.0 dBm (2.4: -68.4 to -68.6), signal and sweep times unchanged.
+
 ## Questions / notes for L
 - 2026-12-06, **register map 2.5**: no register changes; the down-converter rounds half up (`rtl-spec.md` 8d), so the
   swept floor on `PlModel` and on the board drops. Changed by R in your file: `sw/tests/test_adc_fe_model.py` (version,

@@ -1,5 +1,13 @@
 # EBAZ4205 port: handover to the executing project (v2)
 
+> **State 2026-12-06 (read this first; the plan below is the original of 2026-11-14 with dated changes).** Phases 1 and 2
+> are done and the EBAZ4205 is the main board. The detector plans of this file (stage A with the log detector, phase 3
+> with an SPI SAR ADC, the ADS1115) were not built: the AD8318 is dead, and stage B, the digital IF with the AD9226 in the
+> PL, took their place (register maps 1.2 to 2.5: down-conversion, point groups, capture, four channels, FFT mode).
+> Seams outside `zynq-ebaz/` go on as `seam:` commits with the user's approval, not only the three listed in section 0.
+> Current state: `rtl-spec.md` (engine), `../rtl/regmap/regmap.md` (registers), `STATUS-linux.md` and `vbw-plan.md`
+> (software and the speed-up work), `ebaz-pl-measurements.md` (board results), `handover-R.md` / `handover-L.md`.
+
 > **Changed 2026-11-25 (user decision):** the ADS1115 is removed and the PE4302 is driven by a PCF8574 on I2C instead of six lines on DATA2-14..19 (register map 2.0). Where this plan speaks of an ADS1115, of PE4302 pins or of `PE4302_MANUAL` / `PIN_STATE.pe_*`, it is history; the current state is in `rtl-spec.md`, `adc-module.md` and `STATUS-linux.md`.
 
 > **Changed 2026-12-01 (user, new adapter board):** the pins were remapped to the new board's long header and short connector: the AD9226 block is DATA1 in header order (D0 H16, D1 A20, D2 B20, D3 B19, D4 C20, D5 H17, D6 D18, D7 D20, D8 D19, D9 H18, D10 E19, D11 F20, OTR K17, CLK F19), the ADF4351 SPI, lock detect, CE and I2C are on the short connector (L20 M19 N20 M17 V20; L17 P18). The former adapter's display, LEDs and keys are dropped from the pin map (user, 2026-12-01: only functions of the new board are mapped; the PS7, EMIO numbers and boot image stay). "Adapter v2" in this plan means the new adapter board. Appendix D below is history; the current map is `pinmap.md` (section "The new adapter board") and `rtl/vivado/pins.toml`.

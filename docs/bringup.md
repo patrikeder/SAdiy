@@ -3,9 +3,17 @@
 Instruments on hand: several DMMs, Rigol MSO5354 (350 MHz), Rigol DS2072 (200 MHz), DSLogic logic analyzer.
 Each stage lists the board test points it uses (see `hw/test-points.md`). Tick a stage only when its pass criteria are met.
 
+**State 2026-12-06.** The plan was written for the BBB with an analog detector after the mixer. The main board is now the
+EBAZ4205, and the IF goes through one 30 MHz low-pass into an AD9226 that the PL reads (no detector, no IF amp). There the
+control lines, the ADF4351, the attenuator and a first swept trace with a known tone work on the board (2026-12-05;
+`zynq-ebaz/docs/ebaz-bringup.md`, `zynq-ebaz/docs/bench-test-adc-att-lock.md`, `zynq-ebaz/docs/ebaz-pl-measurements.md`).
+The measurements of stages 2 and 4 are still open: amp gain and compression, the attenuator's steps, flatness over
+frequency, calibration and auto-range. The boxes below are not ticked because their pass criteria were not measured as
+written.
+
 ## Stage 0: rails and control lines
 - Measure each rail at its board before connecting the next board (`hw/test-points.md`).
-- Pin check from the GUI: start `sweepd` on the BBB (by hand, there is no installer any more), then on the PC run `python -m sadiy.ui.sa_gui --host <board-ip> --connect` (the GUI shows the EBAZ4205 pins only since 2026-12-02), then Pins tab, Enter bench mode. No RF connected yet. Keep the Advanced tab's Device log in view (or `journalctl -u sweepd -f` over ssh, with `-v` for debug): bench open warnings (SPI, I2C or the PCF8574 of the PE4302 not available), hardware errors and lease expiry are reported there with the reason.
+- Pin check from the GUI: start `sweepd` on the board (EBAZ4205: `--platform ebaz --bench-only`, see `docs/how-to-start.md`; BBB: by hand, there is no installer any more), then on the PC run `python -m sadiy.ui.sa_gui --host <board-ip> --connect` (the GUI shows the EBAZ4205 pins only since 2026-12-02), then Pins tab, Enter bench mode. No RF connected yet. Keep the Advanced tab's Device log in view (or `journalctl -u sweepd -f` over ssh, with `-v` for debug): bench open warnings (SPI, I2C or the PCF8574 of the PE4302 not available), hardware errors and lease expiry are reported there with the reason.
   1. With no boards connected, first check the pin map itself: DMM or DSLogic on each pin in turn, Drive 0 / Drive 1 from the Pin page. This is the first test of the pin map and the pin mux on the real image, so correct `src/sadiy/pinmap.py` if a pin does not move.
   2. With boards connected, DSLogic on the module headers: Patterns page, walking one over ATT_V1..V6 (measured at the PE4302 header, behind the PCF8574), then over SYN_CLK, SYN_DATA and SYN_LE. Export the CSV and compare the edge order. A line that stays still or moves with another is an open or a short. Walking the SPI lines can latch junk into the ADF4351; the daemon sends an outputs-off R4 afterwards.
   3. I2C: `i2cdetect -y -r <bus>` must show the PCF8574 (0x23, 0x25, 0x26 or 0x27, a PCF8574A 0x3B, 0x3D, 0x3E or 0x3F; BBB bus 2, EBAZ4205 bus 0; the software searches these, and the Pins tab's PE4302 box names the one it found). Raw access page: set a few dB values; no read-back warning may appear. A warning names the V lines without a working 2.2 kohm pull-up.
@@ -15,7 +23,7 @@ Each stage lists the board test points it uses (see `hw/test-points.md`). Tick a
 - ADF4351 board: 5 V on the DC jack (check polarity), `CE` and `PDR` high, `LD` to a GPIO.
 - [ ] Pass: attenuation changes in 0.5 dB steps and matches the commanded value on a DMM-level check (stage 2 does the RF check).
 
-## Stage 1: ADF4351 and the detector alone
+## Stage 1: ADF4351 and the detector alone (on the EBAZ4205: the AD9226)
 - Lock detect gating needs the `SYN_LD` line read by the real engine (`build_hw_engine`): check in the Device log that sweeps report no unlocked points.
 - Words from `python tools/bringup.py pll --mhz <f>` (`Adf4351.registers()` in `src/sadiy/drivers/adf4351.py`). Verify them against ADI's evaluation software for the same frequency first.
 - ADF4351 -> fixed pad -> detector. MSO5354 on the pad output (50 ohm termination) for frequency and level; DMM on the detector output.
@@ -28,7 +36,8 @@ Each stage lists the board test points it uses (see `hw/test-points.md`). Tick a
 - [ ] Pass: gain and P1dB measured and written into `config/default.toml` and the level plan.
 
 ## Stage 3: mixer, IF filter, IF amp
-- Parts from `hw/todo-parts.md` must be fitted first (LPF, LO pad / LPF, IF filter, IF amp).
+- Parts from `hw/todo-parts.md` must be fitted first (LPF, LO pad / LPF, IF filter, IF amp). The EBAZ4205 chain runs without
+  the input low-pass, the LO low-pass / pad and an IF amp: one 30 MHz low-pass and a fixed attenuator feed the AD9226.
 - Scope on the IF output at 10.7 MHz. First swept trace with one known tone.
 - [ ] Pass: tone shows at the right frequency, its image 21.4 MHz away, and the level is within about 2 dB after the first calibration.
 
