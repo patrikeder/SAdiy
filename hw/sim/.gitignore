@@ -1,0 +1,5 @@
+out/
+# written by Qucs-S when the project is simulated
+*.dat
+*.dat.ngspice
+*.dpl

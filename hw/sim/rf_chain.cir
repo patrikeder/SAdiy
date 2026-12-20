@@ -1,0 +1,222 @@
+SAdiy RF chain: RF input -> ADC module input (EBAZ4205 build)
+* RF generator - coax - fixed att - coax - PE4302 - coax - 30 dB amp - coax - AD831 - coax - 30 MHz LPF - coax -
+* fixed att - coax - AD9226 input.  LO generator (ADF4351) - coax - AD831 LO port.
+*
+*   mkdir -p out && ngspice -b rf_chain.cir        (from hw/sim/; run_chain.py does this and adds the RTL)
+*
+* Writes out/adc_<case>.dat (time, voltage at the ADC module input), out/*.svg and prints a level table per case.
+* The modules are behavioural models: the levels are as good as the parameters below (see README.md).
+
+* ---------------- signals ----------------
+.param frf=100e6          ; RF generator frequency
+.param prf=-20            ; RF generator level into 50 ohm, dBm
+.param flo=110.7e6        ; LO: RF tuned + 10.7 MHz (high-side injection)
+.param plo=-4             ; ADF4351 output setting, dBm ([synth] out_power_dbm)
+.param h2=-20             ; LO harmonics, dB below the fundamental (docs: 10 to 20 dB down)
+.param h3=-12
+
+* ---------------- chain ----------------
+.param att_in=10          ; fixed input attenuator, dB   NOT RECORDED
+.param att_pe=0           ; PE4302 setting, dB (0 .. 31.5)
+.param il_pe=1.5          ; PE4302 insertion loss, dB    (datasheet, typical)
+.param g_amp=31           ; amplifier gain, dB           (seller's claim)
+.param p1_amp=10          ; amplifier output P1dB, dBm   (seller's claim)
+.param g_mix=-0.14        ; AD831 conversion gain, dB    FITTED: makes the chain +8 dB at 100 MHz
+.param p1_mix=10          ; AD831 input P1dB, dBm        (datasheet)
+.param iso_lo=30          ; LO -> IF leakage, dB down    ASSUMED
+.param iso_rf=30          ; RF -> IF leakage, dB down    ASSUMED
+.param ql=40              ; Q of the low-pass inductors  ASSUMED
+.param att_out=10         ; fixed attenuator at the ADC, dB   NOT RECORDED
+
+* ---------------- coax lengths in m (RG316, VF 0.695)   ALL ASSUMED ----------------
+.param vf=0.695
+.param l1=0.30            ; RF generator -> input attenuator
+.param l2=0.05            ; attenuator -> PE4302
+.param l3=0.10            ; PE4302 -> amp
+.param l4=0.10            ; amp -> mixer RF
+.param l5=0.15            ; ADF4351 -> mixer LO
+.param l6=0.10            ; mixer IF -> low-pass
+.param l7=0.02            ; low-pass -> output attenuator
+.param l8=0.10            ; attenuator -> ADC module
+
+* ================================ models ================================
+.subckt coax a b len=0.1
+* 8 LC sections, L = Z0 * delay, C = delay / Z0 (ngspice's T element stalls with the behavioural sources here)
+.param td={len/(vf*299792458)/8}
+Rdca a 0 1meg
+Rdcb b 0 1meg
+Ca0 a 0 {td/100}
+L0 a n1 {50*td}
+Cb0 n1 0 {td/100}
+Ca1 n1 0 {td/100}
+L1 n1 n2 {50*td}
+Cb1 n2 0 {td/100}
+Ca2 n2 0 {td/100}
+L2 n2 n3 {50*td}
+Cb2 n3 0 {td/100}
+Ca3 n3 0 {td/100}
+L3 n3 n4 {50*td}
+Cb3 n4 0 {td/100}
+Ca4 n4 0 {td/100}
+L4 n4 n5 {50*td}
+Cb4 n5 0 {td/100}
+Ca5 n5 0 {td/100}
+L5 n5 n6 {50*td}
+Cb5 n6 0 {td/100}
+Ca6 n6 0 {td/100}
+L6 n6 n7 {50*td}
+Cb6 n7 0 {td/100}
+Ca7 n7 0 {td/100}
+L7 n7 b {50*td}
+Cb7 b 0 {td/100}
+.ends
+
+* matched pi attenuator, db > 0
+.subckt pad a b db=10
+.param k={pow(10,db/20)}
+R1 a 0 {50*(k+1)/(k-1)}
+R2 a b {50*(k*k-1)/(2*k)}
+R3 b 0 {50*(k+1)/(k-1)}
+.ends
+
+* PE4302 module: DC blocks on both ports, insertion loss + the switched stages
+.subckt pe4302 a b db=1.5
+Ca a x 10n
+Ra x 0 1meg
+X1 x y pad db={db}
+Cb y b 10n
+Rb y 0 1meg
+.ends
+
+* 30 dB amplifier: 50 ohm in and out, soft limiter set by the output P1dB
+.subckt amp a b g=31 p1=10
+Cin a x 10n
+Rin x 0 50
+* limiter level (peak, into 50 ohm) that gives 1 dB compression at p1
+.param vs={sqrt(100*pow(10,p1/10)*1e-3)/(0.891*0.7)}
+B1 y 0 V = 2*vs*tanh({pow(10,g/20)}*v(x)/vs)
+Ro y z 50
+Cout z b 10n
+.ends
+
+* AD831: RF port limiter, switching multiplier driven by the LO, leakage of both ports into the IF
+.subckt ad831 rf lo ifo g=0 p1=10
+Crf rf r 10n
+Rrf r 0 50
+Clo lo l 10n
+Rlo l 0 50
+.param vs={sqrt(100*pow(10,p1/10)*1e-3)/0.7}
+* 2/pi is the conversion gain of an ideal switching mixer; it is taken out so that g is the whole gain
+B1 y 0 V = 2*( {pow(10,g/20)*1.5708} * vs*tanh(v(r)/vs) * tanh(v(l)/0.05)
++              + {pow(10,-iso_lo/20)}*v(l) + {pow(10,-iso_rf/20)}*v(r) )
+Ro y z 50
+Cout z ifo 10n
+.ends
+
+* 30 MHz low-pass module: 7th order Chebyshev type I, 1 dB ripple, 50 ohm
+.subckt lpf30 a b
+.param rl2={2*3.14159265*30e6*294.8e-9/ql}
+.param rl4={2*3.14159265*30e6*311.3e-9/ql}
+C1 a 0 229.9p
+L2 a m2 294.8n
+R2 m2 n3 {rl2}
+C3 n3 0 328.3p
+L4 n3 m4 311.3n
+R4 m4 n5 {rl4}
+C5 n5 0 328.3p
+L6 n5 m6 294.8n
+R6 m6 b {rl2}
+C7 b 0 229.9p
+.ends
+
+* ================================ circuit ================================
+* RF generator: 50 ohm source, amplitude set so that a 50 ohm load sees prf
+.param arf={sqrt(100*pow(10,prf/10)*1e-3)}
+Vrf rfs 0 SIN(0 {2*arf} {frf})
+Rrf rfs gen 50
+Xc1 gen rfin coax len={l1}
+Xa1 rfin a1 pad db={att_in}
+Xc2 a1 pe_in coax len={l2}
+Xpe pe_in pe_out pe4302 db={il_pe+att_pe}
+Xc3 pe_out amp_in coax len={l3}
+Xamp amp_in amp_out amp g={g_amp} p1={p1_amp}
+Xc4 amp_out mix_rf coax len={l4}
+
+* LO generator: fundamental, 2nd and 3rd harmonic behind 50 ohm
+.param alo={sqrt(100*pow(10,plo/10)*1e-3)}
+Vlo1 lo1 lo2 SIN(0 {2*alo} {flo})
+Vlo2 lo2 lo3 SIN(0 {2*alo*pow(10,h2/20)} {2*flo})
+Vlo3 lo3 0 SIN(0 {2*alo*pow(10,h3/20)} {3*flo})
+Rlo lo1 lo_out 50
+Xc5 lo_out mix_lo coax len={l5}
+
+Xmix mix_rf mix_lo mix_if ad831 g={g_mix} p1={p1_mix}
+Xc6 mix_if lpf_in coax len={l6}
+Xlpf lpf_in lpf_out lpf30
+Xc7 lpf_out a2 coax len={l7}
+Xa2 a2 a2o pad db={att_out}
+Xc8 a2o adc coax len={l8}
+Radc adc 0 50            ; AD9226 module input (listing: 50 ohm)
+
+.options method=trap reltol=1e-3
+.save v(rfin) v(pe_in) v(amp_in) v(mix_rf) v(mix_lo) v(mix_if) v(lpf_out) v(adc)
+
+* ================================ analysis ================================
+.control
+  set hcopydevtype=svg
+  set color0=white
+  set color1=black
+  set color2=blue
+  * cases: 100 MHz = wanted, 121.4 = image (LO + 10.7), 71.4 = ghost by sampling at 50 MS/s (LO - 39.3)
+  foreach f 100e6 121.4e6 71.4e6
+    alterparam frf=$f
+    reset
+    * 5 us settling, then 10 us kept
+    tran 0.1n 14.9999u 5u 0.1n
+    linearize
+    let frfv = $f
+    * amplitude of the tone at w rad/s: the 10 us window holds whole periods of every frequency used.
+    * (ngspice only evaluates these when they are defined after the run.)
+    define tonepk(x,w) 2*sqrt(mean(x*cos(w*time))^2 + mean(x*sin(w*time))^2)
+    define dbm(q) 10*log10(q*q*10 + 1e-30)
+    let fifv = abs(110.7e6 - frfv)
+    let p_in  = dbm(tonepk(v(rfin), 2*pi*frfv))
+    let p_pe  = dbm(tonepk(v(pe_in), 2*pi*frfv))
+    let p_amp = dbm(tonepk(v(amp_in), 2*pi*frfv))
+    let p_mix = dbm(tonepk(v(mix_rf), 2*pi*frfv))
+    let p_lo  = dbm(tonepk(v(mix_lo), 2*pi*110.7e6))
+    let p_if  = dbm(tonepk(v(mix_if), 2*pi*fifv))
+    let p_lpf = dbm(tonepk(v(lpf_out), 2*pi*fifv))
+    let p_adc = dbm(tonepk(v(adc), 2*pi*fifv))
+    let p_leak = dbm(tonepk(v(adc), 2*pi*110.7e6))
+    let f_rf_mhz = frfv/1e6
+    let f_if_mhz = fifv/1e6
+    let gain = p_adc - p_in
+    echo
+    echo "=== RF $&f_rf_mhz MHz, mixer IF $&f_if_mhz MHz (levels in dBm into 50 ohm) ==="
+    echo "  input attenuator in   $&p_in"
+    echo "  PE4302 in             $&p_pe"
+    echo "  amplifier in          $&p_amp"
+    echo "  mixer RF port         $&p_mix"
+    echo "  mixer LO port         $&p_lo"
+    echo "  mixer IF port         $&p_if"
+    echo "  low-pass out          $&p_lpf"
+    echo "  ADC input (IF)        $&p_adc     input -> ADC: $&gain dB"
+    echo "  ADC input (LO leak)   $&p_leak"
+    wrdata out/adc_$f v(adc)
+    if $f = 100e6
+      hardcopy out/adc_waveform.svg v(adc) xlimit 5u 6u title "ADC module input, V"
+      set if_dbm = $&p_adc
+      linearize v(adc)
+      set specwindow=hanning
+      fft v(adc)
+      * fft pads to 2^17 points, which lowers the line: scale so that the IF tone reads its measured level
+      let raw_db = 20*log10(mag(v(adc)) + 1e-12)
+      let spectrum_dbm = raw_db - vecmax(raw_db) + $if_dbm
+      hardcopy out/adc_spectrum.svg spectrum_dbm xlimit 0 250meg ylimit -80 0 title "ADC module input, dBm"
+      setplot previous
+    end
+  end
+  quit
+.endc
+.end
