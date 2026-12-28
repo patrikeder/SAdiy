@@ -46,12 +46,13 @@ def _measure(engine, points, atten_db: float, fft: bool, sweeps: int) -> dict:
     results, unlocked, over, pl, read = [], 0, 0, 0.0, 0.0
     t0 = time.perf_counter()
     for _ in range(sweeps):
-        results.append(list(engine.run(points, atten_db)))
+        results.append(engine.run(points, atten_db))
         unlocked += engine.last_stats.unlocked
         over += engine.last_stats.overrange
         pl += offload.offload.last_sweep_s                           # of the last table of the sweep
         read += offload.offload.last_read_s
-    return {"levels": [_mean_db(column) for column in zip(*results)], "seconds": (time.perf_counter() - t0) / sweeps,
+    seconds = (time.perf_counter() - t0) / sweeps                    # before the averaging below: it is not the sweep's
+    return {"levels": [_mean_db(column) for column in zip(*results)], "seconds": seconds,
             "unlocked": unlocked, "overrange": over, "pl": pl / sweeps, "read": read / sweeps,
             "tables": offload.chunks, "settings": len(offload.last_fft.centres) if fft else None}
 

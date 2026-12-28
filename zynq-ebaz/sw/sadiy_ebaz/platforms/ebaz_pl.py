@@ -241,7 +241,8 @@ def build_engine(cfg: dict) -> SweepEngine:
                           det_test_base=int(pcfg.get("det_test_base", 10000)),
                           pcf8574_address=att.get("pcf8574_address", "auto"),
                           backlight=int(att.get("pcf8574_backlight", 1)), close=regs.close)
-    plat.offload().read_repeated = getattr(regs, "read_repeated", None)    # tests stand in other register objects
+    for name in ("read_repeated", "read_block"):
+        setattr(plat.offload(), name, getattr(regs, name, None))           # tests stand in other register objects
     log.info("EBAZ PL engine: register map %d.%d, detector source %s", plat.offload().version >> 16,
              plat.offload().version & 0xFFFF, detector)
     return engine_on(plat, cfg)

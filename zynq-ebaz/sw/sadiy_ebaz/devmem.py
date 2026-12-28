@@ -15,6 +15,8 @@ import os
 from pathlib import Path
 from typing import Optional
 
+import numpy as np
+
 DEFAULT_BASE = 0x43C00000   # M_AXI_GP0, fixed in the Vivado address map (handover-F2)
 DEFAULT_SIZE = 0x1000
 FPGA_STATE = Path("/sys/class/fpga_manager/fpga0/state")   # "operating" once a bitstream is loaded
@@ -59,6 +61,13 @@ class DevMemRegs:
         """`count` reads of the same register (a FIFO-like data port), one bus access each. The loop runs in C:
         on the board this is several times faster than calling `read` per word."""
         return list(map(self._w.__getitem__, itertools.repeat(self._index(offset), count)))
+
+    def read_block(self, offset: int, count: int) -> np.ndarray:
+        """`read_repeated` as a uint32 array, without a Python object per word: numpy picks element 0 of a one-element
+        view of the register `count` times. That `take` does one 32-bit load per index is how numpy is built, not a
+        promise of its API: the caller has to check it (`RegOffload._read_results` looks at RESULT_ADDR)."""
+        i = self._index(offset)
+        return np.frombuffer(self._w[i:i + 1], dtype=np.uint32).take(np.zeros(count, dtype=np.intp))
 
     def write(self, offset: int, value: int) -> None:
         self._w[self._index(offset)] = value & 0xFFFFFFFF

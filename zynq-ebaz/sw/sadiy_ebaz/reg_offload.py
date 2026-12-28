@@ -77,6 +77,9 @@ class RegOffload:
         # `read_repeated(offset, count) -> list`: `count` reads of one register in one call (`DevMemRegs`); None:
         # `reg_read` per word
         self.read_repeated: Optional[Callable[[int, int], list]] = None
+        # `read_block(offset, count) -> uint32 array` (`DevMemRegs`): the same without Python objects, preferred when set.
+        # Checked at every use and dropped when it does not read the register once per word (`_read_results`)
+        self.read_block: Optional[Callable[[int, int], np.ndarray]] = None
         magic = self._rd(_off("ID"))
         if magic != ID_MAGIC:
             raise RuntimeError(f"not a SAdiy sweep core: ID register reads 0x{magic:08X}, expected 0x{ID_MAGIC:08X}")
@@ -350,8 +353,29 @@ class RegOffload:
         self._n_entries, self._n_measure = len(entries), n_measure
         self.table_dirty = False
 
-    def run(self, n_avg: int, timeout_s: float = 10.0) -> OffloadResult:
-        """Run the uploaded table. With the FFT mode set (`set_fft`) the result's fields are numpy arrays."""
+    def _read_results(self, count: int) -> Sequence[int]:
+        """The first `count` words of the result memory, by the fastest way this register access offers."""
+        data = _off("RESULT_DATA")
+        self._wr(_off("RESULT_ADDR"), 0)
+        if self.read_block is not None:
+            words = self.read_block(data, count)
+            index = self._rd(_off("RESULT_ADDR"))       # advances by one per read of RESULT_DATA (16 bit)
+            if index == count & 0xFFFF:
+                return words
+            log.warning("block read of %d result words moved RESULT_ADDR to %d: reading word by word from now on",
+                        count, index)
+            self.read_block = None
+            self._wr(_off("RESULT_ADDR"), 0)
+        if self.read_repeated is not None:
+            return self.read_repeated(data, count)
+        rd = self._rd                                # looked up once: this runs for every result word
+        return [rd(data) for _ in range(count)]
+
+    def run(self, n_avg: int, timeout_s: float = 10.0,
+            while_running: Optional[Callable[[], None]] = None) -> OffloadResult:
+        """Run the uploaded table. With the FFT mode set (`set_fft`) the result's fields are numpy arrays.
+        `while_running` is called once after the start: work of the caller that the engine's run time hides. It must not
+        touch the core. Where it takes longer than the table, `last_sweep_s` includes the rest of it."""
         if not 1 <= n_avg <= MAX_N_AVG:
             raise ValueError(f"n_avg must be 1..{MAX_N_AVG}")
         src = self._src()
@@ -365,6 +389,12 @@ class RegOffload:
             timeout_s = max(timeout_s, self.estimated_s(n_avg))
         t_start = self._clock()
         self._pulse("start")
+        if while_running is not None:
+            try:
+                while_running()
+            except BaseException:
+                self.abort()
+                raise
         deadline = t_start + timeout_s
         while True:
             st = self._status()
@@ -389,13 +419,7 @@ class RegOffload:
             log.warning("PCF8574 attenuator did not acknowledge during the sweep: the attenuation may be wrong")
         self.last_att_nack = nack
         count = _fld("POINT_COUNT", "count").get(self._rd(_off("POINT_COUNT")))
-        self._wr(_off("RESULT_ADDR"), 0)
-        data = _off("RESULT_DATA")
-        if self.read_repeated is not None:
-            words = self.read_repeated(data, count)
-        else:
-            rd = self._rd                            # looked up once: this runs for every result word
-            words = [rd(data) for _ in range(count)]
+        words = self._read_results(count)
         self.last_read_s = self._clock() - t_done
         # in FFT mode the words are bins and only the FFT path reads them: it gets numpy arrays
         return result_from_words(words, n_avg, aborted=bool(st["aborted"]), err_lock=bool(st["err_lock"]),
