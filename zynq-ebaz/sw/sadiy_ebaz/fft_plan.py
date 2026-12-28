@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Optional, Sequence, Tuple
 
 import numpy as np
@@ -46,17 +47,24 @@ def scallop_corrected(p: np.ndarray) -> np.ndarray:
     A peak is a bin at least as strong as both neighbours. For one sine the amplitude ratio of the stronger neighbour to
     the peak, r, gives the distance d = (2 r - 1) / (r + 1) bins, and the window passes (sinc(d) / (1 - d^2))^2 of its
     power (as in `capture.analyze`). d is kept within 0 .. 0.5, so no bin is raised by more than 1.42 dB. Bins that are
-    not peaks, and the first and last bin of an entry, are left alone. Noise peaks are raised as well, a little."""
-    out = np.array(p, dtype=float)
-    if out.shape[-1] < 3:
+    not peaks, and the first and last bin of an entry, are left alone. Noise peaks are raised as well, a little.
+
+    Only the peaks (about a third of the bins in noise) go through the root and the sine: over all bins those took most
+    of the time of an FFT sweep's evaluation."""
+    out = np.array(p, dtype=float, order="C")
+    n = out.shape[-1]
+    if n < 3:
         return out
-    left, mid, right = out[:, :-2], out[:, 1:-1], out[:, 2:]
-    peak = (mid >= left) & (mid >= right) & (mid > 0.0)
-    side = np.maximum(left, right)
-    r = np.sqrt(np.divide(side, mid, out=np.zeros_like(mid), where=peak))
+    flat = out.reshape(-1)                              # a view: row after row
+    peak = np.zeros(flat.shape, dtype=bool)
+    peak[1:-1] = (flat[1:-1] >= flat[:-2]) & (flat[1:-1] >= flat[2:])
+    peak[::n] = peak[n - 1::n] = False                  # the neighbours of an entry's end bins are another entry's
+    k = np.flatnonzero(peak)
+    k = k[flat[k] > 0.0]
+    mid = flat[k]
+    r = np.sqrt(np.maximum(flat[k - 1], flat[k + 1]) / mid)
     d = np.clip((2.0 * r - 1.0) / (r + 1.0), 0.0, 0.5)
-    passed = (np.sinc(d) / (1.0 - d * d)) ** 2
-    out[:, 1:-1] = np.where(peak, mid / passed, mid)
+    flat[k] = mid / (np.sinc(d) / (1.0 - d * d)) ** 2
     return out
 
 
@@ -106,15 +114,23 @@ class FftPlan:
         frame = n * self.r / self.fs_hz + compute_cycles(self.logn) / CLK_HZ
         return wait_s + skip * self.r / self.fs_hz + max(1, frames) * frame + self.n_bins / CLK_HZ
 
-    def levels(self, power: np.ndarray, full_power: float, full_scale_dbm: float) -> np.ndarray:
-        """`power`: the decoded values of all words in the order the core stored them. dBm per point."""
-        p = np.asarray(power, dtype=float).reshape(len(self.centres), self.n_bins)
+    @cached_property
+    def _droop_power(self) -> np.ndarray:
+        """The filter's power droop over the words of one entry, in ascending RF."""
+        return droop(self.offsets_hz(), self.r, self.fs_hz) ** 2
+
+    def levels(self, power: np.ndarray, full_power: float, full_scale_dbm: float, first_entry: int = 0) -> np.ndarray:
+        """`power`: the decoded values of the words of whole entries, from `first_entry` on, in the order the core stored
+        them (all entries, or those of one table). dBm for each point read from these entries."""
+        p = np.asarray(power, dtype=float).reshape(-1, self.n_bins)
         if self.side > 0:
             p = p[:, ::-1]
-        p = scallop_corrected(p / droop(self.offsets_hz(), self.r, self.fs_hz) ** 2).ravel()
+        first, stop = np.searchsorted(self.entry_of, (first_entry, first_entry + len(p)))      # in ascending order
+        base = first_entry * self.n_bins
+        p = scallop_corrected(p / self._droop_power).ravel()
         # maximum of every [start, stop): the odd results of reduceat are the gaps and are dropped. reduceat takes the
         # platform's index type only: int64 is refused on the 32-bit board
-        pairs = np.stack((self.start, self.stop), axis=1).ravel().astype(np.intp)
+        pairs = np.stack((self.start[first:stop] - base, self.stop[first:stop] - base), axis=1).ravel().astype(np.intp)
         peak = np.maximum.reduceat(np.append(p, 0.0), pairs)[::2]
         with np.errstate(divide="ignore"):
             dbfs = 10.0 * np.log10(peak / full_power)

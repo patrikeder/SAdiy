@@ -223,3 +223,118 @@ def test_the_board_reads_the_result_port_in_one_call(tmp_path):
         assert regs.read_repeated(0x10, 3) == [0xDEADBEEF] * 3 and regs.read_repeated(0x10, 0) == []
         with pytest.raises(ValueError):
             regs.read_repeated(0x11, 1)
+
+
+def test_the_block_read_returns_the_same_words(tmp_path):
+    import numpy as np
+
+    from sadiy_ebaz.devmem import DevMemRegs
+
+    f = tmp_path / "mem"
+    f.write_bytes(bytes(4096))
+    with DevMemRegs(0, path=str(f)) as regs:                    # closing works: the block holds no view of the mapping
+        regs.write(0x10, 0xDEADBEEF)
+        block = regs.read_block(0x10, 3)
+        assert block.dtype == np.uint32 and block.tolist() == regs.read_repeated(0x10, 3)
+        assert len(regs.read_block(0x10, 0)) == 0
+        with pytest.raises(ValueError):
+            regs.read_block(0x11, 1)
+
+
+def block_reader(mix, loads_per_word=1):
+    """`read_block` on the model, for a numpy that reads the register `loads_per_word` times for every word."""
+    import numpy as np
+
+    def read_block(offset, count):
+        return np.array([[mix.m.read(offset) for _ in range(loads_per_word)][-1] for _ in range(count)], dtype=np.uint32)
+
+    return read_block
+
+
+@pytest.mark.parametrize("fft", [True, False])
+def test_a_sweep_with_block_reads_gives_the_same_result(fft):
+    ref = Mixer(100e6).sweeper(cic_r="auto", fft=fft).run_points(fine(), 0.0, 2)
+    mix = Mixer(100e6)
+    sw = mix.sweeper(cic_r="auto", fft=fft)
+    sw.offload.read_block = block_reader(mix)
+    assert sw.run_points(fine(), 0.0, 2) == ref and sw.offload.read_block is not None
+
+
+@pytest.mark.parametrize("loads", [0, 4])
+def test_a_block_read_that_does_not_load_once_per_word_is_dropped(loads, caplog):
+    ref = Mixer(100e6).sweeper(cic_r="auto", fft=True).run_points(fine(), 0.0, 2)
+    mix = Mixer(100e6)
+    sw = mix.sweeper(cic_r="auto", fft=True)
+    good = block_reader(mix, max(1, loads))
+    sw.offload.read_block = good if loads else lambda offset, count: good(offset, 1).repeat(count)
+    assert sw.run_points(fine(), 0.0, 2) == ref                 # read again word by word
+    assert sw.offload.read_block is None and "word by word" in caplog.text
+
+
+def test_a_table_is_evaluated_while_the_next_one_runs():
+    points = fine(1201)
+    whole = Mixer(105e6).sweeper(cic_r="auto", fft=True).run_points(points, 0.0, 1)
+    sw = Mixer(105e6, result_aw=8).sweeper(cic_r="auto", fft=True)      # three tables
+    works, real = [], sw.offload.run
+
+    def run(n_avg, **kw):
+        works.append("while_running" in kw)
+        return real(n_avg, **kw)
+
+    sw.offload.run = run
+    assert sw.run_points(points, 0.0, 1) == whole and sw.chunks == 3
+    assert sw.run_points(points, 0.0, 1) == whole               # nothing is left over from the sweep before
+    assert works == [False, True, True] * 2
+
+
+def test_work_that_fails_while_the_table_runs_stops_the_engine():
+    mix = Mixer(100e6)
+    sw = mix.sweeper(cic_r="auto", fft=True)
+    sw.run_points(fine(), 0.0, 1)
+    aborts = []
+    sw.offload.abort = lambda: aborts.append(1)
+
+    def fail():
+        raise ValueError("evaluation")
+
+    with pytest.raises(ValueError, match="evaluation"):
+        sw.offload.run(1, while_running=fail)
+    assert aborts == [1]
+
+
+def test_the_check_script_does_not_time_its_own_averaging(monkeypatch):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import pl_fft_check
+
+    now = [0.0]
+    real = pl_fft_check._mean_db
+    monkeypatch.setattr(pl_fft_check, "_mean_db", lambda column: (now.__setitem__(0, now[0] + 1.0), real(column))[1])
+    monkeypatch.setattr(pl_fft_check.time, "perf_counter", lambda: now[0])
+    cfg = config.load()
+    cfg["ad9226"] = {**cfg["ad9226"], **AD, "cic_r": "auto"}
+    engine = engine_on(EbazPlPlatform(*(lambda m: (m.read, m.write))(Mixer(100e6).m), detector="ad9226", poll_s=0.0), cfg,
+                       sleep=lambda s: None)
+    assert pl_fft_check._measure(engine, fine(41), 0.0, True, 1)["seconds"] == 0.0 and now[0] == 41.0
+
+
+def test_profile_script_on_the_model():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    import pl_fft_profile
+
+    cfg = config.load()
+    cfg["ad9226"] = {**cfg["ad9226"], **AD, "cic_r": "auto"}
+    cfg["sweep"]["averages"] = 1
+    mix = Mixer(100e6, result_aw=8)
+    plat = EbazPlPlatform(mix.m.read, mix.m.write, detector="ad9226", poll_s=0.0)
+    engine = engine_on(plat, cfg, sleep=lambda s: None)
+    core, lines = engine.offload.offload, []
+    kw = dict(centre_hz=105e6, span_hz=12e6, points=1201, rbw_hz=0.0, sweeps=2, out=lines.append)
+    core.read_repeated = lambda offset, count: [mix.m.read(offset) for _ in range(count)]
+    core.read_block = block_reader(mix)
+    assert pl_fft_profile.run_profile(engine, cfg, **kw) == 0, lines
+    assert "5 LO settings, 3 tables, 610 result words" in "\n".join(lines) and engine.offload.fft_on is False
+    assert "run" not in vars(core) and "upload" not in vars(core)
+    core.read_block = block_reader(mix, 2)
+    assert pl_fft_profile.check_reads(core, 50, lines.append) is False and "WRONG" in lines[-1]
+    core.has_fft = False
+    assert pl_fft_profile.run_profile(engine, cfg, **kw) == 1

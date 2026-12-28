@@ -66,6 +66,23 @@ The 2.5 rounding fix did not change the swept times.
 read again and again (`DevMemRegs.read_repeated`: `map` over a `memoryview`). That costs 1.9 µs per word in Python.
 In FFT mode the words are split into fields with numpy (`result_from_words(..., arrays=True)`).
 
+## State 2026-12-27: steps 1 and 2 done on the PC, not run on the board
+Profiled by replaying the result words of the PL model (100 MHz / 4001, FFT 4096: 34 LO settings, 3 tables). PC times
+say which part is large, not what the board gains.
+- **About 20 of the 155 ms are probably not the sweep's.** `pl_fft_check.py` stopped its clock after averaging the
+  levels of its 5 sweeps in dB, point by point. That explains why it showed 254.8 ms for the grouped swept sweep and
+  `pl_timing.py` 235 ms. Fixed: its times are not comparable with the older ones (both columns, most at 4001 points).
+- **Read-back** (`DevMemRegs.read_block`): numpy's `take` on the one register, no Python object per word. On the PC a
+  debugger counted 1000 loads for 1000 words. The board has another numpy, so `RegOffload` compares RESULT_ADDR after
+  every block and goes back to `read_repeated` (with a warning in the log) if it is not one load per word.
+- **Evaluation:** the peak correction runs over the peaks only, the droop is kept, the exponents come from a table. A
+  table's levels are computed while the next table runs (`RegOffload.run(while_running=...)`), so `last_sweep_s` can
+  include Python work now.
+- **Not changed:** the 1 ms polling (at most about 1 ms per table), the table upload, the lists between `IfSweep` and
+  `SweepEngine`.
+- **Next:** `sw/tools/pl_fft_profile.py` on the board, with the old and the new software. It splits the sweep and times
+  both ways of reading.
+
 ## Where the time may go (to be checked; none of this is measured)
 1. **The 155 ms of Python in the FFT 100 MHz sweep.** Candidates:
    - `result_from_words` on 33,400 words.

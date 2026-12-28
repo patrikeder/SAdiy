@@ -127,3 +127,35 @@ def test_the_correction_raises_peaks_only_and_by_at_most_the_windows_loss():
     assert out[0, 1] == pytest.approx(4.0 / loss) and out[0, 2] == pytest.approx(4.0 / loss)    # half a bin
     assert out[0, 4] == pytest.approx(2.0 / (np.sinc(0.0)) ** 2)           # both neighbours below half: d = 0
     assert out[0, [0, 3, 5, 6]].tolist() == [1.0, 0.5, 0.0, 3.0] and out[1].tolist() == [0.0] * 7
+
+
+def _corrected_over_all_bins(p):
+    """`scallop_corrected` as it was until 2026-12-27: the root and the sine over every bin."""
+    out = np.array(p, dtype=float)
+    left, mid, right = out[:, :-2], out[:, 1:-1], out[:, 2:]
+    peak = (mid >= left) & (mid >= right) & (mid > 0.0)
+    side = np.maximum(left, right)
+    r = np.sqrt(np.divide(side, mid, out=np.zeros_like(mid), where=peak))
+    d = np.clip((2.0 * r - 1.0) / (r + 1.0), 0.0, 0.5)
+    passed = (np.sinc(d) / (1.0 - d * d)) ** 2
+    out[:, 1:-1] = np.where(peak, mid / passed, mid)
+    return out
+
+
+@pytest.mark.parametrize("bins", [3, 4, 61, 982])
+def test_correcting_only_the_peaks_gives_the_same_bits(bins):
+    rng = np.random.default_rng(bins)
+    noise = np.ldexp(rng.exponential(1e5, (16, bins)), rng.integers(0, 20, (16, 1)))
+    ties = rng.integers(0, 4, (16, bins)).astype(float)                    # equal neighbours and zeros
+    for p in (noise, noise[:, ::-1], ties):
+        assert scallop_corrected(p).tobytes() == _corrected_over_all_bins(p).tobytes()
+
+
+@pytest.mark.parametrize("injection", ["high", "low"])
+def test_levels_table_by_table_give_the_same_bits(injection):
+    plan = plan_fft(sweep(100e6, 200e6, 4001, injection), IF_HZ, FS, W, width_hz=4400.0)
+    power = np.random.default_rng(1).exponential(1e6, plan.words)
+    whole = plan.levels(power, 1e9, FS_DBM)
+    parts = [plan.levels(power[a * plan.n_bins:b * plan.n_bins], 1e9, FS_DBM, a) for a, b in ((0, 16), (16, 32), (32, 34))]
+    assert len(plan.centres) == 34 and len(whole) == 4001
+    assert np.concatenate(parts).tobytes() == whole.tobytes()

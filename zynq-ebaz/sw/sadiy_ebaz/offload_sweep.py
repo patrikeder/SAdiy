@@ -172,7 +172,8 @@ class OffloadSweep:
                 self.offload.upload(table)
                 self._key = key if len(self._plan) == 1 else None
                 self.uploads += 1
-            res = self.offload.run(n_avg)
+            work = self._pending_work()             # results of the table before this one, while the core measures
+            res = self.offload.run(n_avg) if work is None else self.offload.run(n_avg, while_running=work)
             if res.aborted or len(res.sums) != n_words:
                 self._key = None
                 raise RuntimeError(f"offloaded sweep incomplete: {len(volts) + len(res.sums)} of {len(points)} points"
@@ -187,6 +188,10 @@ class OffloadSweep:
 
     def _begin_sweep(self) -> None:
         """Before the first run of every sweep: what a subclass has to set up in the core."""
+
+    def _pending_work(self) -> Optional[Callable[[], None]]:
+        """Evaluation left over from the previous run that can be done during the next one; None: nothing."""
+        return None
 
     def _unlocked(self, res) -> List[bool]:
         """Result of one run -> the unlocked flags `run_points` returns for its points."""
@@ -226,6 +231,7 @@ class OffloadSweep:
             release()
 
 
+POWERS_OF_2 = np.ldexp(1.0, np.arange(64, dtype=np.int32))       # by the exponent of a result word
 NO_PADS_CODE = 0x800             # the front end's data lines in a bitstream without ADC pads
 AUTO_R_MIN = 8                   # about fs / 15 wide; the filter's first null (fs / R) stays below a 10.7 MHz IF
 SINGLE_POINT_R = 217
@@ -321,7 +327,10 @@ class IfSweep(OffloadSweep):
         self.fft_rbw_hz = float(fft_rbw_hz)
         self.last_fft: Optional[FftPlan] = None                # plan of the last sweep (None: swept mode)
         self._fft_cache: Optional[tuple] = None                # (what it was made from, the plan): see _fft_plan
-        self._fft_words: List[np.ndarray] = []                 # decoded result words of a sweep in FFT mode, per table
+        self._fft_words: Optional[np.ndarray] = None           # result words of the last table, not evaluated yet
+        self._fft_levels: List[np.ndarray] = []                # dBm of the points of the tables before it
+        self._fft_next = 0                                     # first entry of the table in `_fft_words`
+        self._fft_full = 1.0                                   # result value of a full-scale tone in this sweep
         self._fft_flags: List[tuple] = []                      # their (unlocked, over-range) flags, per table
         self._logged_fft: Optional[tuple] = None               # its own: one pass of two may be swept (image reject)
         if fft and not getattr(offload, "has_fft", False):
@@ -386,6 +395,8 @@ class IfSweep(OffloadSweep):
         return self._fft_cache[1]
 
     def _table_key(self, points, att_pins: int) -> tuple:
+        if self.last_fft is not None:
+            points = ()                 # `_fft_plan` compared them: it returns the same plan object for equal points only
         return super()._table_key(points, att_pins) + (self.last_groups, self.last_channels, self.last_fft)
 
     def _build_plan(self, points: Sequence, att_pins: int) -> list:
@@ -443,16 +454,17 @@ class IfSweep(OffloadSweep):
             self._logged_fft = plan
             log.info("AD9226: FFT mode, %d bins of %.4g kHz (resolution bandwidth %.4g kHz), %d LO settings for %d "
                      "points", n, fft.df_hz / 1e3, fft.width_hz / 1e3, len(fft.centres), len(points))
-        self._fft_words, self._fft_flags = [], []
+        self._fft_full = full_scale_power(fft.r, shift, frames)
+        self._fft_words, self._fft_levels, self._fft_next, self._fft_flags = None, [], 0, []
         try:
             _none, unlocked, atten_set = super().run_points(points, atten_db, frames)
         finally:                                    # everything else on the IF path expects one result word per entry
             self.offload.set_fft(None)
-        full = full_scale_power(fft.r, shift, frames)
-        levels = fft.levels(np.concatenate(self._fft_words), full, self.full_scale_dbm)
+        self._evaluate_fft()                        # the last table; the others were done while the next one ran
+        levels = np.concatenate(self._fft_levels)
         unlocked = fft.per_point(np.concatenate([u for u, _o in self._fft_flags])).tolist()
         self.last_overrange = fft.per_point(np.concatenate([o for _u, o in self._fft_flags])).tolist()
-        self._fft_words, self._fft_flags = [], []
+        self._fft_levels, self._fft_flags = [], []
         if self.if_response is not None:
             for k, p in enumerate(points):
                 offset = -fft.side * (p.f_rf_hz - points[fft.centres[fft.entry_of[k]]].f_rf_hz)
@@ -557,17 +569,27 @@ class IfSweep(OffloadSweep):
             return []
         return list(res.unlocked)
 
+    def _pending_work(self) -> Optional[Callable[[], None]]:
+        return None if self.last_fft is None or self._fft_words is None else self._evaluate_fft
+
+    def _evaluate_fft(self) -> None:
+        """Result words of one table in FFT mode -> dBm of the points read from its entries."""
+        fft, words, self._fft_words = self.last_fft, self._fft_words, None
+        self._fft_levels.append(fft.levels(self._decode(words), self._fft_full, self.full_scale_dbm, self._fft_next))
+        self._fft_next += len(words) // fft.n_bins
+
+    @staticmethod
+    def _decode(sums) -> np.ndarray:
+        """`ifpath.decode` of all words at once."""
+        words = np.asarray(sums).astype(np.int32)               # 28 bit; the board's 32 bit CPU is slow with int64
+        return (words & ((1 << ifpath.MANT_BITS) - 1)) * POWERS_OF_2[words >> ifpath.MANT_BITS]
+
     def _levels(self, res) -> List[float]:
-        if self.last_fft is None:
-            self.last_overrange += list(res.overrange)
-        words = np.asarray(res.sums, dtype=np.int64)            # `ifpath.decode` on all of them at once
-        mantissa = (words & ((1 << ifpath.MANT_BITS) - 1)).astype(float)
-        exponent = ((words >> ifpath.MANT_BITS) & 0x3F).astype(np.int32)   # ldexp takes a C int (32 bit board)
-        power = np.ldexp(mantissa, exponent)
-        if self.last_fft is not None:               # words are bins, not points: converted when the sweep is complete
-            self._fft_words.append(power)
+        if self.last_fft is not None:               # words are bins, not points, and the next table can start already
+            self._fft_words = res.sums
             return []
-        return self._dbm(power, res.n_avg).tolist()
+        self.last_overrange += list(res.overrange)
+        return self._dbm(self._decode(res.sums), res.n_avg).tolist()
 
     def virtual(self, detector, cal):
         vs = super().virtual(detector, cal)
