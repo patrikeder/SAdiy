@@ -304,3 +304,9 @@ Current state in one line (update at each entry): **Image rebuilt 2026-11-15 14:
 - `[ad9226] fft` (default false), `sweepd` set "fft", GUI "FFT for narrow steps"; used up to 100 kHz point spacing, else
   the swept mode. Check script `sw/tools/pl_fft_check.py`. Not run on the board.
 - Constants shared by both modes moved to `sadiy_ebaz/ifconst.py`.
+
+## 2026-12-27 `pl_fft_check.py`: skirt, images and spurs apart
+- `sw/tools/fft_responses.py` sorts the points that read much higher with the FFT than swept: skirt (below the Hann window's envelope), image (gone with the LO on the other side and a signal found where it comes from), spur (still there with the other LO side), not assigned (with the reason). All but the skirt are listed.
+- The LO flip alone does not prove an image: everything that depends on the LO moves too. Hence the second test, two short swept sweeps at the image frequency 2 LO - f, with the LO of the setting that showed it.
+- `pl_channel_check.py` does not have the problem: both of its sweeps use the same filter and the same LO settings (test on the model). Unchanged.
+- Model tests only (`test_fft_responses.py`), not run on the board.

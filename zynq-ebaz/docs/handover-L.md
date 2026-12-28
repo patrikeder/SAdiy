@@ -43,8 +43,9 @@ Read this, then `vbw-tasks-L.md`. `CLAUDE.md` and memory load by themselves. Rep
   (4) Two unexplained responses at 4.4 kHz: 100.960 MHz -60 dBm, 102.690 MHz -48 dBm (100 MHz source at -10 dBm).
   User, GUI: image reject removes them (and one at 98 MHz); they are images of signals at about 119 to 126 MHz.
   This also confirms (1) on the board for the FFT mode.
-- Also: `pl_fft_check.py` counts skirt and image points as "spurs". For RTL: swept mode reads high at about 1 ADC count
-  of noise (model); R4's board test can be marked done by RTL.
+- `pl_fft_check.py` lists skirt, images, spurs and unassigned responses apart (2026-12-27, `sw/tools/fft_responses.py`;
+  model only, not run on the board). It should name the signals behind 100.960 and 102.690 MHz.
+- For RTL: swept mode reads high at about 1 ADC count of noise (model); R4's board test can be marked done by RTL.
 
 ## Decided
 - IIR video filter (R2 / L4) is dropped (2026-12-05). VBW stays the sum.

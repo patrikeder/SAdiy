@@ -86,7 +86,7 @@ States: open / in work / done / blocked.
 - 2026-12-06: the level between bins is corrected (`fft_plan.scallop_corrected`, from the ratio of the peak and its
   stronger neighbour; model: within 0.05 dB at any position, noise floor +0.6 dB at 4096). Board 2026-12-06: within 0.14 dB of swept at 4096, floor +0.7 dB.
 - Open (before that fix): signal reads up to 1.25 dB low between bins; an image of a strong signal is shown at the wrong frequency (the
-  grouped swept mode too, since L3); `pl_fft_check.py` counts the signal's skirt and images as "spurs".
+  grouped swept mode too, since L3); `pl_fft_check.py` counted the signal's skirt and images as "spurs" (lists them apart since 2026-12-27).
 - 2026-12-06, in the sweep: `reg_offload.set_fft`, `IfSweep(fft=)` (`[ad9226] fft`, default off; used up to 100 kHz point
   spacing, window +-1.5 MHz, R 4, Hann, frames = Averages or from the VBW), `sweepd` set / status "fft", GUI checkbox
   "FFT for narrow steps", saved settings. Tests: `test_fft_sweep.py`, on R's model of map 2.4, both LO sides.
