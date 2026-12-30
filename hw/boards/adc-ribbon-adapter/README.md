@@ -1,4 +1,4 @@
-# EBAZ adapter v3: ADC, LO, tracking generator, I2C (2026-12-29)
+# EBAZ adapter v4: ADC, LO, tracking generator, I2C (2026-12-29)
 
 Plugs with J1 (2x24 socket, underside) onto the long 2x24 header of the existing EBAZ adapter.
 The short 2x9 connector is no longer used for these signals (same FPGA balls: leave it empty).
@@ -26,6 +26,21 @@ I2C: SDA P18, SCL N17. ADC: DATA2 as in `zynq-ebaz/rtl/vivado/pins.toml`.
 The tracking generator balls follow `zynq-ebaz/docs/tracking-generator.md` (branch
 `claude/project-thread-wc0i9b`), where they are a **proposal**. RTL and software for the tracking
 generator do not exist; with today's bitstream it stays muted (R9 holds LE high, R10 holds PDR low).
+
+## Probe points (top side)
+
+Each serial line has a pair of bare SMD pads at 2.54 mm, round = signal, square = GND, for probing
+with a short ground spring. GND pads are solidly connected with two vias each. The signal pads sit
+in line with the trace near the module connector (no stub), after the 33 ohm series resistor where
+there is one.
+
+| Lines | Signal / GND pads |
+|---|---|
+| LO: CLK, DAT, LE | TP1/2, TP3/4, TP5/6 |
+| TG: CLK, DAT, LE | TP7/8, TP9/10, TP11/12 |
+| I2C: SCL, SDA | TP13/14, TP15/16 |
+
+The ADC lines, LD, CE and PDR have none.
 
 ## Parts
 
@@ -63,5 +78,4 @@ nominal size, for checking the fit. Calculated from estimated dimensions, the to
 
 ## Checks
 
-KiCad 7.0.11 DRC: no unconnected items; one "starved thermal" (J1 pad 39, one spoke instead of
-two) and library table warnings. Nets checked against `pins.toml`, `pinmap.md` and the schematic.
+KiCad 7.0.11 DRC: no unconnected items; only library table warnings. Nets checked against `pins.toml`, `pinmap.md` and the schematic.
